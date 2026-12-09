@@ -1,0 +1,56 @@
+"""TS-PROT-01..06 calculation references (lumped RL fault model, assumptions in params.FaultCase)."""
+
+import math
+
+import pytest
+
+from thunderstruck import protection as pr
+from thunderstruck.params import FaultCase
+
+
+def test_available_short_circuit_current():  # TS-PROT-05
+    # 12.8 V / (5 + 2 + 8 + 0.5 mOhm)
+    assert pr.short_circuit_current() == pytest.approx(825.8, abs=0.1)
+    assert pr.tau() == pytest.approx(64.5e-6, rel=1e-3)
+
+
+def test_current_rise_is_inductance_limited():
+    # starts at the pre-fault current and approaches i_sc with tau
+    assert pr.current_at(0) == pytest.approx(26.7)
+    assert pr.current_at(10 * pr.tau()) == pytest.approx(pr.short_circuit_current(), rel=1e-3)
+    assert pr.time_to_threshold(50) == pytest.approx(1.91e-6, rel=1e-2)
+
+
+def test_latency_converts_into_peak_current():  # TS-PROT-02
+    chain = pr.TripChain()
+    assert chain.total == pytest.approx(3.7e-6)
+    i_pk = pr.peak_current(50, chain)
+    assert 80 < i_pk < 100
+    slow = pr.TripChain(filt=20e-6)  # trip taken after a 20 us anti-alias filter
+    assert pr.peak_current(50, slow) > 2 * i_pk  # -> separate fast protection path (ADR-0004)
+
+
+def test_clamp_energy_and_time():  # TS-PROT-03
+    fc = FaultCase()
+    e = pr.clamp_energy(100, 42, fc)
+    assert e == pytest.approx(0.5 * 1e-6 * 100**2 * 42 / (42 - 12.8))
+    assert e < 0.01  # mJ range: far below a 1500 W TVS pulse rating (VERIFY curve)
+    assert pr.clamp_time(100, 42, fc) == pytest.approx(3.42e-6, rel=1e-2)
+    with pytest.raises(ValueError):
+        pr.clamp_energy(100, 12.0, fc)
+
+
+def test_drain_overshoot_from_local_stray_inductance():  # TS-PROT-04
+    # 10 nH between TVS and MOSFET, 100 A switched off in 200 ns adds 5 V
+    assert pr.drain_overshoot(42, 10e-9, 100, 200e-9) == pytest.approx(47.0)
+
+
+def test_gate_turnoff_time():  # TS-PROT-06 (separate fast-off gate resistor)
+    t = pr.gate_turnoff_time(r_gate_off=2.0, r_sink=1.0, c_iss=10e-9, v_drive=12, v_plateau=5, q_gd=20e-9)
+    assert t == pytest.approx(3 * 10e-9 * math.log(12 / 5) + 20e-9 * 3 / 5)
+    assert t < 1e-6
+
+
+def test_fuse_breaking_capacity_check():  # TS-PROT-05
+    assert not pr.fuse_ok(1000)  # 1 kA DC is not enough with 1.5x margin on 826 A
+    assert pr.fuse_ok(2000)
