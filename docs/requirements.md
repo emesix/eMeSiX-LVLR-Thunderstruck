@@ -47,6 +47,10 @@ aan hardware.
 | TS-DIAG-TOPO-01 | U | Topologievalidatie met de RD6006, stroombegrensd (5 V / 3 A), vóór het armen. | ADR-0005 |
 | TS-DIAG-TOPO-02 | P | Standaard met 22 maskers (alles uit, alles aan, 10 × één aan, 10 × alles-behalve-één). Alle 1024 maskers zijn beschikbaar als uitgebreide test. | `test_structured_mask_family_size`, `test_n10_single_patch_errors…` |
 | TS-DIAG-TOPO-03 | P | Ononderscheidbare klassen zijn gedocumenteerd: serievolgorde (elektrisch irrelevant) en bypass-draad ≡ niet-aangesloten cel. | `test_series_order…`, `test_bypass_wire…` |
+| TS-DIAG-TOPO-04 | P | Actieve topologietest (FEAT-001): afhankelijkheidsmatrix uit de n maskers "alles-behalve-één" → serietakken; de open cel in een serietak ziet ≈ V_bron. | `test_ten_in_series…`, `test_two_strings…`, `test_open_cell…` |
+| TS-DIAG-TOPO-05 | U | De configuratienotatie maakt de nesting expliciet; "5S2P" alleen is dubbelzinnig (twee varianten met 1,5 Ω). | `test_same_resistance_different_nesting…` |
+| TS-DIAG-TOPO-06 | P | Maskers met ≥ 2 open cellen in één tak alleen op stroom interpreteren (zwevende knoop, deler- en lekafhankelijk). | FEAT-001 |
+| TS-DIAG-TOPO-07 | U | Vermogensbedrijf pas na een geslaagde topologieverificatie. | firmware |
 
 ## Beveiliging
 
@@ -65,7 +69,7 @@ aan hardware.
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-ISO-01 | U | Eén geïsoleerde DC/DC per cel (B0512S-1W-klasse, 5 → 12 V), gefilterde secundaire rails. CH11 krijgt een eigen domein. | ADR-0002, proto |
+| TS-ISO-01 | U | Eén geïsoleerde DC/DC per cel (AUX 12 of 24 V → 12 V, 1 W-klasse; B1212S/B2412S, O-13), gefilterde secundaire rails. CH11 krijgt een eigen domein. | ADR-0002, proto |
 | TS-ISO-02 | U | Expliciete massanetten. Geïsoleerde domeinen van verschillende cellen worden nooit verbonden. Het koellichaam is geen referentie. | KiCad ERC + review |
 | TS-ISO-03 | U | Retourstroom van de gate driver loopt niet door het analoge retourpad. | layoutreview, proto |
 
@@ -95,8 +99,37 @@ aan hardware.
 | ID | St | Requirement | Toets |
 |---|---|---|---|
 | TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. | schematic |
-| TS-AUX-02 | P | Spanningsval en pinstroom van de keten zijn doorgerekend. **5 V met 1 pin per rail haalt 3 modules per voedingspunt; 10 modules lukt niet.** | `test_5v_single_pin_chain…` |
-| TS-AUX-03 | O | Voorstel: een hulpbus van 12 V met 2 pinnen per rail (22 modules per voedingspunt) en een DC/DC 12 → 12 V. Gebruikersbesluit nodig. | `test_12v_aux_bus…`, O-13 |
+| TS-AUX-02 | U | **5 V vervalt**: met 1 pin per rail haalt hij 3 modules per voedingspunt (10 modules lukt niet). | `test_5v_single_pin_chain…` |
+| TS-AUX-03 | U | AUX is een gestandaardiseerde LC200-interface van 12 of 24 V met 2 pinnen per rail, volledig onafhankelijk van de DUT. Bij vergelijkbare kosten 24 V (43 tegenover 22 modules per voedingspunt). | `test_12v…`, `test_24v…`, O-13 |
 | TS-AUX-04 | P | Wordt het maximum per voedingspunt overschreden, dan komt er een extra voedingspunt (bij 40 modules er minimaal twee). | `max_modules_per_feed` |
-| TS-ADDR-01 | P | Adressering via STM32-UID + RS-485-discovery (binaire zoektocht), zonder extra hardware. | firmware |
-| TS-ADDR-02 | P | Fysieke koppeling via de opdracht "identify" (LED knippert). Een positie-token is optioneel en niet voor V1.0. | firmware |
+| TS-ADDR-01 | U | Adressering via STM32-UID + RS-485-discovery met afhandeling van botsingen (CRC-fout → zoekboom splitsen; na elk geldig antwoord dezelfde tak opnieuw doorzoeken vanwege driver-dominantie). Het RS-485-adres staat los van serienummer en positie. | `test_discovery…` |
+| TS-ADDR-02 | U | Identieke UID's worden gedetecteerd en geven een fout. | `test_identical_uids…` |
+| TS-ADDR-03 | U | Eén RGB-status-LED per LC200: uit / groen ready / blauw active / geel derating / rood fault latched (door hardware gestuurd) / knipperend blauw identify. | ADR-0008, schematic |
+
+## Identificatie en manufacturing registry (ADR-0008)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-ID-01 | U | Permanent, oplopend serienummer `LC200-NNNNNN`, toegekend bij productieprogrammering. Wordt nooit hergebruikt; opnieuw programmeren van dezelfde UID geeft hetzelfde nummer. | `test_provisioning…`, `test_reprovisioning…`, `test_serials_are_never_reused` |
+| TS-ID-02 | U | Centraal manufacturing-register. Detecteert een dubbel uitgegeven serienummer en een UID onder twee serienummers. | `test_register_with_…` |
+| TS-ID-03 | U | Manufacturing record (write-once, CRC32) in een gereserveerde flashpagina, gebonden aan de UID van de chip. | `test_manufacturing_record_…`, `test_record_cannot_be_written…` |
+| TS-ID-04 | U | Firmware-updates laten manufacturing- en kalibratierecords ongemoeid; een image dat in gereserveerde pagina's schrijft, wordt geweigerd. | `test_firmware_update_preserves…`, `test_firmware_image_touching…` |
+| TS-ID-05 | U | Kalibratie is gekoppeld aan het serienummer, nooit aan de positie. De revisie loopt alleen op. | `test_calibration_is_bound…` |
+| TS-ID-06 | U | Bootcontrole: niet geprovisioned, corrupt, gekopieerd (UID-mismatch) of niet gekalibreerd → module blijft uit. | `test_boot_check…` |
+| TS-ID-07 | U | Logische positie te configureren in de controller. Vervanging en verplaatsing worden in de instrumenthistorie vastgelegd. | `test_module_replacement…`, `test_move_is_logged` |
+| TS-ID-08 | U | Vóór het armen: dubbel serienummer, adresconflict, UID-mismatch, onbekende, ontbrekende of ongeplaatste module → armen geweigerd. | `test_bus_check…` |
+| TS-ID-09 | U | Label met QR-code en leesbaar serienummer. Geen hardware voor fysieke positieherkenning. | review |
+| TS-ID-10 | O | Levensloop per serienummer: bedrijfsuren, schakelcycli, max. temperatuur, cumulatieve energie. | later |
+
+## Parasitaire eigenschappen van de vermogensweerstanden (TS-EMC)
+Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie wordt pas na fysieke metingen vastgelegd.
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-EMC-01 | V | Zelfinductantie per draadgewikkelde weerstand meten (LCR-meter, meerdere frequenties, gemonteerd en los). | meting |
+| TS-EMC-02 | V | Wederzijdse inductantie tussen beide weerstanden van een LC200 meten, in de beoogde montagepositie. | meting |
+| TS-EMC-03 | V | Magnetische compensatie door omgekeerde elektrische aansluiting onderzoeken: L_eq = (L₁L₂−M²)/(L₁+L₂−2M); bij k = 0,5 levert omkeren 3× lagere L_eq op. | `test_reverse_connection…`, meting |
+| TS-EMC-04 | V | Complexe impedantie Z(f) per LC200 van DC tot ≥ 100 kHz (relevant voor AC-bedrijf en voor de τ = L/R van het trippad). | `test_impedance…`, meting |
+| TS-EMC-05 | V | Invloed van montage op het aluminium koellichaam (wervelstromen, verandering van L en R bij hoge f). | meting |
+| TS-EMC-06 | V | Inductieve uitschakelenergie ½·L·I² per cel en voor de hele lus als invoer voor de TVS-dimensionering (ADR-0004). | `test_turnoff_energy…` |
+| TS-EMC-07 | U | Minimaal lusoppervlak: heen- en retourgeleiders van het vermogenspad naast elkaar of gestapeld, TVS dicht bij de FET's, banaanbussen dicht bij elkaar. | layoutreview |

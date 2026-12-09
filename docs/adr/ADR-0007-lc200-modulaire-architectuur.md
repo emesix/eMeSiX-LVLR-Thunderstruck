@@ -1,7 +1,7 @@
 # ADR-0007 — LC200: modulaire mechanische en elektrische architectuur
 
-Status: **Aanvaard** (gebruikersbesluit 09-12-2026). Uitzondering: de spanning van de hulpbus is een voorstel
-(zie §5). Breidt ADR-0001 uit en vervangt daar "extern aangesloten weerstanden + twee bouten".
+Status: **Aanvaard** (gebruikersbesluit 09-12-2026). Breidt ADR-0001 uit en vervangt daar "extern aangesloten
+weerstanden + twee bouten". §5 bijgewerkt (5 V vervalt), §6 vervangen door ADR-0008.
 
 ## Context
 Thunderstruck wordt niet ontworpen als één loadbank met tien interne kanalen, maar als **tien zelfstandige,
@@ -53,32 +53,28 @@ Twee identieke connectoren bovenop, 1:1 doorgelust. Voorlopige signaallijst:
 | RS485_A / RS485_B | 2 | twisted pair, terminatie alleen aan de uiteinden (schakelbaar) |
 | HEARTBEAT | 1 | pulstrein, ADR-0004 |
 | SYNC | 1 | optioneel, ADR-0003 |
-| reserve | 2 | bijv. positie-token (§6) |
+| reserve | 2 | niet gebruikt (positie-token vervallen, ADR-0008) |
 
 Een 2×5 IDC is goedkoop, maar platte kabel (28 AWG) heeft ~2,5 × de weerstand van 24 AWG. De connectorrating
 per pin moet je verifiëren.
 
-## 5. Hulpvoeding: 5 V houdt niet stand (rekenresultaat, `modules.py`)
-Aanname: worstcase vollast van de geïsoleerde DC/DC (1 W, η 0,75) + 15 mA primair geeft **0,28 A per module bij 5 V**.
-Een sprong is 15 cm 24 AWG + 2 gestoken contacten van 10 mΩ, heen en terug.
+## 5. Hulpvoeding: gestandaardiseerde LC200-AUX-interface (rekenresultaat, `modules.py`)
+**Besluit 09-12-2026:** de 5 V-hulpbus vervalt. De AUX-interface is een **zelfstandige, gestandaardiseerde LC200-interface**,
+volledig onafhankelijk van de DUT. Keuze tussen 12 V en 24 V: **bij vergelijkbare kosten 24 V** (schaalbaarheid,
+distributieverlies). De prijsvergelijking B1212S tegenover B2412S volgt in de componentselectie (O-13).
 
-| Variant | Max. modules per voedingspunt | 10 modules: laatste module | Eerste sprong |
-|---|---|---|---|
-| 5 V, 1 pin/rail, 1 A | **3** | 3,73 V ✗ (min. 4,5 V) | 3,4 A ✗ |
-| 5 V, 2 pinnen/rail, 3 A | 9 | 4,45 V ✗ | 3,0 A |
-| 5 V, aan beide uiteinden gevoed | — | 4,71 V (0,2 V marge) | — |
-| **12 V, 2 pinnen/rail, 3 A** | **22** | **11,77 V** ✓ | **1,3 A** |
-| 24 V, 2 pinnen/rail, 3 A | ≥ 64 | 23,87 V ✓ | 0,7 A |
+Aanname: geïsoleerde DC/DC op 1 W vollast, η 0,75, + 15 mA primair. Een sprong is 15 cm 24 AWG + 2 contacten
+van 10 mΩ, heen en terug, minimale ingangsspanning nominaal −10 %.
 
-Bij 20 modules stort de 5 V-keten in: constant-vermogenlasten trekken meer stroom naarmate de spanning daalt.
-**Voorstel: een hulpbus van 12 V** met geïsoleerde DC/DC 12 → 12 V (B1212S-1WR3-klasse, VERIFY) in plaats van
-B0512S. Dat geeft 22 modules per voedingspunt; voor 40 modules een tweede voedingspunt. Het gebruikersbesluit
-"5 V via daisy-chain" blijft staan tot je hierover beslist (O-13).
+| Variant | Stroom per module | Max. per voedingspunt | 10 modules: laatste / eerste sprong | 40 modules |
+|---|---|---|---|---|
+| 5 V, 1 pin/rail (vervallen) | 0,28 A | 3 | 3,73 V ✗ / 3,4 A | ineenstorting |
+| 12 V, 2 pinnen/rail | 0,13 A | 22 | 11,77 V / 1,28 A | laatste 7,0 V ✗, 6,9 A (2 voedingspunten nodig) |
+| **24 V, 2 pinnen/rail** | **0,07 A** | **43** | **23,87 V / 0,71 A** | **laatste 22,0 V ✓, 3,0 A** (op de pinlimiet) |
 
-## 6. Identificatie en adressering
-- **Basis (Cheap Cheap, € 0): de 96-bit UID van de STM32 + discovery via RS-485** (de master doet een binaire zoektocht door de UID-ruimte; botsingen geven CRC-fouten, dan wordt de zoekruimte gesplitst). Het adres wordt aan de UID gekoppeld; de kalibratie staat in de module zelf.
-- **Fysieke positie: de opdracht "identify"** laat de module-LED knipperen, en de UI koppelt die module aan een frontpositie of label. Er zijn geen extra pinnen of isolatorkanalen nodig.
-- **Optioneel: een positie-token** (TOK_IN/TOK_OUT via de reservepinnen) voor automatische volgorde. Dat kost 2 extra isolatorkanalen (~€1) omdat de MCU aan de geïsoleerde kant zit, en vraagt richting (connectoren gemarkeerd IN/OUT). Dit is niet voor V1.0.
+Bij gelijk vermogen schalen de distributieverliezen met 1/V²: 24 V geeft ¼ van het verlies bij 12 V. Met 24 V
+kunnen 40 modules op één voedingspunt, op de grens van 2 × 3 A per rail (de pinrating is VERIFY, O-15).
+De connector moet de AUX-spanning dragen. 24 V is SELV en is geen probleem voor IDC/header-types.
 
 ## 7. Zelfstandig bruikbaar
 Een losse LC200 werkt met alleen een AUX-voeding en een USB-RS485-adapter op één daisy-connector. De
@@ -95,6 +91,5 @@ footprint (DNP) (TS-DIAG-03).
 `docs/calibration/`, `docs/verification/`.
 
 ## 10. Budget en publicatie
-Compleet Thunderstruck-instrument **≤ €500**. De licentie voor publicatie is nog open (O-14). Voor hardware
-liggen CERN-OHL-S/-W voor de hand, voor firmware MIT of GPL. Geen productieorder voordat twee prototypes
+Compleet Thunderstruck-instrument **≤ €500**. Licenties: zie `LICENSING.md` (CERN-OHL-W-2.0 / MIT / CC BY 4.0). Geen productieorder voordat twee prototypes
 elektrisch, thermisch en metrologisch gekwalificeerd zijn.

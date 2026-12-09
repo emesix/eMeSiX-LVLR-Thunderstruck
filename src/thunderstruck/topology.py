@@ -271,3 +271,40 @@ def undetected_patch_errors(cfg: Config, n: int, masks: list[int], ts: TestSetup
         if signature(err, masks, n, ts) == ref:
             missed.append(desc)
     return missed
+
+
+# --------------------------------------------------------------------------- active topology discovery (FEAT-001)
+def dependency_matrix(cfg: Config, n: int, ts: TestSetup = TestSetup(), drop: float = 0.1) -> list[list[bool]]:
+    """D[k][j] = opening cell k (all others ON) removes the current through cell j.
+
+    "Removes" = |I_j| falls below `drop` x its all-ON value. Uses only the n "all but one" masks.
+    """
+    full = 2**n - 1
+    ref = measure(cfg, full, n, ts)
+    d = [[False] * n for _ in range(n)]
+    for k in range(n):
+        m = measure(cfg, full ^ (1 << k), n, ts)
+        for j in range(n):
+            i_ref, i_open = abs(ref[2 * j + 1]), abs(m[2 * j + 1])
+            d[k][j] = j != k and i_ref > 0 and i_open <= drop * i_ref
+    return d
+
+
+def series_branches(d: list[list[bool]]) -> list[frozenset[int]]:
+    """Group cells that mutually kill each other's current: members of one strict series branch."""
+    n = len(d)
+    groups: list[frozenset[int]] = []
+    seen: set[int] = set()
+    for k in range(n):
+        if k in seen:
+            continue
+        g = frozenset({k} | {j for j in range(n) if d[k][j] and d[j][k]})
+        seen |= g
+        groups.append(g)
+    return sorted(groups, key=min)
+
+
+def open_cell_voltages(cfg: Config, n: int, ts: TestSetup = TestSetup()) -> list[float]:
+    """|V| across cell k when only k is open (V): the open-switch voltage signature."""
+    full = 2**n - 1
+    return [abs(measure(cfg, full ^ (1 << k), n, ts)[2 * k]) * ts.q_v for k in range(n)]

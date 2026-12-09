@@ -62,15 +62,22 @@ WORST_CASE_FAULT = FaultCase(
 
 @dataclass(frozen=True)
 class AuxBus:
-    """5 V daisy-chain auxiliary supply (all ASSUME/VERIFY until parts are chosen)."""
+    """Daisy-chain auxiliary supply, independent of the DUT (all ASSUME/VERIFY until parts are chosen).
 
-    v_feed: float = 5.0  # V   at the feeding end
-    v_min_module: float = 4.5  # V   B05xxS input lower limit (VERIFY: nominal 5 V +-10 %)
+    5 V is rejected (ADR-0007 §5); 12 V vs 24 V is decided by price/availability (ADR-0007 §5).
+    """
+
+    v_feed: float = 12.0  # V   at the feeding end
+    v_min_module: float = 10.8  # V   B12xxS input lower limit (VERIFY: nominal +-10 %)
     p_iso_out: float = 1.0  # W   isolated DC/DC fully loaded (worst case)
     eff_iso: float = 0.75  # -   DC/DC efficiency at full load (VERIFY)
     i_primary: float = 0.015  # A   RS-485 transceiver + isolator primary side
     r_cable_per_m: float = 0.084  # ohm/m single conductor, 24 AWG
     cable_len: float = 0.15  # m   module-to-module jumper
-    n_pins_per_rail: int = 1  # parallel pins per rail (5 V and SYS_GND each)
+    n_pins_per_rail: int = 2  # parallel pins per rail (AUX+ and SYS_GND each)
     r_contact: float = 0.010  # ohm per pin per mated contact (VERIFY connector)
-    i_pin_rating: float = 1.0  # A   per pin (VERIFY connector)
+    i_pin_rating: float = 3.0  # A   per pin (VERIFY connector)
+
+
+AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)
+AUX_24V = AuxBus(v_feed=24.0, v_min_module=21.6)

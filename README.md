@@ -23,10 +23,13 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 | Pad | Inhoud |
 |---|---|
 | `docs/requirements.md` | requirements met ID's (TS-…) |
-| `docs/adr/` | architectuurbeslissingen ADR-0001…0007 |
+| `docs/adr/` | architectuurbeslissingen ADR-0001…0008 |
 | `docs/open-issues.md` | open vragen, aannames en eerstvolgende stappen |
+| `docs/features/` | features, bijv. FEAT-001 actieve topologietest |
+| `docs/corrective-actions.md` | register van corrigerende acties (reviews, CDR) |
+| `LICENSING.md` | CERN-OHL-W-2.0 (hardware) / MIT (software) / CC BY 4.0 (docs) |
 | `docs/history-pl240.md` | herkomst: wat uit PL240 is overgenomen of vervallen |
-| `src/thunderstruck/` | rekenmodules: `power`, `sense`, `protection`, `topology`, `modules` |
+| `src/thunderstruck/` | rekenmodules: `power`, `sense`, `protection`, `topology`, `modules`, `identity`, `discovery`, `emc` |
 | `tests/` | pytest: elke rekenclaim in de docs heeft een test |
 | `hardware/lc200/{kicad,mechanical}/` | LC200-PCB en parametrisch frame (nog leeg) |
 | `hardware/ch11/` | referentiemodule (nog leeg) |

@@ -14,10 +14,14 @@
 | O-10 | R_i van de accu | de DUT-accu meten (aanname 5 mΩ); bepaalt de kortsluitstroom en de zekering | O-06 |
 | O-11 | V-sense-deler | definitieve impedantie (beïnvloedt de off-state-signatuur in ADR-0005 en het lekverlies) | schematic |
 | O-12 | Fijn V_DS-pad | **besloten: optioneel, footprint DNP** (ADR-0007 §8); de schakeling uitwerken als de footprint vastligt | — |
-| O-13 | Spanning van de hulpbus | 5 V (huidig besluit) haalt 10 modules niet; **voorstel 12 V** met 2 pinnen per rail (ADR-0007 §5). Besluit van de gebruiker nodig | schematic |
-| O-14 | Open-source licentie | hardware CERN-OHL-S of -W, firmware MIT of GPL? | publicatie |
+| O-13 | AUX 12 of 24 V | 5 V vervallen. Prijs en beschikbaarheid van B1212S tegenover B2412S (of equivalenten); bij vergelijkbare kosten 24 V | componentselectie |
+| O-14 | Licentie | **besloten**: CERN-OHL-W-2.0 / MIT / CC BY 4.0 (`LICENSING.md`) | — |
 | O-15 | Daisy-connector | type, pinrating, kabeldoorsnede (IDC 28 AWG ~2,5 × de weerstand van 24 AWG) | schematic |
 | O-16 | Kunststof frame | materiaal en afstand tot een weerstand van 100 W (temperatuur van de behuizing meten) | mechaniek |
+| O-17 | CDR-001 | brondocument met F-01…F-13 ontbreekt in de repo; nodig voor het register van corrigerende acties | `docs/corrective-actions.md` |
+| O-18 | Licentieteksten | `LICENSES/` vullen (reuse download) + SPDX-headers | publicatie |
+| O-19 | Flashlayout | paginagrootte, schrijfbeveiliging en optiebytes van de gekozen STM32; bootloader weigert gereserveerde pagina's | firmware |
+| O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
 
 ## Eerstvolgende stap
 Componentselectie (O-01, O-02, O-03, O-06) met gecontroleerde datasheets en LCSC-voorraad. Daarna het

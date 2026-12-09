@@ -3,7 +3,7 @@
 import pytest
 
 from thunderstruck import modules as m
-from thunderstruck.params import AuxBus
+from thunderstruck.params import AUX_5V_REJECTED, AUX_24V
 
 
 @pytest.mark.parametrize(
@@ -21,24 +21,30 @@ def test_per_module_current_independent_of_bank_size():  # TS-LC-04: banana sock
 
 
 def test_module_aux_current_worst_case():
-    assert m.module_aux_current() == pytest.approx(1 / 0.75 / 5 + 0.015)
+    assert m.module_aux_current(AUX_5V_REJECTED) == pytest.approx(1 / 0.75 / 5 + 0.015)
+    assert m.module_aux_current() == pytest.approx(1 / 0.75 / 12 + 0.015)
 
 
-def test_5v_single_pin_chain_does_not_reach_ten_modules():  # TS-AUX-02
-    assert m.max_modules_per_feed() == 3
-    v = m.chain_voltages(10)
-    assert v[-1] < AuxBus().v_min_module
+def test_5v_single_pin_chain_does_not_reach_ten_modules():  # TS-AUX-02: why 5 V was rejected
+    aux = AUX_5V_REJECTED
+    assert m.max_modules_per_feed(aux) == 3
+    assert m.chain_voltages(10, aux)[-1] < aux.v_min_module
     with pytest.raises(m.VoltageCollapse):
-        m.chain_voltages(20)
+        m.chain_voltages(20, aux)
 
 
 def test_feeding_both_ends_helps_but_5v_stays_marginal():
-    v = m.chain_voltages(10, feed_both_ends=True)
-    assert min(v) > AuxBus().v_min_module
+    v = m.chain_voltages(10, AUX_5V_REJECTED, feed_both_ends=True)
+    assert min(v) > AUX_5V_REJECTED.v_min_module
     assert min(v) < 4.75  # only ~0.2 V headroom: no margin for longer jumpers or connector ageing
 
 
-def test_12v_aux_bus_with_two_pins_per_rail_scales():  # TS-AUX-03 proposal
-    aux = AuxBus(v_feed=12, v_min_module=10.8, n_pins_per_rail=2, i_pin_rating=3.0)
-    assert m.max_modules_per_feed(aux) >= 20
-    assert m.chain_voltages(10, aux)[-1] > 11.5
+def test_12v_aux_bus_with_two_pins_per_rail_scales():  # TS-AUX-03
+    assert m.max_modules_per_feed() >= 20
+    assert m.chain_voltages(10)[-1] > 11.5
+
+
+def test_24v_aux_bus_scales_furthest():  # TS-AUX-03
+    assert m.max_modules_per_feed(AUX_24V) == 43  # 24 V -10 % = 21.6 V input limit
+    assert m.first_hop_current(40, AUX_24V) < 3.0  # 40 modules on one feed within a 2x3 A rail
+    assert m.first_hop_current(10, AUX_24V) < 0.6 * m.first_hop_current(10)
