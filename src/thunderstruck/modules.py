@@ -64,7 +64,7 @@ def first_hop_current(n_modules: int, aux: AuxBus = AuxBus()) -> float:
 
 
 def max_modules_per_feed(aux: AuxBus = AuxBus(), limit: int = 64) -> int:
-    """Largest chain length where the last module stays >= v_min and the first hop stays within pin rating."""
+    """Largest chain length: last module >= v_min and first-hop current <= the derated rail limit."""
     best = 0
     for n in range(1, limit + 1):
         try:
@@ -72,7 +72,7 @@ def max_modules_per_feed(aux: AuxBus = AuxBus(), limit: int = 64) -> int:
                 break
         except VoltageCollapse:
             break
-        if first_hop_current(n, aux) > aux.i_pin_rating * aux.n_pins_per_rail:
+        if first_hop_current(n, aux) > aux.i_rail_limit:
             break
         best = n
     return best

@@ -2,7 +2,7 @@
 
 | ID | Onderwerp | Wat is nodig | Blokkeert |
 |---|---|---|---|
-| O-01 | MOSFET-keuze | 60 V, ≤ 4 mΩ warm per stuk, TOLL/D2PAK-7, SOA bij ~42 V × 100 A × 3 µs, LCSC-voorraad en prijs | schematic |
+| O-01 | MOSFET-keuze | kandidaten met datasheet en voorraad: zie `docs/components/research-2026-12-09.md`. **Voorkeur 80 V** (IPT012N08N5, goedkoper dan de 60 V-variant; de TVS clampt bij foutstroom > 42 V). SOA en TVS-pulsanalyse nog te doen | schematic |
 | O-02 | INA181A2-datasheet | uitgangsswing, offset, gain error, bandbreedte en slew (latency 2 µs is een aanname), CMRR | schematic, TS-PROT-02 |
 | O-03 | Geïsoleerde DC/DC | B0512S-1WR3: rimpel, minimale last, koppelcapaciteit, CMTI; meting aan een TZT-kloon tegenover de Mornsun | prototype |
 | O-04 | Syncmethode | keuze uit A/B/C (ADR-0003), skew meten aan 2 prototypes | firmware |
@@ -14,7 +14,7 @@
 | O-10 | R_i van de accu | de DUT-accu meten (aanname 5 mΩ); bepaalt de kortsluitstroom en de zekering | O-06 |
 | O-11 | V-sense-deler | definitieve impedantie (beïnvloedt de off-state-signatuur in ADR-0005 en het lekverlies) | schematic |
 | O-12 | Fijn V_DS-pad | **besloten: optioneel, footprint DNP** (ADR-0007 §8); de schakeling uitwerken als de footprint vastligt | — |
-| O-13 | AUX 12 of 24 V | 5 V vervallen. Prijs en beschikbaarheid van B1212S tegenover B2412S (of equivalenten); bij vergelijkbare kosten 24 V | componentselectie |
+| O-13 | AUX 12 of 24 V | componentonderzoek: verschil ≤ $0,17 per module, dus volgens het criterium 24 V. Risico: alleen YLPTEC ruim leverbaar bij 24 V. Zelfde SIP-4-pinning, dus een BOM-optie. **Besluit van de gebruiker** | schematic |
 | O-14 | Licentie | **besloten**: CERN-OHL-W-2.0 / MIT / CC BY 4.0 (`LICENSING.md`) | — |
 | O-15 | Daisy-connector | type, pinrating, kabeldoorsnede (IDC 28 AWG ~2,5 × de weerstand van 24 AWG) | schematic |
 | O-16 | Kunststof frame | materiaal en afstand tot een weerstand van 100 W (temperatuur van de behuizing meten) | mechaniek |
@@ -22,6 +22,9 @@
 | O-18 | Licentieteksten | `LICENSES/` vullen (reuse download) + SPDX-headers | publicatie |
 | O-19 | Flashlayout | paginagrootte, schrijfbeveiliging en optiebytes van de gekozen STM32; bootloader weigert gereserveerde pagina's | firmware |
 | O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
+| O-21 | Banaanbus op de PCB | concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
+| O-22 | Shunt | echte 4-polige 0,5 mΩ niet op voorraad; voorkeur Isabellenhütte BVS-M (2-polig, Kelvin-layout volgens fabrikant, 20 ± 50 ppm/K); tolerantie verifiëren | schematic |
+| O-23 | INA181 bij 3,3 V | datasheet specificeert bij 5 V; uitgangsswing en settling bij 3,3 V meten, of de INA op 5 V voeden | schematic |
 
 ## Eerstvolgende stap
 Componentselectie (O-01, O-02, O-03, O-06) met gecontroleerde datasheets en LCSC-voorraad. Daarna het

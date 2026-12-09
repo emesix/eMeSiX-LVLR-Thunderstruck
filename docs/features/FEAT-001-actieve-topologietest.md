@@ -1,6 +1,6 @@
 # FEAT-001 — Actieve topologietest: de loadbank controleert zijn eigen bedrading
 
-Status: **Feature, voorgesteld** (gebruikersidee 09-12-2026). Bouwt voort op ADR-0005 (maskers, ononderscheidbare
+Status: **Opgenomen in ADR-0010** (verificatie als vrijgavecriterium); dit document beschrijft het idee en de afhankelijkheidsmatrix (discovery-hulpmiddel). Bouwt voort op ADR-0005 (maskers, ononderscheidbare
 klassen). Referentiemodel: `topology.py` (`dependency_matrix`, `series_branches`, `open_cell_voltages`).
 Tests: `tests/test_topology_discovery.py`.
 

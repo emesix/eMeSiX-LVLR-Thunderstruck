@@ -2,19 +2,27 @@
 
 Protocol model (executable spec for firmware/controller):
   SEARCH(prefix, length)  every *unaddressed* module whose UID starts with `prefix` (first `length` bits)
-                          replies with its full UID after a fixed slot.
-  ASSIGN(uid, addr)       the module with that UID takes RS-485 address `addr` and stops answering SEARCH.
-  PING(addr)              exactly one reply expected.
+                          replies with its UID (+ optional random nonce) in a fixed slot.
+  ASSIGN(uid, addr)       every module with that UID takes RS-485 address `addr` and stops answering SEARCH.
+  PING(addr)              the module(s) at `addr` reply (+ optional random nonce).
 
-Bus outcome of a SEARCH:
-  silence    nobody matched
+Bus outcome when several modules reply in the same slot:
+  silence    nobody replied
   ok         a frame with valid CRC arrived
-  collision  CRC error / framing error
+  collision  CRC / framing error
 
-Worst case on RS-485: two drivers contend and one *dominates*, so the master receives a valid frame
-from one module while another also answered ("capture"). The algorithm therefore never concludes
-"only one module here" from a valid frame: after every ASSIGN it re-issues the same SEARCH, and the
-discovery ends only when the root search returns silence.
+Two physical worst cases are modelled:
+  capture            different frames collide but the dominant driver delivers one of them intact.
+                     Hence: after every ASSIGN the same subtree is searched again; discovery ends only
+                     when every branch is silent.
+  identical frames   two modules with the same UID sending bit-identical frames at the same time superpose
+                     into one valid frame. Then the bus CANNOT reveal the duplicate.
+
+Duplicate-UID detection is therefore NOT guaranteed by the bus protocol:
+  - with a random nonce in replies, identical UIDs produce different frames and are detected
+    with high (not certain) probability; capture can still hide them;
+  - the deterministic backstop is outside the bus: the discovered count / serials versus the configured
+    instrument (identity.Instrument.check -> MISSING / DUPLICATE_SERIAL), and the active topology test.
 """
 
 import random
@@ -36,24 +44,28 @@ class SimModule:
 @dataclass
 class SimBus:
     modules: list[SimModule]
-    capture: bool = False  # True: collisions may deliver one responder's frame intact (worst case)
+    capture: bool = False  # True: colliding *different* frames may deliver one intact (dominant driver)
+    nonce: bool = True  # True: replies carry a random nonce, so identical UIDs give different frames
     rng: random.Random = field(default_factory=lambda: random.Random(0))
     transactions: int = 0
 
-    def _matching(self, prefix: int, length: int) -> list[SimModule]:
-        shift = UID_BITS - length
-        return [m for m in self.modules if m.address is None and (m.uid >> shift) == prefix]
+    def _slot(self, responders: list[SimModule], payload_differs: bool) -> tuple[str, SimModule | None]:
+        if not responders:
+            return "silence", None
+        if len(responders) == 1:
+            return "ok", responders[0]
+        if not (payload_differs or self.nonce):
+            return "ok", responders[0]  # bit-identical superposition: indistinguishable from one module
+        if self.capture and self.rng.random() < 0.5:
+            return "ok", self.rng.choice(responders)
+        return "collision", None
 
     def search(self, prefix: int, length: int) -> tuple[str, int | None]:
         self.transactions += 1
-        hits = self._matching(prefix, length)
-        if not hits:
-            return "silence", None
-        if len({m.uid for m in hits}) == 1 and len(hits) == 1:
-            return "ok", hits[0].uid
-        if self.capture and self.rng.random() < 0.5:
-            return "ok", self.rng.choice(hits).uid  # dominant driver hides the others
-        return "collision", None
+        shift = UID_BITS - length
+        hits = [m for m in self.modules if m.address is None and (m.uid >> shift) == prefix]
+        result, m = self._slot(hits, payload_differs=len({h.uid for h in hits}) > 1)
+        return result, (m.uid if m else None)
 
     def assign(self, uid: int, addr: int) -> None:
         self.transactions += 1
@@ -61,13 +73,14 @@ class SimBus:
             if m.uid == uid and m.address is None:
                 m.address = addr
 
-    def ping(self, addr: int) -> int:
+    def ping(self, addr: int) -> str:
         self.transactions += 1
-        return sum(m.address == addr for m in self.modules)
+        result, _ = self._slot([m for m in self.modules if m.address == addr], payload_differs=False)
+        return result
 
 
-def discover(bus: SimBus, first_address: int = 1) -> dict[int, int]:
-    """Return {address: uid}. Raises DuplicateUID if two modules cannot be separated."""
+def discover(bus: SimBus, first_address: int = 1, pings: int = 3) -> dict[int, int]:
+    """Return {address: uid}. Raises DuplicateUID when the bus *reveals* a duplicate (not guaranteed)."""
     table: dict[int, int] = {}
     addr = first_address
     stack = [(0, 0)]
@@ -78,9 +91,8 @@ def discover(bus: SimBus, first_address: int = 1) -> dict[int, int]:
             continue
         if result == "ok":
             bus.assign(uid, addr)
-            replies = bus.ping(addr)
-            if replies != 1:
-                raise DuplicateUID(f"{replies} modules took address {addr} (identical UID {uid:#x})")
+            if any(bus.ping(addr) != "ok" for _ in range(pings)):
+                raise DuplicateUID(f"several modules answer at address {addr} (UID {uid:#x})")
             table[addr] = uid
             addr += 1
             stack.append((prefix, length))  # capture-safe: search the same subtree again

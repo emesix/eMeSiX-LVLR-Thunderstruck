@@ -76,7 +76,18 @@ class AuxBus:
     cable_len: float = 0.15  # m   module-to-module jumper
     n_pins_per_rail: int = 2  # parallel pins per rail (AUX+ and SYS_GND each)
     r_contact: float = 0.010  # ohm per pin per mated contact (VERIFY connector)
-    i_pin_rating: float = 3.0  # A   per pin (VERIFY connector)
+    i_pin_rating: float = 3.0  # A   per pin, connector datasheet rating (VERIFY connector)
+    pin_derating: float = 0.8  # -   design derating of the pin rating (temperature, ageing) - ASSUME
+    pin_share_worst: float = 0.65  # - share carried by the worst of the parallel pins (0.5 = ideal) - ASSUME
+
+    @property
+    def i_rail_limit(self) -> float:
+        """Allowed rail current: the worst pin must stay within its derated rating.
+
+        Parallel pins do not share equally (contact-resistance mismatch), so 2 x 3 A is not 6 A usable.
+        """
+        share = 1.0 if self.n_pins_per_rail == 1 else self.pin_share_worst
+        return self.i_pin_rating * self.pin_derating / share
 
 
 AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)

@@ -8,6 +8,7 @@ from thunderstruck.topology import (
     dependency_matrix,
     open_cell_voltages,
     series_branches,
+    strings_config,
     structured_masks,
 )
 
@@ -73,3 +74,9 @@ def test_discovery_uses_only_masks_from_the_standard_set():
     full = 2**N - 1
     used = {full, *(full ^ (1 << k) for k in range(N))}
     assert used <= set(structured_masks(N))  # no extra test time beyond ADR-0005's 22 masks
+
+
+def test_strings_config_matches_hand_built_networks():
+    assert strings_config(1, 10).net == TEN_SERIES.net
+    assert strings_config(2, 5).net == TWO_STRINGS_OF_FIVE.net
+    assert strings_config(10, 1).net == TEN_PARALLEL.net

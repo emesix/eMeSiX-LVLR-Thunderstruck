@@ -196,11 +196,34 @@ def test_discovery_with_uids_sharing_long_prefixes():
     assert len(table) == 10
 
 
-@pytest.mark.parametrize("capture", [False, True], ids=["garbled", "dominant-driver"])
-def test_identical_uids_are_detected(capture):
+def test_identical_uids_with_nonce_and_no_capture_are_detected():
     mods = [SimModule(0x1234), SimModule(0x1234), SimModule(0x9999)]
     with pytest.raises(DuplicateUID):
-        discover(SimBus(mods, capture=capture, rng=random.Random(0)))
+        discover(SimBus(mods, nonce=True, capture=False))
+
+
+def test_identical_uids_without_nonce_are_invisible_on_the_bus(registry):
+    """Bit-identical simultaneous replies form one valid frame: the bus cannot see the clone."""
+    mods = [SimModule(0x1234), SimModule(0x1234), SimModule(0x9999)]
+    table = discover(SimBus(mods, nonce=False))
+    assert len(table) == 2  # three modules, two found, no error raised by discovery
+    # deterministic backstop: discovered set versus configured instrument
+    for i in (1, 2, 3):
+        idn.provision_module(idn.ModuleFlash(uid(i)), registry)
+    ts = idn.Instrument("TS-000001", positions={"CH01": 1, "CH02": 2, "CH03": 3})
+    found = [idn.Discovered(uid(1), 1, 1), idn.Discovered(uid(3), 3, 2)]  # the clone pair reports as one
+    assert "MISSING CH02 LC200-000002" in ts.check(found, registry)
+
+
+def test_duplicate_detection_with_capture_is_probabilistic_not_guaranteed():
+    detected = 0
+    for seed in range(300):
+        mods = [SimModule(0x1234), SimModule(0x1234)]
+        try:
+            discover(SimBus(mods, nonce=True, capture=True, rng=random.Random(seed)))
+        except DuplicateUID:
+            detected += 1
+    assert 0.5 * 300 < detected < 300  # usually detected, but some runs miss it
 
 
 def test_addresses_are_independent_of_serial():

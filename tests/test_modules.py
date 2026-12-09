@@ -3,7 +3,7 @@
 import pytest
 
 from thunderstruck import modules as m
-from thunderstruck.params import AUX_5V_REJECTED, AUX_24V
+from thunderstruck.params import AUX_5V_REJECTED, AUX_24V, AuxBus
 
 
 @pytest.mark.parametrize(
@@ -27,7 +27,7 @@ def test_module_aux_current_worst_case():
 
 def test_5v_single_pin_chain_does_not_reach_ten_modules():  # TS-AUX-02: why 5 V was rejected
     aux = AUX_5V_REJECTED
-    assert m.max_modules_per_feed(aux) == 3
+    assert m.max_modules_per_feed(aux) == 2  # 1 A pin derated to 0.8 A
     assert m.chain_voltages(10, aux)[-1] < aux.v_min_module
     with pytest.raises(m.VoltageCollapse):
         m.chain_voltages(20, aux)
@@ -46,5 +46,13 @@ def test_12v_aux_bus_with_two_pins_per_rail_scales():  # TS-AUX-03
 
 def test_24v_aux_bus_scales_furthest():  # TS-AUX-03
     assert m.max_modules_per_feed(AUX_24V) == 43  # 24 V -10 % = 21.6 V input limit
-    assert m.first_hop_current(40, AUX_24V) < 3.0  # 40 modules on one feed within a 2x3 A rail
+    assert m.first_hop_current(40, AUX_24V) < AUX_24V.i_rail_limit  # 40 modules within the derated rail limit
     assert m.first_hop_current(10, AUX_24V) < 0.6 * m.first_hop_current(10)
+
+
+def test_parallel_pins_are_not_simply_additive():
+    aux = AuxBus()
+    assert aux.i_pin_rating * aux.n_pins_per_rail == 6.0  # theoretical sum
+    assert aux.i_rail_limit == pytest.approx(3.0 * 0.8 / 0.65)  # worst pin, derated: ~3.7 A usable
+    ideal = AuxBus(pin_derating=1.0, pin_share_worst=0.5)
+    assert ideal.i_rail_limit == pytest.approx(6.0)  # only with perfect sharing and no derating

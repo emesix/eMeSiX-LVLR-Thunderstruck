@@ -1,28 +1,31 @@
 # Register corrigerende acties
 
-Alle reviewbevindingen met hun opvolging. Status: **open**, **in uitvoering**, **gesloten** (met bewijs).
+Status: **OPEN**, **IMPLEMENTED** (in ontwerp, docs of model), **VERIFIED** (aangetoond met de juiste
+bewijsklasse), **CLOSED** (geverifieerd en geaccepteerd). Een Python-test bewijst alleen het model of
+softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs is (CDR-001).
 
-## Gebruikersreviews tot nu toe
+| CA | Bron | Bevinding | Actie | Bewijs | Status |
+|---|---|---|---|---|---|
+| CA-01 | review 09-12 | synchronisatie tussen cellen nodig | TS-MEAS-05, ADR-0003 | — (methode open, O-04) | IMPLEMENTED (requirement) |
+| CA-02 | review 09-12 | ADC-resolutie onvoldoende voor RDS(on) | grof/fijn V_DS-pad gesplitst | `test_coarse_vds…`, `test_fine_vds…` | IMPLEMENTED (model) |
+| CA-03 | review 09-12, CDR F-09 | topologiedetectie niet sluitend | ADR-0005, ADR-0010, Monte Carlo | `test_topology*.py`, `test_verification.py` | IMPLEMENTED (model) |
+| CA-04 | review 09-12, CDR F-03 | 5–10 µs geen overlevingsgarantie; bypass niet af te schakelen door de cel | volledige keten + centrale beveiliging | `test_latency…`; zekering niet gekozen | OPEN |
+| CA-05 | review 09-12, CDR F-02 | 826 A geen worstcase | koude minimale padweerstand, externe bypass | `test_worst_case…`, `test_external_bypass…` | IMPLEMENTED (model) |
+| CA-06 | review 09-12 | fijn V_DS: resolutie ≠ nauwkeurigheid | optioneel / DNP | ADR-0007 §8 | IMPLEMENTED |
+| CA-07 | review 09-12, CDR F-12 | externe weerstanden + bouten | LC200-cartridge, universele schakelaar | ADR-0007, ADR-0009 | IMPLEMENTED (architectuur) |
+| CA-08 | review 09-12, CDR F-06 | 5 V AUX schaalt niet | 5 V vervalt; 12/24 V | `test_5v…`, `test_24v…`, componentonderzoek | IMPLEMENTED (model), keuze O-13 |
+| CA-09 | review 09-12 | positie-token te complex | serienummers bij provisioning | ADR-0008, `test_identity.py` | IMPLEMENTED (model) |
+| CA-10 | CDR F-01 | Σ I_cel ↔ CH11 fout in serie (stond zo in TS-MEAS-05) | topologieafhankelijke KCL/KVL/vermogen | `test_balance.py` | IMPLEMENTED (model) |
+| CA-11 | review 09-12 | claim "dubbele UID's gedetecteerd" te sterk | gecorrigeerd: niet gegarandeerd; nonce (probabilistisch) + vangrail via configuratie | `test_identical_uids…`, `test_duplicate_detection_with_capture…` | IMPLEMENTED (model) |
+| CA-12 | review 09-12 | 2 × 3 A pinnen: model/tekst inconsistent | stroomverdeling (0,65) + derating (0,8) expliciet: ~3,7 A | `test_parallel_pins_are_not…` | IMPLEMENTED (model); pinrating VERIFY |
+| CA-13 | CDR F-04 | thermische envelope ontbreekt | TS-THERM-05 | — | OPEN |
+| CA-14 | CDR F-05 | verbindingen niet gekwalificeerd | TS-LC-08, ADR-0009 | — | OPEN |
+| CA-15 | CDR F-06 | integriteit hulpvoeding | TS-ISO-04; bevindingen componentonderzoek | — | OPEN |
+| CA-16 | CDR F-07 | meetonzekerheid | stroombudget; U/R/P/E nog te doen | `test_uncertainty.py` | OPEN (deels) |
+| CA-17 | CDR F-08 | bipolaire U-meting | TS-MEAS-07 | — | OPEN |
+| CA-18 | CDR F-10 | failsafe, brown-out, deterministische steps | TS-PROT-09/10 | — | OPEN |
+| CA-19 | CDR F-13 | kosten niet gevalideerd | componentonderzoek, offerte nodig | `docs/components/research-2026-12-09.md` | OPEN |
+| CA-20 | review 09-12 | PCB hardcoded op 0,6 Ω / 200 W | universele schakelaar, belasting als parameter | ADR-0009, `test_switch_platform.py` | IMPLEMENTED (model) |
+| CA-21 | CDR F-11 | één temperatuursensor onvoldoende | 2 NTC + optionele MOSFET-NTC, plausibiliteit | TS-THERM-01…04 | IMPLEMENTED (requirements) |
 
-| CA | Bron | Bevinding | Actie | Status / bewijs |
-|---|---|---|---|---|
-| CA-01 | review 09-12 | "geen synchronisatie tussen cellen" was onjuist; meetbalans vraagt gelijktijdige samples | sync-eis + opties | gesloten: TS-MEAS-05, ADR-0003 (methode nog open, O-04) |
-| CA-02 | review 09-12 | V_DS-pad: ADC-resolutie onvoldoende voor nauwkeurige RDS(on) | grof/fijn gesplitst, fijn optioneel | gesloten: TS-DIAG-02/03, `test_coarse_vds…`, `test_fine_vds…` |
-| CA-03 | review 09-12 | topologiedetectie door cellen één voor één in te schakelen is niet sluitend | SP-enumeratie, ononderscheidbare klassen | gesloten: ADR-0005, `test_topology.py` |
-| CA-04 | review 09-12 | 5–10 µs is geen overlevingsgarantie; bypass niet af te schakelen door de cel | volledige keten + centrale beveiliging | gesloten: ADR-0004, `test_latency…`, TS-PROT-08 |
-| CA-05 | review 09-12 | 826 A is geen worstcase (warme RDS(on) gebruikt) | koude minimale padweerstand, externe bypass | gesloten: `test_worst_case…`, `test_external_bypass…` |
-| CA-06 | review 09-12 | fijn V_DS-pad: resolutie ≠ nauwkeurigheid | optioneel / DNP | gesloten: ADR-0007 §8 |
-| CA-07 | review 09-12 | ADR-0001 ging uit van externe weerstanden + bouten | LC200-module | gesloten: ADR-0007 |
-| CA-08 | review 09-12 | 5 V-hulpbus schaalt niet | 5 V vervalt; 12/24 V vergelijken | in uitvoering: `test_5v…`, `test_24v…`; prijs in componentselectie |
-| CA-09 | review 09-12 | positie-token onnodig complex | serienummers bij provisioning | gesloten: ADR-0008, `test_identity.py` |
-
-## CDR-001, bevindingen F-01 t/m F-13
-
-**Open: het brondocument CDR-001 staat niet in de repository en ook niet in Downloads.** Het is dus niet bekend
-welke bevindingen F-01…F-13 omvat. Ze worden hier pas overgenomen als het document beschikbaar is, met
-een verwijzing naar de tekst. Ze worden niet gereconstrueerd. Daarna volgt per bevinding een koppeling aan
-een bestaande CA (als die al verwerkt is) of een nieuwe CA.
-
-| CA | CDR-001 | Bevinding | Actie | Status |
-|---|---|---|---|---|
-| — | F-01 … F-13 | *(wacht op brondocument)* | — | open (O-17) |
+Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.

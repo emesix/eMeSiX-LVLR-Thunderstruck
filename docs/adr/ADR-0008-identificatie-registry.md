@@ -29,8 +29,13 @@ Opdrachten: `SEARCH(prefix, len)`, `ASSIGN(uid, addr)`, `PING(addr)`. Alle niet-
 de UID met het prefix begint, antwoorden in hetzelfde tijdslot.
 - Krijgt de master een **CRC-fout** (botsing), dan splitst hij het prefix in een 0- en een 1-tak (binaire zoekboom).
 - Bij **driver-dominantie** op RS-485 komt het frame van één module heel aan terwijl andere ook antwoordden. Een geldig frame bewijst dus niet dat er maar één module in die tak zit. Na elke `ASSIGN` + `PING` wordt **dezelfde tak opnieuw doorzocht**. De discovery eindigt pas als alle takken stil zijn.
-- **Identieke UID's** (een kloon of emulatie) zijn niet te scheiden. Ze worden gedetecteerd als een botsing op de volle UID-lengte, of als `PING` meer dan één antwoord geeft. Dan volgt een fout.
-- Getest met 40 willekeurige modules, UID's die alleen in de laatste bits verschillen, en beide botsingsmodellen.
+- **Identieke UID's** (kloon of emulatie): **detectie is niet gegarandeerd** (correctie CDR-review 09-12-2026).
+  Twee modules die bit-identiek en tegelijk zenden, vormen samen één geldig frame, ook op de volle 96-bit UID.
+  Maatregelen, oplopend in zekerheid:
+  1. **Random nonce** in elk SEARCH- en PING-antwoord. Identieke UID's geven dan verschillende frames, dus meestal een botsing. Een dominante driver kan de botsing nog steeds maskeren, dus dit werkt **probabilistisch**.
+  2. PING meerdere keren herhalen (standaard 3×). Dat verkleint de kans op een gemiste botsing, maar sluit hem niet uit.
+  3. **Deterministische vangrail buiten de bus**: het aantal gevonden modules en de serienummers worden vergeleken met de configuratie van het instrument (`MISSING`, `DUPLICATE_SERIAL`). De actieve topologietest (ADR-0010) controleert elektrisch hoeveel cellen er reageren.
+- Getest met 40 willekeurige modules, UID's die alleen in de laatste bits verschillen, en beide botsingsmodellen. Bij dubbele UID's is getest dat de bus ze **niet** ziet zonder nonce, en wel als vangrail via `Instrument.check`. Met capture is de detectie aantoonbaar probabilistisch.
 - Hardware: korte drivercontentie tijdens het tijdslot moet de RS-485-transceiver aankunnen (kortsluitstroombegrenzing, VERIFY in de datasheet).
 
 ## Plausibiliteit vóór het armen

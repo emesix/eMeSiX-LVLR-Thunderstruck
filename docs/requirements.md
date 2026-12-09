@@ -34,8 +34,10 @@ aan hardware.
 | TS-MEAS-02 | U | Gebufferde referentie op 1,65 V voor bidirectionele meting. | `test_ina181a2_transfer_table` |
 | TS-MEAS-03 | P | Interne 12-bit ADC van een STM32: 32,2 mA/LSB, nominaal bereik ±62 A (uitgangsswing nog verifiëren). | `test_current_lsb_and_range` |
 | TS-MEAS-04 | U | Lokale bipolaire spanningsmeting V_A–V_B, stroom, temperatuur en energie. Bij AC wordt P berekend uit gesynchroniseerde U/I-samples. | proto |
-| TS-MEAS-05 | U | Alle 11 kanalen worden gesynchroniseerd gesampled voor dynamische plausibiliteitscontrole (Σ I_cel ↔ I_CH11). | ADR-0003 |
+| TS-MEAS-05 | U | Alle 11 kanalen worden gesynchroniseerd gesampled. De plausibiliteitscontrole is **topologieafhankelijk**: KCL per serietak, KVL per parallelgroep, de netwerkklem tegenover CH11 na de kabelval, en Σ P_cel + kabelverlies = P_CH11. **Niet** Σ I_cel = I_CH11 (fout in serie, CDR F-01). | `test_balance.py` |
 | TS-MEAS-06 | U | Een cel die 26 A schakelt, mag in een naburige cel geen meetfout van meer dan 1 LSB-klasse (~50 mA) veroorzaken. | proto (crosstalktest) |
+| TS-MEAS-07 | V | Bipolaire U-meting geldig bij alle polariteiten en schakeltoestanden: common-mode- en differentieel bereik, open-switch-spanning (≤ V_bron), ADC-ingangsbeveiliging, geen back-powering of fout gedrag zonder AUX (CDR F-08). | schematic review, proto |
+| TS-MEAS-08 | P | Onzekerheidsbudgetten voor I, U, R, P en E. Voor I bestaat een model: ongekalibreerd ≈ 5 % bij 20 A (offset 0,3 A), gekalibreerd ≈ 1 % worstcase / 0,5 % RSS bij ΔT 40 K; de offsetdrift van de INA181 (80 mA) is de grootste rest. U/R/P/E nog op te stellen (CDR F-07). | `test_uncertainty.py` |
 
 ## Diagnose
 
@@ -48,7 +50,7 @@ aan hardware.
 | TS-DIAG-TOPO-02 | P | Standaard met 22 maskers (alles uit, alles aan, 10 × één aan, 10 × alles-behalve-één). Alle 1024 maskers zijn beschikbaar als uitgebreide test. | `test_structured_mask_family_size`, `test_n10_single_patch_errors…` |
 | TS-DIAG-TOPO-03 | P | Ononderscheidbare klassen zijn gedocumenteerd: serievolgorde (elektrisch irrelevant) en bypass-draad ≡ niet-aangesloten cel. | `test_series_order…`, `test_bypass_wire…` |
 | TS-DIAG-TOPO-04 | P | Actieve topologietest (FEAT-001): afhankelijkheidsmatrix uit de n maskers "alles-behalve-één" → serietakken; de open cel in een serietak ziet ≈ V_bron. | `test_ten_in_series…`, `test_two_strings…`, `test_open_cell…` |
-| TS-DIAG-TOPO-05 | U | De configuratienotatie maakt de nesting expliciet; "5S2P" alleen is dubbelzinnig (twee varianten met 1,5 Ω). | `test_same_resistance_different_nesting…` |
+| TS-DIAG-TOPO-05 | U | Notatie nPmS (n parallelle strings van m in serie, ADR-0010). De oude notatie "5S2P" is dubbelzinnig en vervalt. | `test_same_resistance_different_nesting…` |
 | TS-DIAG-TOPO-06 | P | Maskers met ≥ 2 open cellen in één tak alleen op stroom interpreteren (zwevende knoop, deler- en lekafhankelijk). | FEAT-001 |
 | TS-DIAG-TOPO-07 | U | Vermogensbedrijf pas na een geslaagde topologieverificatie. | firmware |
 
@@ -64,6 +66,8 @@ aan hardware.
 | TS-PROT-06 | U | Aparte gateweerstanden: langzaam aan, snel uit. | `test_gate_turnoff_time` |
 | TS-PROT-07 | U | Hardware-heartbeat: EN als pulstrein via de isolator; valt die weg, dan gaat de cel uit. | proto |
 | TS-PROT-08 | U | Een externe bypass ligt buiten elke module (worstcase 4,87 kA). Alleen de centrale bronbeveiliging in het CH11-pad kan die onderbreken: DC-afschakelvermogen ≥ 7,3 kA (VERIFY). | `test_external_bypass…` |
+| TS-PROT-09 | U | Brown-out en reset: tijdens een MCU-reset, brown-out, AUX-uitval of firmwarehang blijven de gates uit (pull-downs, BOR actief); een vergrendelde fout blijft zichtbaar (rode LED via de hardware) (CDR F-10). | schematic review, fault-injectie |
+| TS-PROT-10 | P | Load steps worden deterministisch uitgevoerd op een SYNC-trigger (ADR-0003), niet op het moment dat het RS-485-bericht binnenkomt. Communicatieverlies → heartbeat-timeout → uit (CDR F-10). | firmware, proto |
 
 ## Isolatie en massa
 
@@ -72,6 +76,7 @@ aan hardware.
 | TS-ISO-01 | U | Eén geïsoleerde DC/DC per cel (AUX 12 of 24 V → 12 V, 1 W-klasse; B1212S/B2412S, O-13), gefilterde secundaire rails. CH11 krijgt een eigen domein. | ADR-0002, proto |
 | TS-ISO-02 | U | Expliciete massanetten. Geïsoleerde domeinen van verschillende cellen worden nooit verbonden. Het koellichaam is geen referentie. | KiCad ERC + review |
 | TS-ISO-03 | U | Retourstroom van de gate driver loopt niet door het analoge retourpad. | layoutreview, proto |
+| TS-ISO-04 | V | Integriteit van de AUX: minimale last van de DC/DC ≥ 9 mA (≈10 %; nullastspanning niet gespecificeerd, klonen ±15 %), overspanningsbegrenzing op de 12 V-rail onder V_GS max en de VDD max van de driver, UVLO op de gate-driver-voeding, isolator-failsafe (CA-IS3742 default output **high**: de heartbeat als pulstrein maakt dat veilig, verifiëren) (CDR F-06). | componentonderzoek, proto |
 
 ## LC200-module (ADR-0007)
 
@@ -84,6 +89,7 @@ aan hardware.
 | TS-LC-05 | U | PCB en frame samen parametrisch ontworpen; maten volgen na ontvangst van de weerstanden. | O-08 |
 | TS-LC-06 | U | Dezelfde PCB voor een losse LC200 en voor grote banks (terminatie selecteerbaar). Losse werking met AUX-voeding + USB-RS485 + een heartbeatbron. | proto |
 | TS-LC-07 | U | Unieke module-ID; kalibratiecoëfficiënten in het eigen flashgeheugen van de module. | firmware |
+| TS-LC-08 | V | Vermogensverbindingen gekwalificeerd: banaanbus, stekker, patchkabel, PCB-contactvlak en busbar op contactweerstand, temperatuurstijging bij continue stroom en puls, en insteekcycli (CDR F-05). | meting |
 
 ## Thermische bewaking
 
@@ -93,6 +99,7 @@ aan hardware.
 | TS-THERM-02 | P | Asymmetriedetectie: een temperatuurverschil tussen beide weerstanden boven een drempel geeft een fout (slechte thermische montage, open weerstand, scheve stroomverdeling). Drempel bepalen bij thermische karakterisering. | proto |
 | TS-THERM-03 | P | Plausibiliteit: gemeten opwarming tegenover het elektrische vermogen (RC-model, PL240/LVL-05). Een afwijking blokkeert het armen. | proto |
 | TS-THERM-04 | P | Een NTC-fout (open of kortgesloten) geeft een fout en de module blijft uit. | firmware |
+| TS-THERM-05 | V | Thermische envelope apart gespecificeerd: continu vermogen per module en per instrument, pulsvermogen, pulsduur, energie per puls, duty cycle, afkoeltijd, derating; het GoodWe-koellichaam experimenteel karakteriseren (CDR F-04). | thermische meting |
 
 ## Hulpvoeding en adressering
 
@@ -100,10 +107,10 @@ aan hardware.
 |---|---|---|---|
 | TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. | schematic |
 | TS-AUX-02 | U | **5 V vervalt**: met 1 pin per rail haalt hij 3 modules per voedingspunt (10 modules lukt niet). | `test_5v_single_pin_chain…` |
-| TS-AUX-03 | U | AUX is een gestandaardiseerde LC200-interface van 12 of 24 V met 2 pinnen per rail, volledig onafhankelijk van de DUT. Bij vergelijkbare kosten 24 V (43 tegenover 22 modules per voedingspunt). | `test_12v…`, `test_24v…`, O-13 |
+| TS-AUX-03 | U | AUX is een gestandaardiseerde LC200-interface van 12 of 24 V met 2 pinnen per rail, volledig onafhankelijk van de DUT. Railstroom ≤ pinrating × derating (0,8) / aandeel van de zwaarstbelaste pin (0,65); 2 × 3 A geeft ~3,7 A bruikbaar, niet 6 A (ASSUME, O-15). | `test_parallel_pins_are_not…`, `test_24v…` |
 | TS-AUX-04 | P | Wordt het maximum per voedingspunt overschreden, dan komt er een extra voedingspunt (bij 40 modules er minimaal twee). | `max_modules_per_feed` |
 | TS-ADDR-01 | U | Adressering via STM32-UID + RS-485-discovery met afhandeling van botsingen (CRC-fout → zoekboom splitsen; na elk geldig antwoord dezelfde tak opnieuw doorzoeken vanwege driver-dominantie). Het RS-485-adres staat los van serienummer en positie. | `test_discovery…` |
-| TS-ADDR-02 | U | Identieke UID's worden gedetecteerd en geven een fout. | `test_identical_uids…` |
+| TS-ADDR-02 | U | Dubbele UID's: via de bus **niet gegarandeerd detecteerbaar** (bit-identieke frames). Random nonce + herhaalde PING (probabilistisch) plus deterministische vangrail: aantal en serienummers tegenover de configuratie, en de topologietest. | `test_identical_uids_…`, `test_duplicate_detection_with_capture…` |
 | TS-ADDR-03 | U | Eén RGB-status-LED per LC200: uit / groen ready / blauw active / geel derating / rood fault latched (door hardware gestuurd) / knipperend blauw identify. | ADR-0008, schematic |
 
 ## Identificatie en manufacturing registry (ADR-0008)
@@ -133,3 +140,24 @@ Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie
 | TS-EMC-05 | V | Invloed van montage op het aluminium koellichaam (wervelstromen, verandering van L en R bij hoge f). | meting |
 | TS-EMC-06 | V | Inductieve uitschakelenergie ½·L·I² per cel en voor de hele lus als invoer voor de TVS-dimensionering (ADR-0004). | `test_turnoff_energy…` |
 | TS-EMC-07 | U | Minimaal lusoppervlak: heen- en retourgeleiders van het vermogenspad naast elkaar of gestapeld, TVS dicht bij de FET's, banaanbussen dicht bij elkaar. | layoutreview |
+
+## Universele schakelaar (ADR-0009)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-PLAT-01 | U | De switch-PCB bevat geen belastingswaarden. Het belastingsprofiel (R, P_cont, tolerantie) is configureerbaar en hoort bij het serienummer. | `test_limits_are_parameters…` |
+| TS-PLAT-02 | U | Configuratie wordt geweigerd buiten de gekwalificeerde limieten (meetbereik, contactstroom, FET-dissipatie); duty- en pulslimieten worden gemeld. | `test_lc200_fits…`, `test_low_ohmic…` |
+| TS-PLAT-03 | V | Banaanbussen op de PCB geschroefd met geleidende kraag, ≥ 32 A nominaal (datasheet), mechanisch gedragen door het frame. | datasheet, proto |
+| TS-PLAT-04 | U | Kelvin-U-meting vanaf de vermogensaansluitvlakken. | layoutreview |
+| TS-PLAT-05 | V | Vermogenspad gedimensioneerd op contactweerstand, koperverlies, stroomconcentratie en ΔT; geen onnodige interne bekabeling. | thermische simulatie, IR-meting |
+
+## Actieve topologieverificatie (ADR-0010)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-VER-01 | U | Verificatie van de ingestelde configuratie (1P10S, 2P5S, 5P2S, 10P1S) met een stroombegrensde testbron en de maskers all-off, all-on, single-on en single-open. | `test_standard_masks_verify…` |
+| TS-VER-02 | U | Single-open is verplicht: met all-on alleen zijn bruggen tussen strings en een verkeerde string in 10P1S onzichtbaar. | `test_all_on_alone_misses…` |
+| TS-VER-03 | P | Het model omvat de ingangsimpedantie van de U-meting, MOSFET-lek, zwevende knooppunten (U van een open cel alleen bij single-open) en meetonzekerheid. Het tolerantievenster ≥ 5σ van de meetonzekerheid. | `test_mosfet_leakage…`, `test_tolerance_must_exceed…` |
+| TS-VER-04 | U | Niet-onderscheidbare klassen zijn gedocumenteerd (bypass ≡ ontbrekend; volgorde binnen een string). Er wordt geen volledige discovery geclaimd. | `test_bypass_and_missing…` |
+| TS-VER-05 | U | Vermogensbedrijf wordt pas vrijgegeven na een geslaagde verificatie. | firmware |
+| TS-VER-06 | V | Hardwarebewijs: verificatie gemeten op 2 prototypes met echte patchkabels, inclusief bewust aangebrachte patchfouten. | proto |

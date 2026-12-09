@@ -31,14 +31,14 @@ open-source hardware, onafhankelijk van de GoodWe-behuizing.
 
 ## 3. Hoofdstroom
 - **Een banaanbus voert alleen de stroom van zijn eigen module** (max. 26,7 A DC / 37,7 A piek, onafhankelijk van de bankgrootte; `test_per_module_current…`). Eis: een geverifieerde rating van ≥ 30 A continu en geschikt voor pulsen.
-- **De gezamenlijke hoofdstroom wordt nooit doorgelust via 4 mm-banaanverbindingen.** In 1S10P loopt 200 A via **busbars** of aparte verzamelrails naar DUT en CH11. Patchkabels alleen met een aantoonbare stroomcapaciteit.
+- **De gezamenlijke hoofdstroom wordt nooit doorgelust via 4 mm-banaanverbindingen.** In 10P1S loopt 200 A via **busbars** of aparte verzamelrails naar DUT en CH11. Patchkabels alleen met een aantoonbare stroomcapaciteit.
 
-| Configuratie | R | I bij 12 V | Per module |
+| Configuratie (nPmS, ADR-0010) | R | I bij 12 V | Per module |
 |---|---|---|---|
-| 1S10P | 0,06 Ω | 200 A | 20 A |
-| 2S5P | 0,24 Ω | 50 A | 10 A |
-| 5S2P | 1,5 Ω | 8 A | 4 A |
-| 10S1P | 6 Ω | 2 A | 2 A |
+| 10P1S | 0,06 Ω | 200 A | 20 A |
+| 5P2S | 0,24 Ω | 50 A | 10 A |
+| 2P5S | 1,5 Ω | 8 A | 4 A |
+| 1P10S | 6 Ω | 2 A | 2 A |
 
 Opschaling (20/40 modules) kan per module. Voeding, koeling, busbars en vooral de **centrale beveiliging**
 (ADR-0004) groeien mee: bij meer parallelle modules wordt de DUT-zijde de zwakke schakel.
@@ -68,12 +68,17 @@ van 10 mΩ, heen en terug, minimale ingangsspanning nominaal −10 %.
 
 | Variant | Stroom per module | Max. per voedingspunt | 10 modules: laatste / eerste sprong | 40 modules |
 |---|---|---|---|---|
-| 5 V, 1 pin/rail (vervallen) | 0,28 A | 3 | 3,73 V ✗ / 3,4 A | ineenstorting |
+| 5 V, 1 pin/rail (vervallen) | 0,28 A | 2 | 3,73 V ✗ / 3,4 A | ineenstorting |
 | 12 V, 2 pinnen/rail | 0,13 A | 22 | 11,77 V / 1,28 A | laatste 7,0 V ✗, 6,9 A (2 voedingspunten nodig) |
 | **24 V, 2 pinnen/rail** | **0,07 A** | **43** | **23,87 V / 0,71 A** | **laatste 22,0 V ✓, 3,0 A** (op de pinlimiet) |
 
 Bij gelijk vermogen schalen de distributieverliezen met 1/V²: 24 V geeft ¼ van het verlies bij 12 V. Met 24 V
-kunnen 40 modules op één voedingspunt, op de grens van 2 × 3 A per rail (de pinrating is VERIFY, O-15).
+kunnen 40 modules op één voedingspunt (2,96 A).
+
+**Stroom per rail (correctie 09-12-2026):** twee parallelle pinnen van 3 A geven theoretisch 6 A, maar de
+verdeling is niet gelijk (verschil in contactweerstand). Het model rekent expliciet met de zwaarstbelaste pin
+(aandeel 0,65, ASSUME) en een derating van 0,8: de bruikbare railstroom is 3 × 0,8 / 0,65 ≈ **3,7 A**
+(`AuxBus.i_rail_limit`). Pinrating, aandeel en derating zijn VERIFY en ASSUME (O-15).
 De connector moet de AUX-spanning dragen. 24 V is SELV en is geen probleem voor IDC/header-types.
 
 ## 7. Zelfstandig bruikbaar

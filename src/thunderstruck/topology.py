@@ -122,22 +122,33 @@ def _distribute(node: Node, i: float, r: dict[int, float], out: dict[int, tuple[
         _distribute(c, v / _resistance(c, r), r, out)
 
 
-def measure(cfg: Config, mask: int, n: int, ts: TestSetup = TestSetup()) -> tuple:
-    """Quantised measurement vector: per-cell (V, I) in cell orientation + CH11 (V, I)."""
+def measure_raw(
+    cfg: Config,
+    mask: int,
+    n: int,
+    ts: TestSetup = TestSetup(),
+    r_on: dict[int, float] | None = None,
+    r_off: dict[int, float] | None = None,
+) -> tuple[list[tuple[float, float]], tuple[float, float]]:
+    """Unquantised per-cell (V, I) in cell orientation + source (V, I). Optional per-cell resistances."""
     vi = {k: (0.0, 0.0) for k in range(n)}
     if cfg.net is None:
-        src = (ts.v_set, 0.0)
-    else:
-        r = {k: (ts.r_on if mask >> k & 1 else ts.r_off) for k in cfg.cells()}
-        r_tot = _resistance(cfg.net, r)
-        i = min(ts.v_set / r_tot, ts.i_lim)
-        out: dict[int, tuple[float, float]] = {}
-        _distribute(cfg.net, i, r, out)
-        sign = dict(cfg.orient)
-        for k, (v, ik) in out.items():
-            vi[k] = (sign[k] * v, sign[k] * ik)
-        src = (i * r_tot, i)
-    flat = [x for k in range(n) for x in vi[k]] + list(src)
+        return [vi[k] for k in range(n)], (ts.v_set, 0.0)
+    r = {k: ((r_on or {}).get(k, ts.r_on) if mask >> k & 1 else (r_off or {}).get(k, ts.r_off)) for k in cfg.cells()}
+    r_tot = _resistance(cfg.net, r)
+    i = min(ts.v_set / r_tot, ts.i_lim)
+    out: dict[int, tuple[float, float]] = {}
+    _distribute(cfg.net, i, r, out)
+    sign = dict(cfg.orient)
+    for k, (v, ik) in out.items():
+        vi[k] = (sign[k] * v, sign[k] * ik)
+    return [vi[k] for k in range(n)], (i * r_tot, i)
+
+
+def measure(cfg: Config, mask: int, n: int, ts: TestSetup = TestSetup()) -> tuple:
+    """Quantised measurement vector: per-cell (V, I) in cell orientation + CH11 (V, I)."""
+    cells, src = measure_raw(cfg, mask, n, ts)
+    flat = [x for vi in cells for x in vi] + list(src)
     q = [ts.q_v, ts.q_i] * (n + 1)
     return tuple(round(x / s) for x, s in zip(flat, q, strict=True))
 
@@ -308,3 +319,77 @@ def open_cell_voltages(cfg: Config, n: int, ts: TestSetup = TestSetup()) -> list
     """|V| across cell k when only k is open (V): the open-switch voltage signature."""
     full = 2**n - 1
     return [abs(measure(cfg, full ^ (1 << k), n, ts)[2 * k]) * ts.q_v for k in range(n)]
+
+
+# --------------------------------------------------------------------------- topology-aware balance (CDR-001 F-01)
+def balance_violations(
+    cfg: Config,
+    cells: list[tuple[float, float]],
+    src: tuple[float, float],
+    tol_v: float = 0.05,
+    tol_i: float = 0.1,
+    r_wiring: float = 0.0,
+) -> list[str]:
+    """KCL/KVL/power checks that follow the configured network instead of summing all cell currents.
+
+    Series members must carry the same current (KCL); parallel members must see the same voltage (KVL);
+    the network terminal must match CH11 after the wiring drop; sum of cell power + wiring loss = CH11 power.
+    A naive "sum of cell currents = CH11" is wrong in series: the same branch current is counted per cell.
+    """
+    sign = dict(cfg.orient)
+    issues: list[str] = []
+
+    def walk(node: Node) -> tuple[float, float] | None:
+        kind = node[0]
+        if kind == "W":
+            return None  # bypass wire: no local measurement
+        if kind == "C":
+            v, i = cells[node[1]]
+            return sign[node[1]] * v, sign[node[1]] * i
+        parts = [walk(c) for c in node[1]]
+        known = [p for p in parts if p is not None]
+        if not known:
+            return None
+        if kind == "S":
+            i_ref = known[0][1]
+            if any(abs(i - i_ref) > tol_i for _, i in known):
+                issues.append(f"KCL series {describe_node(node)}: {[round(i, 3) for _, i in known]} A")
+            return sum(v for v, _ in known), sum(i for _, i in known) / len(known)
+        v_ref = known[0][0]
+        if any(abs(v - v_ref) > tol_v for v, _ in known):
+            issues.append(f"KVL parallel {describe_node(node)}: {[round(v, 3) for v, _ in known]} V")
+        if len(known) < len(parts):
+            return None  # a wire in parallel carries an unknown current
+        return sum(v for v, _ in known) / len(known), sum(i for _, i in known)
+
+    if cfg.net is None:
+        return issues
+    root = walk(cfg.net)
+    v_src, i_src = src
+    if root is not None:
+        v_net, i_net = root
+        if abs(i_net - i_src) > tol_i:
+            issues.append(f"KCL terminal: network {i_net:.3f} A vs CH11 {i_src:.3f} A")
+        if abs(v_net - (v_src - i_src * r_wiring)) > tol_v:
+            issues.append(f"KVL terminal: network {v_net:.3f} V vs CH11 {v_src:.3f} V - wiring drop")
+    p_cells = sum(cells[k][0] * cells[k][1] for k in cfg.cells())
+    p_src = v_src * i_src - i_src**2 * r_wiring
+    if abs(p_cells - p_src) > tol_v * abs(i_src) + tol_i * abs(v_src):
+        issues.append(f"power: cells {p_cells:.2f} W vs CH11 {p_src:.2f} W")
+    return issues
+
+
+def describe_node(node: Node) -> str:
+    if node[0] == "C":
+        return f"CH{node[1] + 1:02d}"
+    if node[0] == "W":
+        return "wire"
+    return node[0] + "(" + ",".join(describe_node(c) for c in node[1]) + ")"
+
+
+def strings_config(n_parallel: int, n_series: int) -> Config:
+    """nPmS = n parallel strings of m cells in series (ADR-0010 notation): 1P10S, 2P5S, 5P2S, 10P1S."""
+    k = iter(range(n_parallel * n_series))
+    strings = [("S", tuple(("C", next(k)) for _ in range(n_series))) for _ in range(n_parallel)]
+    net = canon(("P", tuple(strings)))
+    return Config(net, tuple((c, 1) for c in range(n_parallel * n_series)))
