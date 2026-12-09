@@ -38,10 +38,10 @@ def P(*xs):
 
 
 ALL = range(N)
-TEN_SERIES = cfg(S(*map(C, ALL)))  # 10S1P, 6 ohm
+TEN_SERIES = cfg(S(*map(C, ALL)))  # 1P10S, 6 ohm
 TWO_STRINGS_OF_FIVE = cfg(P(S(*map(C, range(5))), S(*map(C, range(5, 10)))))  # 1.5 ohm
 FIVE_GROUPS_OF_TWO_PARALLEL = cfg(S(*(P(C(2 * i), C(2 * i + 1)) for i in range(5))))  # also 1.5 ohm
-TEN_PARALLEL = cfg(P(*map(C, ALL)))  # 1S10P, 0.06 ohm
+TEN_PARALLEL = cfg(P(*map(C, ALL)))  # 10P1S, 0.06 ohm
 
 
 def test_ten_in_series_is_one_branch():

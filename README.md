@@ -24,12 +24,13 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 |---|---|
 | `docs/scope.md` | **intended use**: primaire en secundaire scope, wat niet vereist is |
 | `docs/safety/` | Single Fault Analysis (SFA-001) |
+| `docs/verification/capabilities.md` | beschikbare testmiddelen en proportionele verificatie |
 | `docs/design-freeze-criteria.md` | voorwaarden voor de design freeze van hardware rev. A |
 | `docs/requirements.md` | requirements met ID's (TS-…) |
 | `docs/adr/` | architectuurbeslissingen ADR-0001…0010 |
 | `docs/open-issues.md` | open vragen, aannames en eerstvolgende stappen |
 | `docs/features/` | features, bijv. FEAT-001 actieve topologietest |
-| `docs/reviews/` | design reviews (CDR-001) en audits (AUDIT-001) met disposities |
+| `docs/reviews/` | CDR-001, AUDIT-001 (zelfaudit), REVIEW-002 (onafhankelijk), met disposities |
 | `docs/components/` | componentonderzoek met bron-URL's (momentopnames) |
 | `docs/corrective-actions.md` | register van corrigerende acties (reviews, CDR) |
 | `LICENSING.md` | CERN-OHL-W-2.0 (hardware) / MIT (software) / CC BY 4.0 (docs) |

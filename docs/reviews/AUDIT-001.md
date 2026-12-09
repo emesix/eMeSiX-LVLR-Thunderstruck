@@ -11,7 +11,7 @@ Disposities: **ACCEPTED** (bevinding juist, wordt opgevolgd), **CORRECTIVE ACTIO
 | # | Bevinding | Dispositie | Motivatie | Resterende verificatie |
 |---|---|---|---|---|
 | 1 | Het GoodWe-koellichaam kan geen 2 kW continu afvoeren | **RISK ACCEPTED** | De primaire scope is puls (startmotor). 2 kW is het nominale weerstandsvermogen, geen claim van continu bedrijf. **Correctie op de audit:** die verwarde continu koelvermogen met thermische capaciteit. Adiabatisch voorbeeld: 17,3 kJ (240 A × 14,4 V × 5 s) in 3 kg aluminium geeft ≈ 6,4 K gemiddeld. De beperking zit eerder in de interne thermische weerstand van de weerstanden. Beheersing: TS-THERM-05…07 (karakterisering, energie- en temperatuurmanagement, inhibit "Toedeledoekie!") | thermische karakterisering; massa wegen (O-27) |
-| 2 | De centrale beveiliging (≥ 7,3 kA DC) is niet begroot | **ACCEPTED (deels)** | Hoofdzekering + handmatige DC-lastscheider blijven vereist. **Een automatische contactor is niet vooraf verplicht**: volgens SFA-001 is die voor de frame-fout niet nodig. Eerst het donormateriaal inventariseren (O-25) | afschakelvermogen van de zekering; DC-rating van de Santon/lastscheider; systeem-BOM |
+| 2 | De centrale beveiliging (≥ 7,3 kA DC) is niet begroot | **ACCEPTED (deels) — heropend na REVIEW-002 C1, opnieuw afgehandeld in SFA-001 (kortgesloten FET)** | Hoofdzekering + handmatige DC-lastscheider blijven vereist. **Een automatische contactor is niet vooraf verplicht**: volgens SFA-001 is die voor de frame-fout niet nodig. Eerst het donormateriaal inventariseren (O-25) | afschakelvermogen van de zekering; DC-rating van de Santon/lastscheider; systeem-BOM |
 | 3 | Gedeelde isolatie op het koellichaam (common cause) | **ACCEPTED** | Directe montage blijft (isoleren is thermisch contraproductief). Detecteren → alle FET's uit → latch → melding/zoemer → lastscheider. SFA-001 toont modelmatig dat de toestand vóór interventie veilig is bij een zwevend CHASSIS of met inhibit vóór het armen | fault-injectie op het prototype (CHASSIS besloten: zwevend, bewaakt) |
 | 4 | Het model toetst zichzelf | **ACCEPTED** | Modelbewijs en fysiek bewijs blijven gescheiden (CDR-001-regel). Fysieke verificatie zodra er componenten zijn | metingen aan 2 prototypes |
 | 5 | Verouderde en tegenstrijdige documentatie | **CORRECTIVE ACTION** (CA-23) | Normale iteratie van een ontwerp dat nog geen week oud is. Gecorrigeerd: 5 V/B0512S, "extern", oude notatie, minimumrating V_DS losgekoppeld van de 80 V-componentkeuze | — |
@@ -23,8 +23,8 @@ Disposities: **ACCEPTED** (bevinding juist, wordt opgevolgd), **CORRECTIVE ACTIO
 | Enkele fout | Beoogde veiligheidsreactie | Status |
 |---|---|---|
 | Weerstand sluit naar het frame | isolatiebewaking → alle FET's uit | model (SFA-001) |
-| FET kortgesloten | onafhankelijke detectie (V_DS ≈ 0 terwijl OFF, stroom terwijl OFF) en veilige toestand aantonen | OPEN |
-| MCU loopt vast | hardware-heartbeat valt weg → uit | concept (TS-PROT-07) |
+| FET kortgesloten | seriepartner blokkeert (≥ 2 per string); 10P1S + accu RISK ACCEPTED met detectie | model (SFA-001, TS-SAFE-11) |
+| MCU in de cel loopt vast | de controller ziet geen antwoord → stopt de heartbeat naar die cel → uit (REVIEW-002 M7) | concept (TS-PROT-07/11) |
 | RS-485 valt weg | heartbeat-timeout → uit | concept |
 | AUX valt weg | gates standaard uit | concept (TS-SYS-04) |
 | Isolatiebewaking defect | zelftest; geen armen | TS-SAFE-09 |

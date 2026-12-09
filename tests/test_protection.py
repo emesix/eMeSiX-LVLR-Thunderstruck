@@ -52,8 +52,11 @@ def test_gate_turnoff_time():  # TS-PROT-06 (separate fast-off gate resistor)
 
 
 def test_fuse_breaking_capacity_check():  # TS-PROT-05
-    assert not pr.fuse_ok(1000)  # 1 kA DC is not enough with 1.5x margin on 826 A
-    assert pr.fuse_ok(2000)
+    assert not pr.fuse_ok(2000)  # REVIEW-002 M2: was accepted against the nominal 826 A
+    assert not pr.fuse_ok(4000)  # worst case through a cell 2.98 kA x 1.5 = 4.47 kA
+    assert pr.fuse_ok(4500)
+    assert not pr.fuse_ok(4500, bypass=True)  # central fuse: 4.87 kA x 1.5 = 7.3 kA
+    assert pr.fuse_ok(7300, bypass=True)
 
 
 def test_worst_case_uses_cold_minimum_path_resistance():  # TS-PROT-05 (review 09-12: 826 A is not worst case)
@@ -63,7 +66,8 @@ def test_worst_case_uses_cold_minimum_path_resistance():  # TS-PROT-05 (review 0
     # 14.6 V / (2.5 + 0.5 + 2x0.7 + 0.5 mOhm)
     assert pr.short_circuit_current(WORST_CASE_FAULT, cold=True) == pytest.approx(2979.6, abs=0.5)
     # shorter loop -> faster rise: same 3.7 us latency now ends well above 200 A
-    assert pr.peak_current(50, fc=WORST_CASE_FAULT) > 200
+    assert pr.peak_current(50, fc=WORST_CASE_FAULT, cold=True) == pytest.approx(222, abs=1)  # REVIEW-002 M2
+    assert pr.peak_current(50, fc=WORST_CASE_FAULT, cold=True) > pr.peak_current(50, fc=WORST_CASE_FAULT)
 
 
 def test_external_bypass_is_outside_every_cell():  # TS-PROT-08

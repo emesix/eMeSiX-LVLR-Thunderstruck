@@ -30,5 +30,9 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-22 | CDR F-14 | hardware kan toekomstige firmware onbedoeld uitsluiten | capability review vóór de freeze | — | OPEN |
 | CA-23 | AUDIT-001 #5 | verouderde en tegenstrijdige documentatie (5 V/B0512S, "extern", oude notatie, V_DS-minimum en componentkeuze vermengd) | gecorrigeerd | diff van deze commit | IMPLEMENTED |
 | CA-24 | AUDIT-001 #3 | gedeelde isolatie op het koellichaam | SFA-001, TS-SAFE-* | `test_safety.py` (model) | IMPLEMENTED (model); hardware OPEN |
+| CA-25 | REVIEW-002 C1 | kortgesloten FET; conclusie over de contactor voorbarig | SFA-001: seriepartner, echte bronnen, RISK ACCEPTED accu+10P1S, TS-SAFE-11 | `test_safety.py` (model) | IMPLEMENTED (model) |
+| CA-26 | REVIEW-002 C2 | fout van de thermal pad, zekeringplaatsing | SFA-001 A/M/B, O-28, TS-SAFE-07 afgezwakt | `test_safety.py` | IMPLEMENTED (model) |
+| CA-27 | REVIEW-002 M2 | `fuse_ok` nominaal, `peak_current` warm | worstcase/bypass, koude τ | `test_fuse_breaking_capacity_check`, `test_worst_case…` | IMPLEMENTED |
+| CA-28 | REVIEW-002 M3/M5/M6/M7 | thermiek/FET-puls, budget, offsets, failsafe | zie REVIEW-002 | tests in REVIEW-002 | IMPLEMENTED (model) / OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.

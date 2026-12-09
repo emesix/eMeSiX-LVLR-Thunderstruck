@@ -7,7 +7,7 @@ current and clamp energy; it does not prove MOSFET survival (SOA curves of the s
 import math
 from dataclasses import dataclass
 
-from .params import FaultCase, Switch
+from .params import WORST_CASE_FAULT, FaultCase, Switch
 
 
 def fault_path_resistance(fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
@@ -34,23 +34,23 @@ def bypass_short_circuit_current(fc: FaultCase = FaultCase()) -> float:
     return fc.v_src / (fc.r_src + fc.r_cable)
 
 
-def tau(fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:
-    return fc.l_loop / fault_path_resistance(fc, sw)
+def tau(fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
+    return fc.l_loop / fault_path_resistance(fc, sw, cold)
 
 
-def current_at(t: float, fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:
+def current_at(t: float, fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
     """i(t) after the fault at t=0, starting from fc.i_pre."""
-    i_sc = short_circuit_current(fc, sw)
-    return i_sc + (fc.i_pre - i_sc) * math.exp(-t / tau(fc, sw))
+    i_sc = short_circuit_current(fc, sw, cold)
+    return i_sc + (fc.i_pre - i_sc) * math.exp(-t / tau(fc, sw, cold))
 
 
-def time_to_threshold(i_trip: float, fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:
-    i_sc = short_circuit_current(fc, sw)
+def time_to_threshold(i_trip: float, fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
+    i_sc = short_circuit_current(fc, sw, cold)
     if i_trip <= fc.i_pre:
         return 0.0
     if i_trip >= i_sc:
         return math.inf
-    return -tau(fc, sw) * math.log((i_sc - i_trip) / (i_sc - fc.i_pre))
+    return -tau(fc, sw, cold) * math.log((i_sc - i_trip) / (i_sc - fc.i_pre))
 
 
 @dataclass(frozen=True)
@@ -80,10 +80,14 @@ def gate_turnoff_time(
 
 
 def peak_current(
-    i_trip: float, chain: TripChain = TripChain(), fc: FaultCase = FaultCase(), sw: Switch = Switch()
+    i_trip: float,
+    chain: TripChain = TripChain(),
+    fc: FaultCase = FaultCase(),
+    sw: Switch = Switch(),
+    cold: bool = False,
 ) -> float:
-    t0 = time_to_threshold(i_trip, fc, sw)
-    return current_at(t0 + chain.total, fc, sw)
+    t0 = time_to_threshold(i_trip, fc, sw, cold)
+    return current_at(t0 + chain.total, fc, sw, cold)
 
 
 def clamp_energy(i_peak: float, v_clamp: float, fc: FaultCase = FaultCase()) -> float:
@@ -103,7 +107,16 @@ def drain_overshoot(v_clamp: float, l_local: float, i_peak: float, t_fall: float
 
 
 def fuse_ok(
-    breaking_capacity_a: float, fc: FaultCase = FaultCase(), sw: Switch = Switch(), margin: float = 1.5
+    breaking_capacity_a: float,
+    fc: FaultCase = WORST_CASE_FAULT,
+    sw: Switch = Switch(),
+    margin: float = 1.5,
+    bypass: bool = False,
 ) -> bool:
-    """DC breaking capacity must cover the available fault current with margin."""
-    return breaking_capacity_a >= margin * short_circuit_current(fc, sw)
+    """DC breaking capacity must cover the available fault current with margin.
+
+    Default: worst case through a cell (cold minimum RDS(on), WORST_CASE_FAULT). bypass=True: external bypass
+    outside every module (only source + cable) - the duty of the central fuse.
+    """
+    i = bypass_short_circuit_current(fc) if bypass else short_circuit_current(fc, sw, cold=True)
+    return breaking_capacity_a >= margin * i

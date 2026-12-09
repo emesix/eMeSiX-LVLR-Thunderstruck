@@ -23,8 +23,8 @@ aan hardware.
 | ID | St | Requirement | Toets |
 |---|---|---|---|
 | TS-PWR-01 | U | Nominaal 26,7 A DC en 37,7 A AC-piek per cel. Stroommeetbereik minimaal ±50 A. | `test_nominal_currents…`, `test_current_lsb_and_range` |
-| TS-PWR-02 | U | Back-to-back N-MOSFETs met common source; blokkeren in beide richtingen als ze uit zijn. **RDS(on) ≤ 4 mΩ per MOSFET bij bedrijfstemperatuur** (ontwerpdoel). | `test_losses_at_4_mohm_per_mosfet` |
-| TS-PWR-03 | P | Het continue thermische plafond wordt bepaald door de weerstanden (2 × 100 W → 18,3 A). Bij 26,7 A is het een pulsbelasting. De continue rating volgt pas na karakterisering van het GoodWe-koellichaam. | `test_resistor_bank_is_the_continuous…`, proto |
+| TS-PWR-02 | U | Back-to-back N-MOSFETs met common source; blokkeren in beide richtingen als ze uit zijn. **RDS(on) ≤ 3,8 mΩ per MOSFET warm** (ontwerpdoel bij p_FET ≤ 3 W en 28 A pulsstroom; was ≤ 4 mΩ; REVIEW-002 M3). Geselecteerd part ≈ 2 mΩ. | `test_losses_at_4_mohm_per_mosfet` |
+| TS-PWR-03 | P | Het continue vermogen wordt begrensd door het **laagste** van: de rating van de weerstanden (alleen met gekwalificeerde koeling) en het koelvermogen van het instrument (TS-THERM-05, OPEN). Geen claim van 2 kW continu (`docs/scope.md`). De test `test_resistor_bank_is_the_continuous_thermal_ceiling` is een formuleregressie, geen bewijs. | TS-THERM-05 |
 | TS-PWR-04 | P | De weerstand van schakelaar en shunt (~1,4 % van de cel) wordt niet als fout behandeld: de cel meet haar eigen R. | `test_insertion_resistance…` |
 | TS-PWR-05 | P | **Minimale V_DS-rating** volgt uit de TVS- en transiëntenanalyse (clamp bij werkelijke foutstroom + overshoot); die analyse staat OPEN. **Los daarvan** is de 80 V-klasse (IPT012N08N5) als component geselecteerd op prijs en marge; die keuze bewijst de minimumrating niet. | `test_clamp_energy…`, `test_drain_overshoot…`, TVS-pulsanalyse |
 
@@ -39,7 +39,8 @@ aan hardware.
 | TS-MEAS-05 | U | Alle 11 kanalen worden gesynchroniseerd gesampled. De plausibiliteitscontrole is **topologieafhankelijk**: KCL per serietak, KVL per parallelgroep, de netwerkklem tegenover CH11 na de kabelval, en Σ P_cel + kabelverlies = P_CH11. **Niet** Σ I_cel = I_CH11 (fout in serie, CDR F-01). | `test_balance.py` |
 | TS-MEAS-06 | U | Een cel die 26 A schakelt, mag in een naburige cel geen meetfout van meer dan 1 LSB-klasse (~50 mA) veroorzaken. | proto (crosstalktest) |
 | TS-MEAS-07 | V | Bipolaire U-meting geldig bij alle polariteiten en schakeltoestanden: common-mode- en differentieel bereik, open-switch-spanning (≤ V_bron), ADC-ingangsbeveiliging, geen back-powering of fout gedrag zonder AUX (CDR F-08). | schematic review, proto |
-| TS-MEAS-08 | P | Onzekerheidsbudgetten voor I, U, R, P en E. Voor I bestaat een model: ongekalibreerd ≈ 5 % bij 20 A (offset 0,3 A), gekalibreerd ≈ 1 % worstcase / 0,5 % RSS bij ΔT 40 K; de offsetdrift van de INA181 (80 mA) is de grootste rest. U/R/P/E nog op te stellen (CDR F-07). | `test_uncertainty.py` |
+| TS-MEAS-08 | P | Onzekerheidsbudgetten voor I, U, R, P en E. Model voor I (na REVIEW-002 M5): ongekalibreerd ≈ 5 % bij 20 A; gekalibreerd **≈ 1,6 % worstcase / 0,7 % RSS** bij ΔT 40 K. De grootste termen zijn offsetdrift (REF + INA ≈ 160 mA). U/R/P/E nog op te stellen; Cu-/soldeer-TCR, ADC-offsetdrift en timing ontbreken nog. | `test_uncertainty.py` |
+| TS-MEAS-09 | P | **Auto-zero** van de stroommeting zodra de FET's van een cel uit staan (geen BOM): verwijdert de dominante offsetdrift. In de topologieverificatie geeft het all-off-masker de nulpunten. | `test_offset_drift_dominates…`, `test_fixed_channel_offsets_need_auto_zero` |
 
 ## Diagnose
 
@@ -62,14 +63,16 @@ aan hardware.
 |---|---|---|---|
 | TS-PROT-01 | U | Bidirectionele hardware-window-comparator met een vergrendelde shutdown, onafhankelijk van de firmware. | proto |
 | TS-PROT-02 | U | De volledige uitschakelketen is doorgerekend (versterker, comparator, latch, driver, gate-ontlading). Het snelle pad zit vóór het anti-aliasfilter. | `test_latency_converts_into_peak_current` |
-| TS-PROT-03 | U | Bidirectionele TVS over drain–drain, gedimensioneerd op pulsenergie. | `test_clamp_energy_and_time` |
-| TS-PROT-04 | U | Drain-overshoot inclusief parasitaire L tussen TVS en FET. | `test_drain_overshoot…` |
+| TS-PROT-03 | U | Bidirectionele TVS over drain–drain, gedimensioneerd op pulsenergie. **De tests onderbouwen het gedrag bij foutstroom (93–290 A) niet: V_c geldt alleen bij 35,7 A (REVIEW-002 M1).** | `test_clamp_energy_and_time` |
+| TS-PROT-04 | U | Drain-overshoot inclusief parasitaire L tussen TVS en FET. **Idem: overshoot gerekend met V_c = 42 V buiten het datasheetpunt (REVIEW-002 M1).** | `test_drain_overshoot…` |
 | TS-PROT-05 | U | Kortsluitstroom berekenen met de **minimale koude** padweerstand (worstcase 2,98 kA door de cel). Zekering per module plus centrale bronbeveiliging; DC-afschakelvermogen ≥ 1,5 × de beschikbare stroom. | `test_worst_case_uses_cold…`, `test_fuse_breaking_capacity_check` |
 | TS-PROT-06 | U | Aparte gateweerstanden: langzaam aan, snel uit. | `test_gate_turnoff_time` |
 | TS-PROT-07 | U | Hardware-heartbeat: EN als pulstrein via de isolator; valt die weg, dan gaat de cel uit. | proto |
 | TS-PROT-08 | U | Een externe bypass ligt buiten elke module (worstcase 4,87 kA). Alleen de centrale bronbeveiliging in het CH11-pad kan die onderbreken: DC-afschakelvermogen ≥ 7,3 kA (VERIFY). | `test_external_bypass…` |
 | TS-PROT-09 | U | Brown-out en reset: tijdens een MCU-reset, brown-out, AUX-uitval of firmwarehang blijven de gates uit (pull-downs, BOR actief); een vergrendelde fout blijft zichtbaar (rode LED via de hardware) (CDR F-10). | schematic review, fault-injectie |
 | TS-PROT-10 | P | Load steps worden deterministisch uitgevoerd op een SYNC-trigger (ADR-0003), niet op het moment dat het RS-485-bericht binnenkomt. Communicatieverlies → heartbeat-timeout → uit (CDR F-10). | firmware, proto |
+| TS-PROT-11 | U | De heartbeat wordt gegenereerd door de **controllersoftware** in zijn hoofdlus, niet door een vrijlopende hardwaretimer. Een vastgelopen controller stopt dan de heartbeat. Een vastgelopen MCU in de cel ziet de controller (geen antwoord) → heartbeat naar die cel stopt (REVIEW-002 M7). | firmware review, fault-injectie |
+| TS-PROT-12 | U | UVLO van de gatevoeding ligt **boven** de spanning waarbij de FET volledig in geleiding is (V_GS waarbij de RDS(on)-specificatie geldt), zodat een wegzakkende rail de FET's niet lineair aanstuurt. Worstcase lineair: V²/4R ≈ 107 W per cel (REVIEW-002 M7). Drempel VERIFY bij de keuze van de driver. | schematic review |
 
 ## Isolatie en massa
 
@@ -110,7 +113,7 @@ aan hardware.
 | ID | St | Requirement | Toets |
 |---|---|---|---|
 | TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. | schematic |
-| TS-AUX-02 | U | **5 V vervalt**: met 1 pin per rail haalt hij 3 modules per voedingspunt (10 modules lukt niet). | `test_5v_single_pin_chain…` |
+| TS-AUX-02 | U | **5 V vervalt**: met 1 pin per rail haalt hij 2 modules per voedingspunt (10 modules lukt niet). | `test_5v_single_pin_chain…` |
 | TS-AUX-03 | U | AUX is een gestandaardiseerde LC200-interface van 12 of 24 V met 2 pinnen per rail, volledig onafhankelijk van de DUT. Railstroom ≤ pinrating × derating (0,8) / aandeel van de zwaarstbelaste pin (0,65); 2 × 3 A geeft ~3,7 A bruikbaar, niet 6 A (ASSUME, O-15). | `test_parallel_pins_are_not…`, `test_24v…` |
 | TS-AUX-04 | P | Wordt het maximum per voedingspunt overschreden, dan komt er een extra voedingspunt (bij 40 modules er minimaal twee). | `max_modules_per_feed` |
 | TS-ADDR-01 | U | Adressering via STM32-UID + RS-485-discovery met afhandeling van botsingen (CRC-fout → zoekboom splitsen; na elk geldig antwoord dezelfde tak opnieuw doorzoeken vanwege driver-dominantie). Het RS-485-adres staat los van serienummer en positie. | `test_discovery…` |
@@ -165,6 +168,7 @@ Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie
 | TS-VER-04 | U | Niet-onderscheidbare klassen zijn gedocumenteerd (bypass ≡ ontbrekend; volgorde binnen een string). Er wordt geen volledige discovery geclaimd. | `test_bypass_and_missing…` |
 | TS-VER-05 | U | Vermogensbedrijf wordt pas vrijgegeven na een geslaagde verificatie. | firmware |
 | TS-VER-06 | V | Hardwarebewijs: verificatie gemeten op 2 prototypes met echte patchkabels, inclusief bewust aangebrachte patchfouten. | proto |
+| TS-VER-07 | U | De verificatie vereist dat CH11 de teststroom (≤ 3 A) oplost met σ ≈ 40 mA. Een CH11 voor ±400 A die dat niet haalt (bijv. een Hall-sensor van die klasse), vraagt een apart meetbereik of een aparte meting tijdens de test (REVIEW-002 M6). | CH11-keuze |
 
 ## Veiligheid (SFA-001, AUDIT-001 #2/#3; IEC 61010-1 als ontwerpreferentie, geen certificering)
 
@@ -176,9 +180,11 @@ Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie
 | TS-SAFE-04 | U | Bij een isolatiefout: alle MOSFETs sperren via de gemeenschappelijke hardware-interlock, fault latch, zoemer, melding "ISOLATION FAULT – operate main disconnect switch", herstart geblokkeerd tot na een geslaagde isolatietest. | fault-injectie |
 | TS-SAFE-05 | U | **De toestand moet vóór handmatige interventie al veilig zijn**; de lastscheider dient voor fysieke scheiding en herstel, niet als veiligheidsfunctie die op menselijke reactietijd leunt. Aangetoond via SFA-001 per topologie en aansluitconditie. | `test_safety.py` (model), proto |
 | TS-SAFE-06 | U | Hoofdzekering (afschakelvermogen volgens ADR-0004) en een handmatige, **voor DC gekwalificeerde** lastscheider in het DUT-pad. Een automatische contactor alleen als de SFA dat vereist. | datasheet, SFA |
-| TS-SAFE-07 | P | *Tweede verdedigingslinie, voor als het chassis onverhoopt geaard raakt.* Strings van ≥ 2 cellen: oriëntatieregel "beide stringuiteinden aan de FET-zijde" (eerste cel omgekeerd). Dan is ook met een geaard CHASSIS en een geaarde DUT-pool geen enkele frame-fout een kortsluiting. Gecontroleerd door de topologieverificatie (een omgedraaide cel is detecteerbaar). | `test_fet_ends_orientation…`, ADR-0010 |
+| TS-SAFE-07 | P | *Tweede verdedigingslinie, voor als het chassis onverhoopt geaard raakt.* Strings van ≥ 2 cellen: oriëntatieregel "beide stringuiteinden aan de FET-zijde" (eerste cel omgekeerd). Dan is met een geaard CHASSIS en een geaarde DUT-pool geen enkele **wikkelfout** (knoop A) een kortsluiting. Gecontroleerd door de topologieverificatie (een omgedraaide cel is detecteerbaar). | `test_fet_ends_orientation…`, ADR-0010 | **Afgezwakt na REVIEW-002 C2a:** een fout van de thermal pad (knoop B) verslaat deze regel bij een geaard chassis; TS-SAFE-03 blijft de vangrail.
 | TS-SAFE-08 | U | Strings van 1 cel (10P1S): oriëntatie helpt niet. Veilig door het zwevende CHASSIS (TS-SAFE-01); ontstaat er toch een aardverbinding van het chassis, dan TS-SAFE-03 (inhibit vóór het armen). | `test_single_cell_strings…` |
 | TS-SAFE-09 | V | Zelftest van de isolatiebewaking (bekende testweerstand); bij een defecte bewaking geen armen. | proto |
+| TS-SAFE-10 | U | Overspanning van de bron: CH11 meet de bronspanning vóór het armen; > 16 V → geen armen + melding; tijdens bedrijf alarm. Een bron boven ~26 V beschadigt de TVS van uitgeschakelde cellen ongeacht de FET-toestand: het instrument kan alleen melden. | `test_tvs_overvoltage…`, proto |
+| TS-SAFE-11 | U | Kortgesloten FET: hardwaredetectie van "stroom terwijl uit gecommandeerd" → zoemer + melding. Configuraties met ≥ 2 cellen per string zijn enkelfoutveilig (seriepartner). 10P1S met de auto-accu: RISK ACCEPTED (minutenschaal) met detectie + lastschakelaar; optioneel relais of de regel "accu niet in 10P1S". | `test_shorted_fet…`, `test_shorted_cell_stress…`, SFA-001 |
 
 ## Hardware-capability (CDR F-14)
 

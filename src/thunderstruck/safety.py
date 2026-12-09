@@ -1,8 +1,8 @@
 """Single Fault Analysis (SFA) of resistor-to-frame insulation faults with all MOSFETs OFF (safe state).
 
 Cell model:  A --R(winding)-- M --FET pair-- B.  Orientation +1: A faces DUT+ along its string.
-A winding-to-case fault can sit anywhere on the winding; worst case is at the A terminal (no winding
-resistance in the fault path), so the fault ties node A_k to CHASSIS. With the FETs OFF, M-B does not conduct.
+Frame-fault locations (REVIEW-002 C2a): "A" winding-to-case at the A terminal (worst case for the winding),
+"M" / "B" thermal-pad breakdown under a FET drain tab (D1 sits on M, D2 on B). With the FETs OFF, M-B is open.
 
 External connections are *normal conditions*, not faults: CHASSIS may be earthed (PE), a DUT pole may be
 earthed (lab supply, scope, vehicle chassis). The question per case: does a current path DUT+ <-> DUT- exist,
@@ -47,11 +47,17 @@ def _string_nodes(n_parallel: int, n_series: int, orient: dict[int, int]):
 
 
 def fault_path(
-    n_parallel: int, n_series: int, faulty_cell: int, cond: Condition, orient: dict[int, int] | None = None
+    n_parallel: int,
+    n_series: int,
+    faulty_cell: int,
+    cond: Condition,
+    orient: dict[int, int] | None = None,
+    location: str = "A",
 ) -> str:
-    """'none', 'resistor-limited' or 'bolted' for one winding-to-frame fault, all FETs OFF."""
+    """'none', 'resistor-limited' or 'bolted' for one frame fault at A, M or B of a cell, all FETs OFF."""
     cells = list(_string_nodes(n_parallel, n_series, orient or {}))
-    fault_node = next(a for k, a, _ in cells if k == faulty_cell)
+    a_node, b_node = next((a, b) for k, a, b in cells if k == faulty_cell)
+    fault_node = {"A": a_node, "M": f"M{faulty_cell}", "B": b_node}[location]
 
     zero_ohm = [(fault_node, CHASSIS)]
     if cond.chassis_earthed:
@@ -74,12 +80,63 @@ def fault_path(
 CONDITIONS = [Condition(ce, pole) for ce, pole in product((False, True), (None, PLUS, MINUS))]
 
 
-def sfa_table(n_parallel: int, n_series: int, orient: dict[int, int] | None = None) -> dict[Condition, list[int]]:
+def sfa_table(
+    n_parallel: int, n_series: int, orient: dict[int, int] | None = None, location: str = "A"
+) -> dict[Condition, list[int]]:
     """Per condition: cells whose single frame fault gives a current path (with all FETs OFF)."""
     n = n_parallel * n_series
-    return {c: [k for k in range(n) if fault_path(n_parallel, n_series, k, c, orient) != "none"] for c in CONDITIONS}
+    return {
+        c: [k for k in range(n) if fault_path(n_parallel, n_series, k, c, orient, location) != "none"]
+        for c in CONDITIONS
+    }
 
 
 def fet_ends_orientation(n_parallel: int, n_series: int) -> dict[int, int]:
     """Orientation rule for strings of >= 2: first cell reversed, so both string ends are FET (B) side."""
     return {s * n_series: -1 for s in range(n_parallel)} if n_series >= 2 else {}
+
+
+# --------------------------------------------------------------------------- shorted FET (REVIEW-002 C1)
+def shorted_fet_conducts(n_series: int) -> bool:
+    """One cell's switch shorted, every other FET commanded OFF: does the cell still carry current?
+
+    In a string of >= 2 cells the series partner blocks (both directions, back-to-back pair). Only single-cell
+    strings (10P1S) keep conducting. A second fault is outside the single-fault condition.
+    """
+    return n_series == 1
+
+
+@dataclass(frozen=True)
+class Source:
+    """A DUT/source the user actually owns (docs/verification/capabilities.md)."""
+
+    name: str
+    v: float  # V   operating voltage
+    i_lim: float | None = None  # A   current limit (None: not limited)
+    energy: float | None = None  # J   stored energy (None: practically unlimited)
+
+
+SOURCES = (
+    Source("lab supply 60 V / 10 A (set <= 16 V)", v=16.0, i_lim=10.0),
+    Source("charger 24 V / 4 A (voltage VERIFY)", v=16.0, i_lim=4.0),
+    Source("car battery 100 Ah", v=12.6),
+    Source("HiCap 2 x 16 V / 100 F parallel", v=16.0, energy=0.5 * 200 * 16.0**2),
+)
+
+
+def shorted_cell_stress(src: Source, r_cell: float = 0.6, p_rated: float = 200.0) -> dict:
+    """Stress in a 10P1S cell that can no longer be switched off."""
+    i = src.v / r_cell if src.i_lim is None else min(src.v / r_cell, src.i_lim)
+    p = i * i * r_cell
+    return {
+        "i": i,
+        "p": p,
+        "overload": p > p_rated,
+        "self_terminating": src.energy is not None,
+        "energy": src.energy,
+    }
+
+
+def tvs_overvoltage(v_source: float, v_standoff: float = 26.0) -> bool:
+    """A source above the TVS stand-off drives the TVS of every OFF cell into conduction, FET state irrelevant."""
+    return v_source > v_standoff

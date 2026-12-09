@@ -18,7 +18,7 @@ Alleen de combinatie van latency, kabelinductantie, SOA en zekeringkarakteristie
 | Ketenlatency (versterker 2 + comparator 0,5 + logica 0,1 + driver 0,1 + gate 1,0 µs) | 3,7 µs |
 | **Piekstroom bij uitschakeling** | **93 A** |
 | Idem met een anti-aliasfilter van 20 µs in het trippad | **289 A** |
-| Clampenergie TVS (V_c 42 V), snel pad / traag pad | 6,3 mJ / 60 mJ |
+| Clampenergie TVS (V_c 42 V), snel pad / traag pad | 6,3 mJ / 60 mJ (**V_c = 42 V geldt in de datasheet alleen bij 35,7 A**; bij 93–290 A ligt V_c hoger, waarde onbekend; REVIEW-002 M1) |
 | Clamptijd | 3,2 µs |
 
 Conclusie: **het snelle trippad moet vóór het anti-aliasfilter zitten** (of een eigen comparator op een
@@ -32,7 +32,7 @@ R_i 2,5 mΩ, kabel 0,5 mΩ, lus 0,3 µH, koude RDS(on) 0,7 mΩ).
 | Fout | Pad | Beschikbare stroom |
 |---|---|---|
 | Weerstanden overbrugd, stroom door de cel, koud | bron + kabel + 2 FET + shunt | **2,98 kA** |
-| Idem, met 3,7 µs latency en de kortere lus | — | piek > 200 A bij uitschakeling |
+| Idem, met 3,7 µs latency en de kortere lus | — | piek **222 A** bij uitschakeling (koude τ; eerder 211 A met warme τ, REVIEW-002 M2) |
 | **Externe bypass** (patchkabel over de bron of over een hele cel) | alleen bron + kabel | **4,87 kA** (nominaal 1,83 kA) |
 
 **Een externe bypass ligt buiten elke LC200.** Geen MOSFET, shunt of comparator van een module ziet die

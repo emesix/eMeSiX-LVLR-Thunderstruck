@@ -70,7 +70,7 @@ van 10 mΩ, heen en terug, minimale ingangsspanning nominaal −10 %.
 |---|---|---|---|---|
 | 5 V, 1 pin/rail (vervallen) | 0,28 A | 2 | 3,73 V ✗ / 3,4 A | ineenstorting |
 | 12 V, 2 pinnen/rail | 0,13 A | 22 | 11,77 V / 1,28 A | laatste 7,0 V ✗, 6,9 A (2 voedingspunten nodig) |
-| **24 V, 2 pinnen/rail** | **0,07 A** | **43** | **23,87 V / 0,71 A** | **laatste 22,0 V ✓, 3,0 A** (op de pinlimiet) |
+| **24 V, 2 pinnen/rail** | **0,07 A** | **43** | **23,87 V / 0,71 A** | **laatste 22,0 V ✓, 2,96 A** (bruikbare railstroom 3,7 A) |
 
 Bij gelijk vermogen schalen de distributieverliezen met 1/V²: 24 V geeft ¼ van het verlies bij 12 V. Met 24 V
 kunnen 40 modules op één voedingspunt (2,96 A).

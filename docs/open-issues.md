@@ -18,7 +18,7 @@
 | O-14 | Licentie | **besloten**: CERN-OHL-W-2.0 / MIT / CC BY 4.0 (`LICENSING.md`) | — |
 | O-15 | Daisy-connector | type, pinrating, kabeldoorsnede (IDC 28 AWG ~2,5 × de weerstand van 24 AWG) | schematic |
 | O-16 | Kunststof frame | materiaal en afstand tot een weerstand van 100 W (temperatuur van de behuizing meten) | mechaniek |
-| O-17 | CDR-001 | brondocument met F-01…F-13 ontbreekt in de repo; nodig voor het register van corrigerende acties | `docs/corrective-actions.md` |
+| O-17 | CDR-001 | **gesloten**: rev. 0.1 (gereconstrueerd) staat in `docs/reviews/CDR-001.md` | — |
 | O-18 | Licentieteksten | `LICENSES/` vullen (reuse download) + SPDX-headers | publicatie |
 | O-19 | Flashlayout | paginagrootte, schrijfbeveiliging en optiebytes van de gekozen STM32; bootloader weigert gereserveerde pagina's | firmware |
 | O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
@@ -29,6 +29,10 @@
 | O-25 | Donormateriaal oude energiemeter | demonteren en inventariseren: type van de Santon-schakelaar (DC-rating, afschakelvermogen, kortsluitvastheid), latching relais (DC-geschikt? behoudt zijn toestand bij spanningsverlies), shunt, koper, klemmen. Pas daarna de centrale beveiliging begroten | systeem-BOM |
 | O-26 | Datasheet van de weerstanden | typenummer van de bestelde 1,2 Ω / 100 W: spanningsvastheid wikkeling↔behuizing (grens voor de acceptatietest), referentiekoellichaam voor 100 W, TCR, interne thermische weerstand | acceptatietest |
 | O-27 | GoodWe-massa en geometrie | wegen (de 3,0 kg in het adiabatische voorbeeld is een aanname), vinoppervlak, fanpositie | TS-THERM-05 |
+| O-28 | Plaats van de hoofdzekering bij AC en beide polariteiten | DUT+ bij DC; bij AC of wisselende polariteit beide leidingen of tweepolig (REVIEW-002 C2b) | schematic |
+| O-29 | Coördinatie modulezekering ↔ hoofdzekering | back-up-bescherming alleen met een geverifieerde combinatie (fabrikantgegevens, REVIEW-002 M4) | schematic |
+| O-30 | Isolatorkanaal voor SYNC | CA-IS3742 (2/2) is vol met TX, DE, RX en HB; SYNC vraagt een vijfde kanaal of een andere aanpak (capability, F-14) | schematic |
+| O-31 | Bereik en resolutie van CH11 | maximum 10P1S bij 16 V = 267 A (±400 A niet afgeleid); moet ook de 3 A van de topologietest oplossen (TS-VER-07) | CH11-keuze |
 
 ## Eerstvolgende stap
 Componentselectie (O-01, O-02, O-03, O-06) met gecontroleerde datasheets en LCSC-voorraad. Daarna het

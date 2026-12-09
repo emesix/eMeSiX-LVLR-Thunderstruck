@@ -11,6 +11,7 @@ the *only* OFF cell (single-open); with two or more OFF cells in one path the vo
 and leakage tolerances and carries no topology information.
 """
 
+import math
 import random
 from dataclasses import dataclass
 
@@ -25,6 +26,9 @@ class Hardware:
     i_dss_max: float = 100e-6  # A MOSFET leakage worst case, hot - VERIFY datasheet
     sigma_v: float = 0.010  # V  residual voltage uncertainty (1 sigma) - ASSUME (F-07)
     sigma_i: float = 0.040  # A  residual current uncertainty (1 sigma) - ASSUME (F-07)
+    offset_i: float = 0.16  # A  fixed per-channel offset per build, uniform +- (uncertainty.py drift terms)
+    offset_v: float = 0.02  # V  fixed per-channel offset per build, uniform +- - ASSUME
+    zero_avg: int = 16  # samples averaged for the all-OFF (auto-zero) mask
 
 
 @dataclass(frozen=True)
@@ -48,18 +52,33 @@ def instance(n: int, hw: Hardware, ts: TestSetup, rng: random.Random) -> tuple[d
 
 def acquire(cfg: Config, masks: list[int], n: int, hw: Hardware, ts: TestSetup, rng: random.Random) -> list:
     r_on, r_off = instance(n, hw, ts, rng)
+    off = [(rng.uniform(-hw.offset_v, hw.offset_v), rng.uniform(-hw.offset_i, hw.offset_i)) for _ in range(n)]
     data = []
     for m in masks:
         cells, (v, i) = measure_raw(cfg, m, n, ts, r_on, r_off)
-        noisy = [(cv + rng.gauss(0, hw.sigma_v), ci + rng.gauss(0, hw.sigma_i)) for cv, ci in cells]
-        data.append((noisy, (v + rng.gauss(0, hw.sigma_v), i + rng.gauss(0, hw.sigma_i))))
+        k = math.sqrt(hw.zero_avg) if m == 0 else 1.0
+        noisy = [
+            (cv + ov + rng.gauss(0, hw.sigma_v / k), ci + oi + rng.gauss(0, hw.sigma_i / k))
+            for (cv, ci), (ov, oi) in zip(cells, off, strict=True)
+        ]
+        data.append((noisy, (v + rng.gauss(0, hw.sigma_v / k), i + rng.gauss(0, hw.sigma_i / k))))
     return data
 
 
-def verify(expected: Config, data: list, masks: list[int], n: int, ts: TestSetup, tol: Tolerance) -> list[str]:
-    """Compare measurements with the nominal prediction for the expected configuration. Empty list = verified."""
+def verify(
+    expected: Config, data: list, masks: list[int], n: int, ts: TestSetup, tol: Tolerance, auto_zero: bool = True
+) -> list[str]:
+    """Compare measurements with the nominal prediction for the expected configuration. Empty list = verified.
+
+    auto_zero: the all-OFF mask (always the first step) carries ~0 A in every cell, so it measures each
+    channel's current offset for free; it is subtracted from every other mask (REVIEW-002 M6).
+    """
     full = 2**n - 1
     issues = []
+    if auto_zero and 0 in masks:
+        cells0, src0 = data[masks.index(0)]
+        z = [ci for _, ci in cells0]
+        data = [([(cv, ci - z[k]) for k, (cv, ci) in enumerate(cells)], (sv, si - src0[1])) for cells, (sv, si) in data]
     for m, (cells, src) in zip(masks, data, strict=True):
         pred_cells, pred_src = measure_raw(expected, m, n, ts)
         single_open = bin(full ^ m).count("1") == 1
@@ -84,29 +103,38 @@ def _net(strings: list[list[Node]]) -> Node:
     return canon(("P", tuple(("S", tuple(s)) for s in strings if s)))
 
 
-def _cfg(net: Node, cells: list[int], reversed_cell: int | None = None) -> Config:
-    return Config(net, tuple((c, -1 if c == reversed_cell else 1) for c in sorted(cells)))
+def _cfg(net: Node, cells: list[int], reversed_cell: int | None = None, base: dict[int, int] | None = None) -> Config:
+    base = base or {}
+    return Config(net, tuple((c, -base.get(c, 1) if c == reversed_cell else base.get(c, 1)) for c in sorted(cells)))
 
 
-def string_patch_faults(n_parallel: int, n_series: int) -> list[tuple[str, Config]]:
+def expected_config(n_parallel: int, n_series: int, orient: dict[int, int] | None = None) -> Config:
+    cfg = strings_config(n_parallel, n_series)
+    return _cfg(cfg.net, list(cfg.cells()), base=orient)
+
+
+def string_patch_faults(
+    n_parallel: int, n_series: int, orient: dict[int, int] | None = None
+) -> list[tuple[str, Config]]:
     """Single wiring faults on an nPmS patch: reversed, missing, bypassed, wrong string, unwanted bridge."""
     strs = _strings(n_parallel, n_series)
     allc = [c for s in strs for c in s]
-    base = strings_config(n_parallel, n_series)
+    base = expected_config(n_parallel, n_series, orient)
+    o = orient or {}
     faults: list[tuple[str, Config]] = []
     for k in allc:
-        faults.append((f"reversed CH{k + 1:02d}", _cfg(base.net, allc, reversed_cell=k)))
+        faults.append((f"reversed CH{k + 1:02d}", _cfg(base.net, allc, reversed_cell=k, base=o)))
         missing = [[("C", c) for c in s if c != k] for s in strs]
-        faults.append((f"missing CH{k + 1:02d}", _cfg(_net(missing), [c for c in allc if c != k])))
+        faults.append((f"missing CH{k + 1:02d}", _cfg(_net(missing), [c for c in allc if c != k], base=o)))
         bypass = [[("W", 0) if c == k else ("C", c) for c in s] for s in strs]
-        faults.append((f"bypassed CH{k + 1:02d}", _cfg(_net(bypass), [c for c in allc if c != k])))
+        faults.append((f"bypassed CH{k + 1:02d}", _cfg(_net(bypass), [c for c in allc if c != k], base=o)))
     if n_parallel >= 2:
         for a in range(n_parallel):
             b = (a + 1) % n_parallel
             k = strs[a][-1]
             moved = [[("C", c) for c in s if c != k] for s in strs]
             moved[b].append(("C", k))
-            faults.append((f"CH{k + 1:02d} in wrong string", _cfg(_net(moved), allc)))
+            faults.append((f"CH{k + 1:02d} in wrong string", _cfg(_net(moved), allc, base=o)))
         if n_series >= 2:
             for j in range(1, n_series):
                 a, b = strs[0], strs[1]
@@ -114,12 +142,13 @@ def string_patch_faults(n_parallel: int, n_series: int) -> list[tuple[str, Confi
                 upper = ("P", (("S", tuple(("C", c) for c in a[j:])), ("S", tuple(("C", c) for c in b[j:]))))
                 rest = [("S", tuple(("C", c) for c in s)) for s in strs[2:]]
                 net = canon(("P", (("S", (lower, upper)), *rest)))
-                faults.append((f"bridge string1/string2 after position {j}", _cfg(net, allc)))
+                faults.append((f"bridge string1/string2 after position {j}", _cfg(net, allc, base=o)))
     return faults
 
 
 def all_on_mask(n: int) -> list[int]:
-    return [2**n - 1]
+    """All-off (safety pre-check and auto-zero, always first) + all-on: the minimal mask set."""
+    return [0, 2**n - 1]
 
 
 STANDARD = {"1P10S": (1, 10), "2P5S": (2, 5), "5P2S": (5, 2), "10P1S": (10, 1)}
@@ -133,19 +162,21 @@ def monte_carlo(
     tol: Tolerance = Tolerance(),
     masks: list[int] | None = None,
     seed: int = 1,
+    orient: dict[int, int] | None = None,
+    auto_zero: bool = True,
 ) -> dict:
     """False-reject count on correct wiring and missed faults, over random hardware builds."""
     p, s = STANDARD[name]
     n = p * s
     masks = masks if masks is not None else structured_masks(n)
     rng = random.Random(seed)
-    expected = strings_config(p, s)
-    faults = string_patch_faults(p, s)
+    expected = expected_config(p, s, orient)
+    faults = string_patch_faults(p, s, orient)
     false_rejects, missed = 0, set()
     for _ in range(builds):
-        if verify(expected, acquire(expected, masks, n, hw, ts, rng), masks, n, ts, tol):
+        if verify(expected, acquire(expected, masks, n, hw, ts, rng), masks, n, ts, tol, auto_zero):
             false_rejects += 1
         for desc, wrong in faults:
-            if not verify(expected, acquire(wrong, masks, n, hw, ts, rng), masks, n, ts, tol):
+            if not verify(expected, acquire(wrong, masks, n, hw, ts, rng), masks, n, ts, tol, auto_zero):
                 missed.add(desc)
     return {"builds": builds, "faults": len(faults), "false_rejects": false_rejects, "missed": sorted(missed)}

@@ -27,7 +27,7 @@ class SwitchRating:
 class Load:
     name: str
     r: float  # ohm nominal
-    p_cont: float  # W   continuous with qualified cooling
+    p_cont: float  # W   per cartridge, continuous, ONLY with qualified cooling (instrument limit: TS-THERM-05)
     r_tol: float = 0.05  # relative
 
 
@@ -47,12 +47,16 @@ def check(load: Load, sw: SwitchRating = SwitchRating()) -> dict:
         violations.append(f"peak current {i_pk:.1f} A exceeds measurement range {sw.i_meas_max:.0f} A")
     if i_cont > sw.i_contact_cont:
         violations.append(f"continuous {i_cont:.1f} A exceeds derated contact {sw.i_contact_cont:.1f} A")
-    p_fet = i_cont**2 * sw.rds_hot
+    # FET thermal time constants are short compared with load pulses: judge at the pulse current, not the average
+    p_fet = i_rms_max**2 * sw.rds_hot
     if p_fet > sw.p_fet_cont_max:
-        violations.append(f"FET dissipation {p_fet:.2f} W exceeds {sw.p_fet_cont_max:.1f} W")
-    if i_rms_max > i_thermal:
-        duty = (i_thermal / i_rms_max) ** 2
-        limits.append(f"at full voltage the load exceeds {load.p_cont:.0f} W: duty-limited to {duty:.0%}")
+        violations.append(f"FET dissipation {p_fet:.2f} W at pulse current exceeds {sw.p_fet_cont_max:.1f} W")
+    p_full = max(sw.v_dc_max, sw.v_ac_rms_max) ** 2 / r_min  # worst case: lowest resistance
+    if p_full > load.p_cont:
+        limits.append(
+            f"at full voltage the load takes {p_full:.0f} W > {load.p_cont:.0f} W: duty-limited to "
+            f"{load.p_cont / p_full:.1%} (firmware-enforced only)"
+        )
     if i_rms_max > sw.i_contact_cont:
         limits.append(f"pulse current {i_rms_max:.1f} A above derated contact rating: pulse qualification needed")
     return {"i_peak": i_pk, "i_cont": i_cont, "p_fet": p_fet, "violations": violations, "limits": limits}

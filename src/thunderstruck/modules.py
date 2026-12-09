@@ -4,7 +4,7 @@ from .params import AuxBus, Bank
 
 
 def config_resistance(n_series: int, n_parallel: int, bank: Bank = Bank()) -> float:
-    """nSmP: m parallel strings of n modules in series."""
+    """n_parallel strings of n_series modules (ADR-0010 notation: {n_parallel}P{n_series}S)."""
     return n_series * bank.r_bank / n_parallel
 
 
@@ -24,7 +24,7 @@ def module_aux_current(aux: AuxBus = AuxBus(), v_in: float | None = None) -> flo
 
 
 def segment_resistance(aux: AuxBus = AuxBus()) -> float:
-    """Round-trip resistance of one hop: two mated connectors + jumper, 5 V and SYS_GND rails."""
+    """Round-trip resistance of one hop: two mated connectors + jumper, AUX+ and SYS_GND rails."""
     one_rail = (aux.r_cable_per_m * aux.cable_len + 2 * aux.r_contact) / aux.n_pins_per_rail
     return 2 * one_rail
 

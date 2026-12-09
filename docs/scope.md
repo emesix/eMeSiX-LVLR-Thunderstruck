@@ -11,6 +11,10 @@ Vastgesteld door de gebruiker op 09-12-2026. Audits, reviews en requirements wor
 - Budgetdoel **€500**.
 - Hergebruik van beschikbare componenten (donormateriaal) waar dat technisch verantwoord is.
 
+## Spanningsbereik rev. A (besluit 09-12-2026)
+- **0–16 V DC (beide polariteiten) en 0–16 V RMS AC** (TS-SYS-05). De HiCap-module (2 × 16 V / 100 F) wordt **parallel** aangesloten: 16 V / 200 F.
+- **"ELV tot 60 V, korte bursts"** is een gewenste **toekomstige uitbreiding die rev. A niet ondersteunt**: TVS (SMCJ26CA begint rond 29–32 V te geleiden), V_DS, V-sense-deler, INA181-common-mode (max 26 V) en isolatieafstanden zijn op 16 V gedimensioneerd. Een bron boven ~26 V beschadigt de TVS van elke uitgeschakelde cel, ongeacht de FET-toestand (TS-SAFE-10).
+
 ## Secundair
 - Accucapaciteitstests.
 - Dynamische belastingsprofielen.
