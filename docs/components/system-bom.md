@@ -1,0 +1,27 @@
+# Systeem-BOM Thunderstruck (skelet, 09-12-2026)
+
+**Status: onvolledig.** Alleen bedragen met een bron staan ingevuld; de rest is "TBD". Er worden **geen prijzen
+geschat** zonder bron. Budgetdoel: ≤ €500 voor het complete instrument (TS-SYS-06). USD-bedragen komen uit
+`research-2026-12-09.md` (momentopname, JLCPCB-prijzen).
+
+| Groep | Item | Aantal | Bron / donor | Prijs | Status |
+|---|---|---|---|---|---|
+| Weerstanden | 1,2 Ω / 100 W | 20 (+1 voor een destructieve test) | al besteld | betaald (bedrag niet in de repo) | O-26 datasheet |
+| Koellichaam en kast | GoodWe GW2500-NS | 1 | donor | €28 (gebruikersopgave) | O-27 |
+| LC200-elektronica | actieve componenten per module | 10 | research | ≈ $9,2/st | indicatief |
+| LC200 | passieve componenten, NTC's, connectoren, RGB-led | 10 | — | TBD | — |
+| LC200 | banaanbussen ≥ 32 A op de PCB | 20 | — | TBD | O-21 |
+| LC200 | PCB + assemblage (JLCPCB, 2/10/20 st) | 10 | — | TBD (setup $8,18, Extended $3,07/part) | O-07 |
+| LC200 | 3D-geprint frame | 10 | eigen printer | filament TBD | O-16 |
+| Centraal | busbars (2 × 10 aansluitingen + DUT-klem) | 2 | donor (koper uit de energiemeter?) | TBD | O-25 |
+| Centraal | CH11-stroommeting (±400 A) | 1 | donor (shunt uit de energiemeter?) | TBD | ADR-0006 |
+| Centraal | hoofdzekering + houder (afschakelvermogen ADR-0004) | 1 | — | TBD | O-06 |
+| Centraal | handmatige DC-lastscheider | 1 | donor (Santon?) | TBD | O-25 |
+| Centraal | isolatiebewaking (schakelbare brug) + zoemer | 1 | — | TBD (klein) | TS-SAFE-02 |
+| Centraal | AUX-voeding 12/24 V | 1 | — | TBD | O-13 |
+| Centraal | controller + display/WebUI | 1 | — | TBD | — |
+| Koeling | fans | TBD | GoodWe-donor? | TBD | TS-THERM-05 |
+| Bekabeling | patchkabels 4 mm (gekwalificeerd), DUT-kabels | TBD | — | TBD | TS-LC-08 |
+| Test | RD6006 (testbron topologietest) | 1 | aanwezig? | — | ADR-0005 |
+
+Volgende stap: donormateriaal inventariseren (O-25) en een offerte voor 2/10/20 PCB's (O-07).

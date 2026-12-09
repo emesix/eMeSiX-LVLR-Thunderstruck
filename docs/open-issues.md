@@ -4,7 +4,7 @@
 |---|---|---|---|
 | O-01 | MOSFET-keuze | kandidaten met datasheet en voorraad: zie `docs/components/research-2026-12-09.md`. **Voorkeur 80 V** (IPT012N08N5, goedkoper dan de 60 V-variant; de TVS clampt bij foutstroom > 42 V). SOA en TVS-pulsanalyse nog te doen | schematic |
 | O-02 | INA181A2-datasheet | uitgangsswing, offset, gain error, bandbreedte en slew (latency 2 µs is een aanname), CMRR | schematic, TS-PROT-02 |
-| O-03 | Geïsoleerde DC/DC | B0512S-1WR3: rimpel, minimale last, koppelcapaciteit, CMTI; meting aan een TZT-kloon tegenover de Mornsun | prototype |
+| O-03 | Geïsoleerde DC/DC | B1212S/B2412S-klasse (pin-compatibele parts van andere fabrikanten): rimpel, minimale last 9 mA, nullastspanning (niet gespecificeerd), koppelcapaciteit, CMTI; meten aan twee merken | prototype |
 | O-04 | Syncmethode | keuze uit A/B/C (ADR-0003), skew meten aan 2 prototypes | firmware |
 | O-05 | Topologie-identificatie | reconstructie zonder hypothese voor n=10, meervoudige fouten, vergelijking met tolerantie | firmware (niet V0.1) |
 | O-06 | Zekeringen | worstcase 2,98 kA door de cel en 4,87 kA bij een externe bypass (ASSUME). Modulezekering als brandbeveiliging; centrale zekering of contactor ≥ 7,3 kA DC; I²t tegenover de FET-SOA | schematic |
@@ -25,6 +25,10 @@
 | O-21 | Banaanbus op de PCB | concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
 | O-22 | Shunt | echte 4-polige 0,5 mΩ niet op voorraad; voorkeur Isabellenhütte BVS-M (2-polig, Kelvin-layout volgens fabrikant, 20 ± 50 ppm/K); tolerantie verifiëren | schematic |
 | O-23 | INA181 bij 3,3 V | datasheet specificeert bij 5 V; uitgangsswing en settling bij 3,3 V meten, of de INA op 5 V voeden | schematic |
+| O-24 | CHASSIS aan PE of zwevend | **besloten 09-12-2026: CHASSIS zwevend met isolatiebewaking** (SFA-001: enkelfoutveilig in alle topologieën) | — |
+| O-25 | Donormateriaal oude energiemeter | demonteren en inventariseren: type van de Santon-schakelaar (DC-rating, afschakelvermogen, kortsluitvastheid), latching relais (DC-geschikt? behoudt zijn toestand bij spanningsverlies), shunt, koper, klemmen. Pas daarna de centrale beveiliging begroten | systeem-BOM |
+| O-26 | Datasheet van de weerstanden | typenummer van de bestelde 1,2 Ω / 100 W: spanningsvastheid wikkeling↔behuizing (grens voor de acceptatietest), referentiekoellichaam voor 100 W, TCR, interne thermische weerstand | acceptatietest |
+| O-27 | GoodWe-massa en geometrie | wegen (de 3,0 kg in het adiabatische voorbeeld is een aanname), vinoppervlak, fanpositie | TS-THERM-05 |
 
 ## Eerstvolgende stap
 Componentselectie (O-01, O-02, O-03, O-06) met gecontroleerde datasheets en LCSC-voorraad. Daarna het

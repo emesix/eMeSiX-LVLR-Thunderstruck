@@ -8,7 +8,7 @@ Status: **Aanvaard** (gebruikersbesluit 09-12-2026).
 ## Besluit
 
 ### Voeding
-- **Eén geïsoleerde DC/DC per cel**: 5 → 12 V, 1 W, ongeregeld (kandidaat: **Mornsun B0512S-1WR3** via LCSC voor de batch; een TZT-kloon van AliExpress is acceptabel voor prototypes). 12 V voor de gate drive, een low-noise LDO naar 3,3 V voor MCU, INA en ADC.
+- **Eén geïsoleerde DC/DC per cel**: AUX 12 of 24 V → 12 V, 1 W, ongeregeld (B1212S/B2412S-klasse, pin-compatibele parts van andere fabrikanten; echte Mornsun-converters zijn niet leverbaar bij LCSC, zie `docs/components/research-2026-12-09.md` en ADR-0007 §5; 5 V vervallen).
   - Ongeregeld: geef de converter een minimale belasting, anders loopt de uitgang op. De 15 V-zener aan de gate begrenst V_GS.
   - Ferriet + LC-filter vóór de analoge 3,3 V. Rimpel, koppelcapaciteit en CMTI meten tijdens de prototypetest (O-03).
 - Nog niet twee converters per cel. Eén converter met goed gefilterde rails, eerst meten.
@@ -39,3 +39,12 @@ Koperen vlakken aan de onderkant met thermische vias onder de FET-tabs, en een e
 
 ## Verificatie
 Een crosstalktest: een naburige cel schakelt 26 A terwijl de cel onder test stilstaat. De meetfout moet onder ~50 mA blijven (TS-MEAS-06).
+
+## Gemeenschappelijk koellichaam en CHASSIS (aanvulling 09-12-2026, AUDIT-001 #3)
+Elektrisch isoleren van de weerstanden op het koellichaam is thermisch contraproductief en wordt **niet** gedaan:
+de aluminium behuizingen gaan rechtstreeks op het koellichaam. De interne isolatie tussen wikkeling en behuizing
+is daarmee een common-cause-pad voor alle tien modules. Strategie: **detecteren, afschakelen, vergrendelen**
+(TS-SAFE-*), onderbouwd met de Single Fault Analysis (`docs/safety/SFA-001.md`). **Besluit 09-12-2026 (O-24): CHASSIS is zwevend (niet aan PE) en wordt
+bewaakt** door de isolatiebewaking (TS-SAFE-02). De SFA laat zien dat dit in alle topologieën enkelfoutveilig is.
+Een externe verbinding van het chassis met aarde (scoopklem, behuizing tegen PE) ziet de isolatiebewaking vóór
+het armen (TS-SAFE-03).

@@ -1,4 +1,4 @@
-"""LC200 module bank configurations and the 5 V daisy-chain aux supply (ADR-0007)."""
+"""LC200 module bank configurations and the daisy-chain aux supply (ADR-0007 §5; 5 V rejected, 12/24 V)."""
 
 from .params import AuxBus, Bank
 
@@ -18,7 +18,7 @@ def module_current_in_config(v: float, n_series: int, n_parallel: int, bank: Ban
 
 
 def module_aux_current(aux: AuxBus = AuxBus(), v_in: float | None = None) -> float:
-    """Worst-case current one module draws from the 5 V chain (constant-power isolated DC/DC)."""
+    """Worst-case current one module draws from the aux chain (constant-power isolated DC/DC)."""
     v = aux.v_feed if v_in is None else v_in
     return aux.p_iso_out / aux.eff_iso / v + aux.i_primary
 

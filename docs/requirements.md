@@ -4,11 +4,13 @@ Status: **U** = gebruikersbesluit, **P** = voorstel/ontwerpdoel, **O** = open. T
 de prototypeproef die de requirement aantoont. "Proto" betekent dat er alleen bewijs kan komen uit een meting
 aan hardware.
 
+> **Intended use:** zie `docs/scope.md`. Requirements worden aan die scope getoetst.
+
 ## Systeem
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-SYS-01 | U | 10 identieke, galvanisch zwevende smart load cells, elk met 2 × 1,2 Ω / 100 W extern (0,6 Ω). | `test_nominal_currents_match_requirements` |
+| TS-SYS-01 | U | 10 identieke, galvanisch zwevende LC200-modules, elk met 2 × 1,2 Ω / 100 W geïntegreerd in de cartridge (0,6 Ω, ADR-0007). | `test_nominal_currents_match_requirements` |
 | TS-SYS-02 | U | Handmatig 4 mm-patchpanel voor serie/parallel. Er is geen gemeenschappelijke referentie tussen cellen. | ADR-0002, proto |
 | TS-SYS-03 | U | CH11: onafhankelijke referentiemeting van de totale DUT-stroom (doel ±400 A piek) en -spanning, met een eigen geïsoleerd meetdomein. | ADR-0006 (open) |
 | TS-SYS-04 | U | Hardwarematig default-off: zonder voeding, heartbeat of firmware zijn beide FETs uit. | proto |
@@ -24,7 +26,7 @@ aan hardware.
 | TS-PWR-02 | U | Back-to-back N-MOSFETs met common source; blokkeren in beide richtingen als ze uit zijn. **RDS(on) ≤ 4 mΩ per MOSFET bij bedrijfstemperatuur** (ontwerpdoel). | `test_losses_at_4_mohm_per_mosfet` |
 | TS-PWR-03 | P | Het continue thermische plafond wordt bepaald door de weerstanden (2 × 100 W → 18,3 A). Bij 26,7 A is het een pulsbelasting. De continue rating volgt pas na karakterisering van het GoodWe-koellichaam. | `test_resistor_bank_is_the_continuous…`, proto |
 | TS-PWR-04 | P | De weerstand van schakelaar en shunt (~1,4 % van de cel) wordt niet als fout behandeld: de cel meet haar eigen R. | `test_insertion_resistance…` |
-| TS-PWR-05 | P | V_DS-klasse ≥ 60 V, onderbouwd met de transiëntanalyse (TVS-clamp + overshoot). | `test_clamp_energy…`, `test_drain_overshoot…` |
+| TS-PWR-05 | P | **Minimale V_DS-rating** volgt uit de TVS- en transiëntenanalyse (clamp bij werkelijke foutstroom + overshoot); die analyse staat OPEN. **Los daarvan** is de 80 V-klasse (IPT012N08N5) als component geselecteerd op prijs en marge; die keuze bewijst de minimumrating niet. | `test_clamp_energy…`, `test_drain_overshoot…`, TVS-pulsanalyse |
 
 ## Meten
 
@@ -99,7 +101,9 @@ aan hardware.
 | TS-THERM-02 | P | Asymmetriedetectie: een temperatuurverschil tussen beide weerstanden boven een drempel geeft een fout (slechte thermische montage, open weerstand, scheve stroomverdeling). Drempel bepalen bij thermische karakterisering. | proto |
 | TS-THERM-03 | P | Plausibiliteit: gemeten opwarming tegenover het elektrische vermogen (RC-model, PL240/LVL-05). Een afwijking blokkeert het armen. | proto |
 | TS-THERM-04 | P | Een NTC-fout (open of kortgesloten) geeft een fout en de module blijft uit. | firmware |
-| TS-THERM-05 | V | Thermische envelope apart gespecificeerd: continu vermogen per module en per instrument, pulsvermogen, pulsduur, energie per puls, duty cycle, afkoeltijd, derating; het GoodWe-koellichaam experimenteel karakteriseren (CDR F-04). | thermische meting |
+| TS-THERM-05 | V | Thermische karakterisering, met vier grootheden apart: **thermische capaciteit** (pulsenergie, adiabatisch), **thermische weerstand** (wikkeling → behuizing → koellichaam), **transiënte thermische impedantie** Z_th(t) en **continu koelvermogen** (met en zonder fans). Zowel pulsenergie als continue dissipatie worden gemeten op het GoodWe-koellichaam; de massa wegen. Geen claim van 2 kW continu (CDR F-04, AUDIT-001 #1). | thermische meting |
+| TS-THERM-06 | U | **Thermisch management**: derating en testinhibit op basis van gemeten temperatuur én pulsenergie, met een model van de vertraging tussen wikkeling, behuizing en NTC (de wikkeling is warmer dan de NTC meet). Grenzen volgen uit TS-THERM-05. | firmware, proto |
+| TS-THERM-07 | U | Melding bij thermische testinhibit, optioneel als gebruikerstekst: **"Toedeledoekie! Wacht maar lekker met je test."** Automatisch herstel na afkoeling. | UI |
 
 ## Hulpvoeding en adressering
 
@@ -161,3 +165,23 @@ Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie
 | TS-VER-04 | U | Niet-onderscheidbare klassen zijn gedocumenteerd (bypass ≡ ontbrekend; volgorde binnen een string). Er wordt geen volledige discovery geclaimd. | `test_bypass_and_missing…` |
 | TS-VER-05 | U | Vermogensbedrijf wordt pas vrijgegeven na een geslaagde verificatie. | firmware |
 | TS-VER-06 | V | Hardwarebewijs: verificatie gemeten op 2 prototypes met echte patchkabels, inclusief bewust aangebrachte patchfouten. | proto |
+
+## Veiligheid (SFA-001, AUDIT-001 #2/#3; IEC 61010-1 als ontwerpreferentie, geen certificering)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-SAFE-01 | U | Weerstanden rechtstreeks op het gemeenschappelijke koellichaam. **CHASSIS is zwevend (niet aan PE) en bewaakt** (besluit O-24). | ADR-0002 |
+| TS-SAFE-02 | U | Isolatiebewaking DUT+ en DUT− ↔ CHASSIS met een **schakelbare** hoogohmige meetbrug (afwisselend een bekende weerstand naar DUT+ en naar DUT−), zodat ook een symmetrische verslechtering wordt gezien. | schematic, proto |
+| TS-SAFE-03 | U | Vóór het armen: isolatie van beide polen boven de drempel, anders inhibit. Een geaard CHASSIS samen met een geaarde DUT-pool wordt zo vooraf herkend. | `test_earthed_chassis_and_earthed_pole…`, proto |
+| TS-SAFE-04 | U | Bij een isolatiefout: alle MOSFETs sperren via de gemeenschappelijke hardware-interlock, fault latch, zoemer, melding "ISOLATION FAULT – operate main disconnect switch", herstart geblokkeerd tot na een geslaagde isolatietest. | fault-injectie |
+| TS-SAFE-05 | U | **De toestand moet vóór handmatige interventie al veilig zijn**; de lastscheider dient voor fysieke scheiding en herstel, niet als veiligheidsfunctie die op menselijke reactietijd leunt. Aangetoond via SFA-001 per topologie en aansluitconditie. | `test_safety.py` (model), proto |
+| TS-SAFE-06 | U | Hoofdzekering (afschakelvermogen volgens ADR-0004) en een handmatige, **voor DC gekwalificeerde** lastscheider in het DUT-pad. Een automatische contactor alleen als de SFA dat vereist. | datasheet, SFA |
+| TS-SAFE-07 | P | *Tweede verdedigingslinie, voor als het chassis onverhoopt geaard raakt.* Strings van ≥ 2 cellen: oriëntatieregel "beide stringuiteinden aan de FET-zijde" (eerste cel omgekeerd). Dan is ook met een geaard CHASSIS en een geaarde DUT-pool geen enkele frame-fout een kortsluiting. Gecontroleerd door de topologieverificatie (een omgedraaide cel is detecteerbaar). | `test_fet_ends_orientation…`, ADR-0010 |
+| TS-SAFE-08 | U | Strings van 1 cel (10P1S): oriëntatie helpt niet. Veilig door het zwevende CHASSIS (TS-SAFE-01); ontstaat er toch een aardverbinding van het chassis, dan TS-SAFE-03 (inhibit vóór het armen). | `test_single_cell_strings…` |
+| TS-SAFE-09 | V | Zelftest van de isolatiebewaking (bekende testweerstand); bij een defecte bewaking geen armen. | proto |
+
+## Hardware-capability (CDR F-14)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-CAP-01 | U | De eerste PCB-revisie sluit secundaire functies niet onbedoeld uit: vrije hardwaretimer(s) voor laagfrequente PDM, ADC-sampling getriggerd door SYNC, gate-driver-pad dat herhaald schakelen thermisch aankan, voldoende RS-485-bandbreedte, reserve-ADC/GPIO, testpunten voor kalibratie en diagnose, flashruimte (applicatie + gereserveerde pagina's). | capability review (`docs/design-freeze-criteria.md`) |

@@ -6,7 +6,7 @@
 Productfamilie rond de **eMeSiX-LC200**: een zelfstandige, stapelbare, galvanisch zwevende AC/DC-belastingsmodule
 (2 × 1,2 Ω / 100 W, 0,6 Ω / 200 W, U/I/T-meting, banaanbussen, RS-485-daisy-chain; ADR-0007).
 **Thunderstruck** is de eerste implementatie: 10 × LC200 in een GoodWe-dock, geschakeld met banaankabels
-(1S10P … 10S1P), plus het onafhankelijke referentiekanaal **CH11**. Primaire toepassing:
+(notatie nPmS: 10P1S … 1P10S, ADR-0010), plus het onafhankelijke referentiekanaal **CH11**. Primaire toepassing:
 simulatie van auto-/motoraccu- en startmotorbelasting (0–16 V DC beide polariteiten, 0–16 V RMS AC).
 De BMW R 1150 RT (`eMeSiX-Bike`) is de eerste DUT, niet de enige.
 
@@ -22,16 +22,19 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 
 | Pad | Inhoud |
 |---|---|
+| `docs/scope.md` | **intended use**: primaire en secundaire scope, wat niet vereist is |
+| `docs/safety/` | Single Fault Analysis (SFA-001) |
+| `docs/design-freeze-criteria.md` | voorwaarden voor de design freeze van hardware rev. A |
 | `docs/requirements.md` | requirements met ID's (TS-…) |
 | `docs/adr/` | architectuurbeslissingen ADR-0001…0010 |
 | `docs/open-issues.md` | open vragen, aannames en eerstvolgende stappen |
 | `docs/features/` | features, bijv. FEAT-001 actieve topologietest |
-| `docs/reviews/` | design reviews (CDR-001) met koppeling naar de bevindingen |
+| `docs/reviews/` | design reviews (CDR-001) en audits (AUDIT-001) met disposities |
 | `docs/components/` | componentonderzoek met bron-URL's (momentopnames) |
 | `docs/corrective-actions.md` | register van corrigerende acties (reviews, CDR) |
 | `LICENSING.md` | CERN-OHL-W-2.0 (hardware) / MIT (software) / CC BY 4.0 (docs) |
 | `docs/history-pl240.md` | herkomst: wat uit PL240 is overgenomen of vervallen |
-| `src/thunderstruck/` | rekenmodules: `power`, `sense`, `protection`, `topology`, `modules`, `identity`, `discovery`, `emc`, `verification`, `switch_platform`, `uncertainty` |
+| `src/thunderstruck/` | rekenmodules: `power`, `sense`, `protection`, `topology`, `modules`, `identity`, `discovery`, `emc`, `verification`, `switch_platform`, `uncertainty`, `safety` |
 | `tests/` | pytest: elke rekenclaim in de docs heeft een test |
 | `hardware/lc200/{kicad,mechanical}/` | LC200-PCB en parametrisch frame (nog leeg) |
 | `hardware/ch11/` | referentiemodule (nog leeg) |

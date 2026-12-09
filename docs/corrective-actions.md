@@ -27,5 +27,8 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-19 | CDR F-13 | kosten niet gevalideerd | componentonderzoek, offerte nodig | `docs/components/research-2026-12-09.md` | OPEN |
 | CA-20 | review 09-12 | PCB hardcoded op 0,6 Ω / 200 W | universele schakelaar, belasting als parameter | ADR-0009, `test_switch_platform.py` | IMPLEMENTED (model) |
 | CA-21 | CDR F-11 | één temperatuursensor onvoldoende | 2 NTC + optionele MOSFET-NTC, plausibiliteit | TS-THERM-01…04 | IMPLEMENTED (requirements) |
+| CA-22 | CDR F-14 | hardware kan toekomstige firmware onbedoeld uitsluiten | capability review vóór de freeze | — | OPEN |
+| CA-23 | AUDIT-001 #5 | verouderde en tegenstrijdige documentatie (5 V/B0512S, "extern", oude notatie, V_DS-minimum en componentkeuze vermengd) | gecorrigeerd | diff van deze commit | IMPLEMENTED |
+| CA-24 | AUDIT-001 #3 | gedeelde isolatie op het koellichaam | SFA-001, TS-SAFE-* | `test_safety.py` (model) | IMPLEMENTED (model); hardware OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.
