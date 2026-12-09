@@ -1,6 +1,7 @@
 # ADR-0001 — Architectuur: tien zwevende smart load cells
 
 Status: **Aanvaard** (gebruikersbesluit 09-12-2026). Vervangt de LVLR-PL240-architectuur.
+**Uitgebreid door ADR-0007** (LC200: weerstanden, PCB, frame en banaanbussen vormen samen één zelfstandige module).
 
 ## Context
 Twintig weerstanden van 1,2 Ω / 100 W zijn besteld. PL240 gebruikte acht gewogen kanalen op één
@@ -17,7 +18,7 @@ onafhankelijke banken, met diagnose per bank en een onafhankelijke referentiemet
 - **Hardware-heartbeat, default-off gate drive en een vergrendelde bidirectionele overcurrent** (ADR-0004).
 - **CH11**: aparte referentiemodule met een eigen geïsoleerd domein (ADR-0006).
 - **Handmatig patchpanel.** Topologievalidatie vóór het armen (ADR-0005).
-- **Vermogenspad over de print beperken tot twee bouten** (R_return en B). Terminal A loopt extern naar de weerstanden, met een dunne sense-draad naar de cel. Maatvoering volgt na ontvangst van de weerstanden en demontage van de GoodWe.
+- ~~Vermogenspad over de print beperken tot twee bouten, met de weerstanden extern~~ → **vervangen door ADR-0007**: geïntegreerde LC200-module met 2 × 4 mm banaanbussen in het frame.
 
 ## Gevolgen
 - De verificatievolgorde is verplicht: review → **2 prototypes** → test van een zwevende serieschakeling met beide → pas dan een batch van 10/20.

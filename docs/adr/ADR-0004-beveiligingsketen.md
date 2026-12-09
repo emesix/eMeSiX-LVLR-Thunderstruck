@@ -24,11 +24,29 @@ Alleen de combinatie van latency, kabelinductantie, SOA en zekeringkarakteristie
 Conclusie: **het snelle trippad moet vóór het anti-aliasfilter zitten** (of een eigen comparator op een
 ongefilterd signaal krijgen). De lusinductantie is hier geen vijand maar een bondgenoot: die beperkt dI/dt.
 
+## Worstcase (review 09-12-2026)
+De 826 A hierboven is **geen worstcase**: daar is gerekend met de warme maximale RDS(on). Voor de *beschikbare*
+foutstroom tellen de hoogste bronspanning en de laagste impedanties (`WORST_CASE_FAULT`, ASSUME: 14,6 V,
+R_i 2,5 mΩ, kabel 0,5 mΩ, lus 0,3 µH, koude RDS(on) 0,7 mΩ).
+
+| Fout | Pad | Beschikbare stroom |
+|---|---|---|
+| Weerstanden overbrugd, stroom door de cel, koud | bron + kabel + 2 FET + shunt | **2,98 kA** |
+| Idem, met 3,7 µs latency en de kortere lus | — | piek > 200 A bij uitschakeling |
+| **Externe bypass** (patchkabel over de bron of over een hele cel) | alleen bron + kabel | **4,87 kA** (nominaal 1,83 kA) |
+
+**Een externe bypass ligt buiten elke LC200.** Geen MOSFET, shunt of comparator van een module ziet die
+stroom. Alleen de **centrale bronbeveiliging** in het DUT-pad bij CH11 kan hem onderbreken. Die moet een
+DC-afschakelvermogen hebben van ≥ 1,5 × 4,87 kA ≈ **7,3 kA DC** (VERIFY: zekeringklasse, bijv. MEGA/ANL is
+waarschijnlijk te zwak, Class T of vergelijkbaar onderzoeken). De topologietest bij 3 A (ADR-0005) vindt
+een bypass over de bron vóór het armen. Een bypass die pas tijdens bedrijf ontstaat, vangt alleen de centrale
+beveiliging op.
+
 ## Besluit
 1. **Bidirectionele window-comparator** op een ongefilterd (of minimaal gefilterd) shuntsignaal → **latch** → EN van de gate driver. Reset alleen via een expliciet commando of een power cycle.
 2. **Aparte gateweerstanden**: R_on groot (langzaam aan, minder dI/dt en EMI), R_off klein via een diode (snel uit). Rekenhulp: `gate_turnoff_time()`.
 3. **Bidirectionele TVS over drain–drain** (SMCJ26CA-klasse, VERIFY): standoff ≥ 26 V voor 22,6 V AC-piek, clamp ~42 V. Daaruit volgt **V_DS ≥ 60 V**. Houd de stray-L tussen TVS en FET minimaal: 10 nH bij 100 A in 200 ns geeft al +5 V.
-4. **Zekering per kanaal** met een DC-afschakelvermogen van ≥ 1,5 × de beschikbare kortsluitstroom (bij 826 A: > 1,24 kA DC). Een gewone ATO-zekering voldoet daar mogelijk niet aan (VERIFY), dus MIDI/ANL- of DC-geclassificeerde types onderzoeken.
+4. **Zekering per module**, gedimensioneerd op de worstcase door de cel (2,98 kA → ≥ 4,5 kA DC-afschakelvermogen, VERIFY). Waarschijnlijk is dat in een module niet goedkoop te halen. Dan dient de modulezekering als brandbeveiliging en neemt de centrale beveiliging het afschakelvermogen voor haar rekening (O-06).
 5. **Centrale bronbeveiliging** (TS-PROT-08): een patchkabel die een complete cel overbrugt, ziet die cel nooit. Daarom een hoofdzekering of contactor in het DUT-pad bij CH11. De topologietest (ADR-0005) bij 3 A detecteert zo'n kortsluiting vóór het armen (CH11: V≈0, I=I_lim).
 6. **Hardware-heartbeat**: EN als pulstrein via de isolator, op de cel gelijkgericht of door een monostabiel bewaakt. Een statisch niveau houdt de gate nooit aan. Default-off via gate pull-downs.
 

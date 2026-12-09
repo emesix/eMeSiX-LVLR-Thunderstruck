@@ -54,3 +54,22 @@ def test_gate_turnoff_time():  # TS-PROT-06 (separate fast-off gate resistor)
 def test_fuse_breaking_capacity_check():  # TS-PROT-05
     assert not pr.fuse_ok(1000)  # 1 kA DC is not enough with 1.5x margin on 826 A
     assert pr.fuse_ok(2000)
+
+
+def test_worst_case_uses_cold_minimum_path_resistance():  # TS-PROT-05 (review 09-12: 826 A is not worst case)
+    from thunderstruck.params import WORST_CASE_FAULT
+
+    assert pr.short_circuit_current(cold=True) > pr.short_circuit_current()
+    # 14.6 V / (2.5 + 0.5 + 2x0.7 + 0.5 mOhm)
+    assert pr.short_circuit_current(WORST_CASE_FAULT, cold=True) == pytest.approx(2979.6, abs=0.5)
+    # shorter loop -> faster rise: same 3.7 us latency now ends well above 200 A
+    assert pr.peak_current(50, fc=WORST_CASE_FAULT) > 200
+
+
+def test_external_bypass_is_outside_every_cell():  # TS-PROT-08
+    from thunderstruck.params import WORST_CASE_FAULT
+
+    # no MOSFET or shunt in the path: only source + cabling limit the current
+    assert pr.bypass_short_circuit_current() == pytest.approx(12.8 / 7e-3)
+    assert pr.bypass_short_circuit_current(WORST_CASE_FAULT) == pytest.approx(4866.7, abs=0.5)
+    assert pr.bypass_short_circuit_current(WORST_CASE_FAULT) > pr.short_circuit_current(WORST_CASE_FAULT, cold=True)

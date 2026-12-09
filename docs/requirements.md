@@ -13,7 +13,8 @@ aan hardware.
 | TS-SYS-03 | U | CH11: onafhankelijke referentiemeting van de totale DUT-stroom (doel ±400 A piek) en -spanning, met een eigen geïsoleerd meetdomein. | ADR-0006 (open) |
 | TS-SYS-04 | U | Hardwarematig default-off: zonder voeding, heartbeat of firmware zijn beide FETs uit. | proto |
 | TS-SYS-05 | U | Mains is uitgesloten in V0.1. Bereik: 0–16 V DC (beide polariteiten) en 0–16 V RMS AC. | — |
-| TS-SYS-06 | P | Kostendoel: €8–12 aan componenten + PCB per cel en < €100 voor alle elektronica. Assemblagekosten bij 2/10/20 stuks nog bepalen. | O-07 |
+| TS-SYS-06 | U | Budget voor het complete Thunderstruck-instrument: **≤ €500**. Per LC200 is €8–12 aan elektronica het streven. Assemblagekosten bij 2/10/20 stuks nog bepalen. | O-07 |
+| TS-SYS-07 | U | LC200 is publiceerbaar als open-source hardwaremodule, onafhankelijk van de GoodWe-behuizing. | O-14 |
 
 ## Vermogen
 
@@ -42,7 +43,7 @@ aan hardware.
 |---|---|---|---|
 | TS-DIAG-01 | P | Detectie van een vastzittende FET, een open weerstand en een afwijkende contactweerstand (via de gemeten R). | proto |
 | TS-DIAG-02 | U | Grof V_DS-pad (±30 V): alleen defectdetectie. Bij 20 A is de resolutie 0,73 mΩ/LSB. | `test_coarse_vds_path…` |
-| TS-DIAG-03 | P | Fijn V_DS-pad (±200 mV, geclampt): degradatiemeting. Resolutie 4,9 µΩ/LSB bij 20 A; offset en drift domineren. | `test_fine_vds_path…` |
+| TS-DIAG-03 | U | Fijn V_DS-pad (±200 mV, geclampt) is **optioneel**: footprint, DNP in V1.0. Resolutie 4,9 µΩ/LSB, maar resolutie is geen nauwkeurigheid (offset en drift domineren). | `test_fine_vds_path…` |
 | TS-DIAG-TOPO-01 | U | Topologievalidatie met de RD6006, stroombegrensd (5 V / 3 A), vóór het armen. | ADR-0005 |
 | TS-DIAG-TOPO-02 | P | Standaard met 22 maskers (alles uit, alles aan, 10 × één aan, 10 × alles-behalve-één). Alle 1024 maskers zijn beschikbaar als uitgebreide test. | `test_structured_mask_family_size`, `test_n10_single_patch_errors…` |
 | TS-DIAG-TOPO-03 | P | Ononderscheidbare klassen zijn gedocumenteerd: serievolgorde (elektrisch irrelevant) en bypass-draad ≡ niet-aangesloten cel. | `test_series_order…`, `test_bypass_wire…` |
@@ -55,10 +56,10 @@ aan hardware.
 | TS-PROT-02 | U | De volledige uitschakelketen is doorgerekend (versterker, comparator, latch, driver, gate-ontlading). Het snelle pad zit vóór het anti-aliasfilter. | `test_latency_converts_into_peak_current` |
 | TS-PROT-03 | U | Bidirectionele TVS over drain–drain, gedimensioneerd op pulsenergie. | `test_clamp_energy_and_time` |
 | TS-PROT-04 | U | Drain-overshoot inclusief parasitaire L tussen TVS en FET. | `test_drain_overshoot…` |
-| TS-PROT-05 | U | Zekering per kanaal op DC-afschakelvermogen ≥ 1,5 × de beschikbare kortsluitstroom, plus centrale bronbeveiliging. | `test_fuse_breaking_capacity_check`, `test_available_short…` |
+| TS-PROT-05 | U | Kortsluitstroom berekenen met de **minimale koude** padweerstand (worstcase 2,98 kA door de cel). Zekering per module plus centrale bronbeveiliging; DC-afschakelvermogen ≥ 1,5 × de beschikbare stroom. | `test_worst_case_uses_cold…`, `test_fuse_breaking_capacity_check` |
 | TS-PROT-06 | U | Aparte gateweerstanden: langzaam aan, snel uit. | `test_gate_turnoff_time` |
 | TS-PROT-07 | U | Hardware-heartbeat: EN als pulstrein via de isolator; valt die weg, dan gaat de cel uit. | proto |
-| TS-PROT-08 | U | Een patchkabel die een complete cel overbrugt, kan die cel niet afschakelen. Daarvoor is centrale bronbeveiliging nodig (CH11-pad). | ADR-0004 |
+| TS-PROT-08 | U | Een externe bypass ligt buiten elke module (worstcase 4,87 kA). Alleen de centrale bronbeveiliging in het CH11-pad kan die onderbreken: DC-afschakelvermogen ≥ 7,3 kA (VERIFY). | `test_external_bypass…` |
 
 ## Isolatie en massa
 
@@ -67,3 +68,35 @@ aan hardware.
 | TS-ISO-01 | U | Eén geïsoleerde DC/DC per cel (B0512S-1W-klasse, 5 → 12 V), gefilterde secundaire rails. CH11 krijgt een eigen domein. | ADR-0002, proto |
 | TS-ISO-02 | U | Expliciete massanetten. Geïsoleerde domeinen van verschillende cellen worden nooit verbonden. Het koellichaam is geen referentie. | KiCad ERC + review |
 | TS-ISO-03 | U | Retourstroom van de gate driver loopt niet door het analoge retourpad. | layoutreview, proto |
+
+## LC200-module (ADR-0007)
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-LC-01 | U | Zelfstandige module: 2 × 1,2 Ω / 100 W, PCB, 3D-printbaar draagframe, 2 × 4 mm banaanbus bovenop. Zonder aanpassing van andere modules te vervangen. | review, proto |
+| TS-LC-02 | U | Weerstanden rechtstreeks op het aluminium. Het kunststof frame ligt nooit in het thermische pad. | thermische proto |
+| TS-LC-03 | U | Banaanbussen mechanisch gedragen door het frame; geen insteekkrachten op soldeerverbindingen. | mechanische proto |
+| TS-LC-04 | U | Banaanbus en patchkabel met een geverifieerde rating ≥ 30 A continu en geschikt voor pulsen. Een bus voert alleen de stroom van de eigen module. De gezamenlijke hoofdstroom gaat via busbars, nooit via doorgeluste 4 mm-verbindingen. | `test_per_module_current…`, datasheet |
+| TS-LC-05 | U | PCB en frame samen parametrisch ontworpen; maten volgen na ontvangst van de weerstanden. | O-08 |
+| TS-LC-06 | U | Dezelfde PCB voor een losse LC200 en voor grote banks (terminatie selecteerbaar). Losse werking met AUX-voeding + USB-RS485 + een heartbeatbron. | proto |
+| TS-LC-07 | U | Unieke module-ID; kalibratiecoëfficiënten in het eigen flashgeheugen van de module. | firmware |
+
+## Thermische bewaking
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-THERM-01 | U | 2 × NTC per module, één per weerstand, plus een optionele NTC bij de MOSFETs (footprint). | schematic |
+| TS-THERM-02 | P | Asymmetriedetectie: een temperatuurverschil tussen beide weerstanden boven een drempel geeft een fout (slechte thermische montage, open weerstand, scheve stroomverdeling). Drempel bepalen bij thermische karakterisering. | proto |
+| TS-THERM-03 | P | Plausibiliteit: gemeten opwarming tegenover het elektrische vermogen (RC-model, PL240/LVL-05). Een afwijking blokkeert het armen. | proto |
+| TS-THERM-04 | P | Een NTC-fout (open of kortgesloten) geeft een fout en de module blijft uit. | firmware |
+
+## Hulpvoeding en adressering
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. | schematic |
+| TS-AUX-02 | P | Spanningsval en pinstroom van de keten zijn doorgerekend. **5 V met 1 pin per rail haalt 3 modules per voedingspunt; 10 modules lukt niet.** | `test_5v_single_pin_chain…` |
+| TS-AUX-03 | O | Voorstel: een hulpbus van 12 V met 2 pinnen per rail (22 modules per voedingspunt) en een DC/DC 12 → 12 V. Gebruikersbesluit nodig. | `test_12v_aux_bus…`, O-13 |
+| TS-AUX-04 | P | Wordt het maximum per voedingspunt overschreden, dan komt er een extra voedingspunt (bij 40 modules er minimaal twee). | `max_modules_per_feed` |
+| TS-ADDR-01 | P | Adressering via STM32-UID + RS-485-discovery (binaire zoektocht), zonder extra hardware. | firmware |
+| TS-ADDR-02 | P | Fysieke koppeling via de opdracht "identify" (LED knippert). Een positie-token is optioneel en niet voor V1.0. | firmware |

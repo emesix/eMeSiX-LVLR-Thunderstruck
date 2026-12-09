@@ -10,13 +10,28 @@ from dataclasses import dataclass
 from .params import FaultCase, Switch
 
 
-def fault_path_resistance(fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:
-    return fc.r_src + fc.r_cable + 2 * sw.rds_hot_max + sw.r_shunt
+def fault_path_resistance(fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
+    """Resistors bypassed, current still through the cell's MOSFETs and shunt.
+
+    cold=False uses the hot maximum RDS(on) (typical/conservative for heating);
+    cold=True uses the cold minimum, which gives the *largest* available fault current.
+    """
+    rds = sw.rds_cold_min if cold else sw.rds_hot_max
+    return fc.r_src + fc.r_cable + 2 * rds + sw.r_shunt
 
 
-def short_circuit_current(fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:
-    """Steady-state current if nothing interrupts (resistors bypassed)."""
-    return fc.v_src / fault_path_resistance(fc, sw)
+def short_circuit_current(fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
+    """Steady-state current through the cell if nothing interrupts (resistors bypassed)."""
+    return fc.v_src / fault_path_resistance(fc, sw, cold)
+
+
+def bypass_short_circuit_current(fc: FaultCase = FaultCase()) -> float:
+    """External bypass: a patch lead shorts the source past the cell entirely.
+
+    No cell MOSFET, shunt or comparator is in this path, so no LC200 can detect or interrupt it.
+    Only central source protection (main fuse / contactor in the CH11 path) can.
+    """
+    return fc.v_src / (fc.r_src + fc.r_cable)
 
 
 def tau(fc: FaultCase = FaultCase(), sw: Switch = Switch()) -> float:

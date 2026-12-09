@@ -26,6 +26,7 @@ class Bank:
 @dataclass(frozen=True)
 class Switch:
     rds_hot_max: float = 4e-3  # REQ  ohm per MOSFET at operating temperature (design target)
+    rds_cold_min: float = 0.7e-3  # ASSUME lowest plausible cold RDS(on) (a better part than required may be fitted)
     r_shunt: float = 0.5e-3  # REQ  ohm, four-terminal shunt between S1 and S2
     v_ds_rating: float = 60.0  # REQ  V minimum class, subject to transient analysis
 
@@ -48,3 +49,28 @@ class FaultCase:
     r_cable: float = 2e-3  # ohm patch + DUT cabling, round trip
     l_loop: float = 1e-6  # H   loop inductance (~1 uH per m of loop)
     i_pre: float = 26.7  # A   current flowing before the fault (cell at full load)
+
+
+# Worst case for *available* fault current: highest source voltage, lowest impedances (all ASSUME).
+WORST_CASE_FAULT = FaultCase(
+    v_src=14.6,  # V  LFP / lead-acid at end of charge
+    r_src=2.5e-3,  # ohm  strong, warm starter battery
+    r_cable=0.5e-3,  # ohm  short heavy cabling
+    l_loop=0.3e-6,  # H   short loop -> fastest rise
+)
+
+
+@dataclass(frozen=True)
+class AuxBus:
+    """5 V daisy-chain auxiliary supply (all ASSUME/VERIFY until parts are chosen)."""
+
+    v_feed: float = 5.0  # V   at the feeding end
+    v_min_module: float = 4.5  # V   B05xxS input lower limit (VERIFY: nominal 5 V +-10 %)
+    p_iso_out: float = 1.0  # W   isolated DC/DC fully loaded (worst case)
+    eff_iso: float = 0.75  # -   DC/DC efficiency at full load (VERIFY)
+    i_primary: float = 0.015  # A   RS-485 transceiver + isolator primary side
+    r_cable_per_m: float = 0.084  # ohm/m single conductor, 24 AWG
+    cable_len: float = 0.15  # m   module-to-module jumper
+    n_pins_per_rail: int = 1  # parallel pins per rail (5 V and SYS_GND each)
+    r_contact: float = 0.010  # ohm per pin per mated contact (VERIFY connector)
+    i_pin_rating: float = 1.0  # A   per pin (VERIFY connector)
