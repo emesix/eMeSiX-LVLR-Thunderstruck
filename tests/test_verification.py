@@ -68,3 +68,10 @@ def test_fixed_channel_offsets_need_auto_zero():  # REVIEW-002 M6
     assert monte_carlo("2P5S", builds=5, auto_zero=False)["false_rejects"] == 5
     r = monte_carlo("2P5S", builds=5)
     assert r["false_rejects"] == 0 and r["missed"] == []
+
+
+@pytest.mark.parametrize("name", list(STANDARD))
+def test_rev_a_divider_impedance_keeps_verification_intact(name):  # O-11, HW-002: 2 x (1 M + 51 k) across an open cell
+    r = monte_carlo(name, builds=6, hw=Hardware(r_div=2.1e6, i_dss_max=100e-6))
+    assert r["false_rejects"] == 0
+    assert r["missed"] == []

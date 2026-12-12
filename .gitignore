@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
-hardware/kicad/*-backups/
-hardware/kicad/*.kicad_prl
-hardware/kicad/fp-info-cache
+hardware/**/*-backups/
+hardware/**/*.kicad_prl
+hardware/**/fp-info-cache
+hardware/**/*.lck

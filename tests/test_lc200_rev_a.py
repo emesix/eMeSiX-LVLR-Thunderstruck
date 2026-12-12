@@ -1,0 +1,199 @@
+"""LC200 rev. A schematic: calculations (HW-002) and netlist rules (CLAUDE.md, ADR-0002, TS-ISO-02)."""
+
+import importlib.util
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from thunderstruck import lc200_rev_a as L
+from thunderstruck.protection import TripChain
+
+KICAD = Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad"
+sys.path.insert(0, str(KICAD / "tools"))
+D = importlib.import_module("lc200_design")
+
+
+def _value(ref: str) -> float:
+    v = next(p for p in D.PARTS if p.ref == ref).value.rstrip("ΩF")
+    mult = {"k": 1e3, "M": 1e6, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
+    return float(v[:-1]) * mult[v[-1]] if v[-1] in mult else float(v)
+
+
+# --------------------------------------------------------------------------- calculations
+def test_trip_window_is_symmetric_and_within_ina_swing():  # TS-PROT-01, TS-PWR-01
+    i_pos, i_neg = L.trip_currents()
+    assert i_pos == pytest.approx(51.4, abs=0.1)
+    assert i_neg == pytest.approx(-i_pos)
+    hi, lo = L.trip_voltages()
+    assert hi <= 3.3 - 0.1
+    assert lo >= 0.1
+
+
+def test_trip_window_is_ratiometric_with_vref():  # thresholds and VREF come from the same 3V3A
+    low_rail = L.RevA(v_rail=3.2)
+    assert L.trip_currents(low_rail)[0] == pytest.approx(L.trip_currents()[0] * 3.2 / 3.3)
+
+
+def test_uvlo_sits_between_rds_spec_and_lowest_rail():  # TS-PROT-12, TS-ISO-04
+    rising, falling = L.uvlo_thresholds()
+    assert rising == pytest.approx(7.93, abs=0.01)
+    assert falling == pytest.approx(7.60, abs=0.01)
+    assert falling > L.REV_A.v_gs_rds_spec
+    assert rising < L.iso_rail_min() == pytest.approx(10.08, abs=0.01)
+
+
+def test_internal_driver_uvlo_alone_would_be_too_low():  # reason for the external UVLO (TS-PROT-12)
+    ucc27511_uvlo_max = 4.65  # V_ON max, datasheet SLUSAW9F
+    assert ucc27511_uvlo_max < L.REV_A.v_gs_rds_spec
+
+
+def test_node_dividers_cover_plus_minus_30_v():  # TS-DIAG-02
+    assert L.divider_pin(30) == pytest.approx(3.026, abs=0.001)
+    assert L.divider_pin(-30) == pytest.approx(0.114, abs=0.001)
+    assert L.divider_lsb() == pytest.approx(16.6e-3, abs=0.1e-3)
+
+
+def test_divider_current_into_unpowered_rail_is_microamps():  # TS-MEAS-07 back-powering
+    i_backfeed = (42.1 - 3.3) / L.REV_A.r_div_top  # TVS clamp level at the datasheet point
+    assert i_backfeed < 40e-6
+
+
+def test_heartbeat_loss_switches_off_within_milliseconds():  # TS-PROT-07
+    assert L.heartbeat_timeout(2.0) == pytest.approx(1.9e-3, abs=0.1e-3)
+    assert L.heartbeat_timeout(3.0) == pytest.approx(6.0e-3, abs=0.1e-3)
+
+
+def test_gate_turnoff_is_faster_than_the_trip_chain_assumption():  # TS-PROT-02, TS-PROT-06
+    assert L.gate_off_time() == pytest.approx(0.157e-6, abs=0.005e-6)
+    assert L.gate_off_time() < TripChain().gate_discharge
+    assert L.gate_on_miller_time() == pytest.approx(1.01e-6, abs=0.01e-6)  # slow on, fast off
+    assert L.gate_on_miller_time() > 5 * L.gate_off_time()
+
+
+def test_minimum_load_of_the_unregulated_converter():  # TS-ISO-04
+    assert L.bleed_current(12.0) == pytest.approx(8.9e-3, abs=0.05e-3)
+    assert L.bleed_current(12.0) >= L.REV_A.min_load_frac * L.REV_A.i_iso_max
+    # at the lowest rail the bleed alone is short; the LDO load has to make up ~1 mA (VERIFY, O-03)
+    assert L.bleed_current(L.iso_rail_min()) == pytest.approx(7.46e-3, abs=0.05e-3)
+    assert 12.0**2 / 2.7e3 < 0.125 * 0.5  # each 0805 below half its rating at nominal
+
+
+def test_primary_ldo_dissipation_needs_low_tx_duty():  # HW-002 §5
+    p_ldo, p_res = L.primary_ldo_dissipation(L.REV_A.i_tx)
+    assert p_ldo == pytest.approx(0.51, abs=0.01)
+    assert p_res == pytest.approx(0.16, abs=0.01)
+    assert p_res < 0.25  # 1206 rating
+    assert L.primary_ldo_dissipation(5e-3)[0] == pytest.approx(0.099, abs=0.002)
+
+
+# --------------------------------------------------------------------------- design file consistency
+@pytest.mark.parametrize(
+    ("ref", "field"),
+    [
+        ("R501", "r_th_top"),
+        ("R502", "r_th_mid"),
+        ("R503", "r_th_bot"),
+        ("R507", "r_uv_top"),
+        ("R508", "r_uv_bot"),
+        ("R509", "r_uv_hys"),
+        ("R505", "r_uv_pullup"),
+        ("R210", "r_div_top"),
+        ("R211", "r_div_bot"),
+        ("R510", "r_hb"),
+        ("C506", "c_hb"),
+        ("R101", "r_on"),
+        ("R102", "r_off"),
+    ],
+)
+def test_calculation_values_match_the_schematic(ref, field):
+    assert _value(ref) == pytest.approx(getattr(L.REV_A, field))
+
+
+def test_bleed_resistors_match_the_schematic():
+    assert 1 / (1 / _value("R401") + 1 / _value("R402")) == pytest.approx(L.REV_A.r_bleed)
+
+
+# --------------------------------------------------------------------------- netlist rules
+def test_no_generic_ground_net():  # CLAUDE.md, ADR-0002
+    forbidden = {"GND", "AGND", "DGND", "GNDA", "GNDD", "0V", "VSS", "COM"}
+    assert not forbidden & set(D.nets())
+    grounds = {n for n in D.nets() if "GND" in n or n.startswith("SHUNT_K")}
+    assert grounds <= D.GROUND_NETS
+
+
+def test_only_isolator_and_dcdc_cross_the_barrier():  # TS-ISO-02, ADR-0003
+    crossing = set()
+    for p in D.PARTS:
+        nets = {n for n in p.pins.values() if n}
+        if nets & D.SYS_NETS and nets - D.SYS_NETS:
+            crossing.add(p.ref)
+    assert crossing == D.BARRIER_PARTS
+
+
+def test_isolator_sides_are_split_correctly():
+    iso = next(p for p in D.PARTS if p.ref == "U301")
+    side_a = {iso.pins[str(n)] for n in range(1, 9)}
+    side_b = {iso.pins[str(n)] for n in range(9, 17)}
+    assert side_a <= D.SYS_NETS
+    assert not side_b & D.SYS_NETS
+
+
+def test_every_net_has_two_connections():
+    single = {n: v for n, v in D.nets().items() if len(v) < 2}
+    assert single == {}
+
+
+def test_bom_parts_have_lcsc_or_are_marked_open():  # CLAUDE.md: no invented part numbers
+    for p in D.PARTS:
+        if p.symbol in ("TestPoint", "NetTie_2", "Jumper", "Conn5"):
+            continue
+        assert p.lcsc or p.status == "OPEN", p.ref
+        if p.status == "OPEN":
+            assert p.note, p.ref
+
+
+def test_gate_is_default_off():  # TS-SYS-04, TS-PROT-09
+    nets = D.nets()
+    assert ("R103", "1") in nets["GATE"] and ("R103", "2") in nets["ISO_GND"]  # gate pull-down
+    assert ("R512", "2") in nets["ISO_DGND"]  # GATE_CMD pull-down during MCU reset
+    assert ("U101", "5") in nets["FAULT"]  # latch output drives the inverting driver input
+    and3 = next(p for p in D.PARTS if p.ref == "U503")
+    assert {and3.pins["1"], and3.pins["3"], and3.pins["6"]} == {"HB_OK", "UVLO_OK", "GATE_CMD"}
+
+
+def test_fault_latch_cannot_be_cleared_by_a_clock_glitch():  # ADR-0004 #1
+    latch = next(p for p in D.PARTS if p.ref == "U502")
+    assert latch.pins["2"] == "3V3_ISO"  # D = 1: any clock edge sets the fault
+    assert latch.pins["7"] == "OC_N"  # comparators set
+    assert latch.pins["6"] == "FAULT_CLR_N"  # only the MCU clears
+
+
+def test_every_sheet_is_populated():  # separately reviewable sections
+    assert {p.sheet for p in D.PARTS} == set(D.SHEETS)
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+def test_committed_schematic_matches_design(tmp_path):
+    net = tmp_path / "lc200.net"
+    subprocess.run(
+        [
+            "kicad-cli",
+            "sch",
+            "export",
+            "netlist",
+            "--format",
+            "kicadsexpr",
+            "-o",
+            str(net),
+            str(KICAD / "lc200.kicad_sch"),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    spec = importlib.util.spec_from_file_location("check_netlist", KICAD / "tools" / "check_netlist.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.diff(net) == []

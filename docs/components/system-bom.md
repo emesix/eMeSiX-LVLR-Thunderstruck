@@ -6,10 +6,10 @@ geschat** zonder bron. Budgetdoel: ≤ €500 voor het complete instrument (TS-S
 
 | Groep | Item | Aantal | Bron / donor | Prijs | Status |
 |---|---|---|---|---|---|
-| Weerstanden | 1,2 Ω / 100 W | 20 (+1 voor een destructieve test) | al besteld | betaald (bedrag niet in de repo) | O-26 datasheet |
+| Weerstanden | 1,2 Ω / 100 W | 20 (+1 voor een destructieve test) | **ontvangen** (12-12-2026, opdruk "100W 1.2ΩJ") | betaald (bedrag niet in de repo) | O-26 datasheet |
 | Koellichaam en kast | GoodWe GW2500-NS | 1 | donor, **gedemonteerd** | €28 (gebruikersopgave) | O-27, O-34 |
-| LC200-elektronica | actieve componenten per module | 10 | research | ≈ $9,2/st | indicatief |
-| LC200 | passieve componenten, NTC's, connectoren, RGB-led | 10 | — | TBD | — |
+| LC200-elektronica | actieve componenten per module | 10 | rev. A gekozen met LCSC-nummers (HW-002, `hardware/lc200/kicad/bom/`) | ≈ $9,2/st (research, niet herberekend) | indicatief |
+| LC200 | passieve componenten, NTC-connectoren, daisy-headers, led's | 10 | rev. A, vrijwel alle JLCPCB basic | TBD | geïsoleerde NTC open (O-36) |
 | LC200 | banaanbussen ≥ 32 A op de PCB | 20 | — | TBD | O-21 |
 | LC200 | PCB + assemblage (JLCPCB, 2/10/20 st) | 10 | — | TBD (setup $8,18, Extended $3,07/part) | O-07 |
 | LC200 | 3D-geprint frame | 10 | eigen printer | filament TBD | O-16 |

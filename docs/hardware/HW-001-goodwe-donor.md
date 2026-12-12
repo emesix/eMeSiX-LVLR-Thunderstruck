@@ -38,6 +38,9 @@ na de definitieve layout); geen extra heatspreader; geen IP-eis; voorlopig niet 
 
 ## 3. Layout van 20 weerstanden / 10 LC200-cartridges (`layout.py`, `test_layout.py`)
 
+> **Bijgewerkt 12-12-2026:** tien paren passen fysiek in een gemengde indeling (3 dwars, 2 × 2 langs, 3 dwars;
+> HW-002 §1). Het rekenmodel hieronder blijft als achtergrond; de lip-nesting is niet meer de enige route.
+
 Smalle weerstand (V, generieke referentiematen): behuizing 60 × 21 × 16 mm, 82 mm met lippen. Rechthoekige
 envelop = totale lengte × breedte. Een **LC200 is een paar weerstanden naast elkaar met de PCB erboven**
 (ADR-0007 §1), envelop (2 × 21 + spleet) × 82 mm. Spleet 3 mm, tenzij anders vermeld.

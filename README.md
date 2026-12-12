@@ -30,7 +30,7 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 | `docs/adr/` | architectuurbeslissingen ADR-0001…0010 |
 | `docs/open-issues.md` | open vragen, aannames en eerstvolgende stappen |
 | `docs/features/` | features, bijv. FEAT-001 actieve topologietest |
-| `docs/hardware/` | HW-001: baseline van de gedemonteerde GoodWe-donor (koellichaam, layout, thermiek, donordelen) |
+| `docs/hardware/` | HW-001: baseline van de GoodWe-donor; HW-002: LC200 rev. A (schema, componenten, voorlopige plaatsing) |
 | `docs/reviews/` | CDR-001, AUDIT-001 (zelfaudit), REVIEW-002 (onafhankelijk), HDA-001 (holistische audit), met disposities |
 | `docs/components/` | componentonderzoek met bron-URL's (momentopnames) |
 | `docs/corrective-actions.md` | register van corrigerende acties (reviews, CDR) |
@@ -38,7 +38,8 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 | `docs/history-pl240.md` | herkomst: wat uit PL240 is overgenomen of vervallen |
 | `src/thunderstruck/` | rekenmodules: `power`, `sense`, `protection`, `topology`, `modules`, `identity`, `discovery`, `emc`, `verification`, `switch_platform`, `uncertainty`, `safety` |
 | `tests/` | pytest: elke rekenclaim in de docs heeft een test |
-| `hardware/lc200/{kicad,mechanical}/` | LC200-PCB en parametrisch frame (nog leeg) |
+| `hardware/lc200/kicad/` | LC200 rev. A: KiCad-project, gegenereerd uit `tools/lc200_design.py` (HW-002) |
+| `hardware/lc200/mechanical/` | parametrisch frame (nog leeg; na de 3D-scan) |
 | `hardware/ch11/` | referentiemodule (nog leeg) |
 | `firmware/{lc200,controller}/` | modulefirmware en controller/WebUI (nog leeg) |
 | `docs/{calibration,verification}/` | kalibratie- en verificatieprocedures (nog leeg) |
