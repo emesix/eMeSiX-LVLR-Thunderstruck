@@ -42,6 +42,13 @@ waarschijnlijk te zwak, Class T of vergelijkbaar onderzoeken). De topologietest 
 een bypass over de bron vóór het armen. Een bypass die pas tijdens bedrijf ontstaat, vangt alleen de centrale
 beveiliging op.
 
+**Aanvulling HDA-05: HiCap als afzonderlijke bron.** 16 V, ESR 2 mΩ (ASSUME, laag gekozen tot de meting, O-32):
+3,64 kA door de cel (koud), 6,4 kA bij een externe bypass, piek 239 A bij uitschakeling. Op de tijdschaal van de
+beveiliging is de HiCap een stijve bron (droop < 1 mV over de trip-keten, 2 % na 10 ms bij 6,4 kA); de eindige
+energie (τ = RC ≈ 0,5 s, I²t ≈ 10 MA²s) geeft dus geen korting op het afschakelvermogen. Dimensionerend is de
+zwaarste toegelaten bron: ≥ 9,6 kA zolang de ESR onbekend is; bij een gemeten ESR ≥ 2,8 mΩ blijft de accu
+dimensionerend (7,3 kA). Bewijs via fabrikantgegevens van de zekering, geen kA-beproeving.
+
 ## Besluit
 1. **Bidirectionele window-comparator** op een ongefilterd (of minimaal gefilterd) shuntsignaal → **latch** → EN van de gate driver. Reset alleen via een expliciet commando of een power cycle.
 2. **Aparte gateweerstanden**: R_on groot (langzaam aan, minder dI/dt en EMI), R_off klein via een diode (snel uit). Rekenhulp: `gate_turnoff_time()`.

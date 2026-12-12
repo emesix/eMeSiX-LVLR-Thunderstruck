@@ -9,9 +9,12 @@ zekerheid is dat de hardware die ideeën aankan.** De firmwarefunctionaliteit ma
 | 2 | Isolatiebewaking (schakelbare brug) en hardware-interlock voor alle modules opgenomen in het schema | TS-SAFE-02/04 | OPEN |
 | 3 | Minimale V_DS uit de TVS-pulsanalyse | TS-PWR-05 | OPEN |
 | 4 | Acceptatietest van de weerstanden: R (4-draads), isolatie (binnen de datasheetgrens), L/M, thermiek | O-26, TS-EMC | OPEN |
-| 5 | Eerste thermische karakterisering van het GoodWe-koellichaam (puls + continu) | TS-THERM-05 | OPEN |
+| 5 | Eerste thermische karakterisering van het GoodWe-koellichaam (puls + continu) | TS-THERM-05 | OPEN (massa gewogen: 2,2 kg) |
+| 11 | Layout van 10 cartridges bevestigd met gemeten maten (weerstand + bruikbaar vlak) en het FET-koelpad gekozen | TS-MECH-06, O-34, O-35 | OPEN |
 | 6 | Banaanbus op de PCB gekozen (datasheet ≥ 32 A) en mechanisch maatvast met het frame | ADR-0009, O-21 | OPEN |
 | 7 | Systeem-BOM binnen €500 met donormateriaal gekwalificeerd of vervangen | `docs/components/system-bom.md` | OPEN |
-| 8 | Besluiten AUX 12/24 V (O-13) en CHASSIS/PE (O-24) | — | CHASSIS: **besloten (zwevend, bewaakt)**; AUX: OPEN |
+| 8 | Besluiten AUX 12/24 V (O-13) en CHASSIS/PE (O-24) | — | **besloten**: CHASSIS zwevend en bewaakt; AUX 24 V (12 V als alternatieve BOM-configuratie) |
+| 9 | Afschakelvermogen centrale beveiliging tegen de zwaarste toegelaten bron, na de ESR-meting van de HiCap | HDA-05, O-32 | OPEN |
+| 10 | Toelating HiCap in 10P1S na een vastgelopen FET | HDA-04, O-33 | OPEN |
 
 Na de freeze: 2 prototypes → elektrische, thermische en metrologische kwalificatie → pas dan een batch.

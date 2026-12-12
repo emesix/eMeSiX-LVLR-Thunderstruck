@@ -34,5 +34,5 @@ De schakel- en meet-PCB heeft zelfstandig bestaansrecht. 0,6 Ω en 200 W zijn ei
 
 ## Gevolgen
 - Er wordt **één PCB** ontworpen en gekwalificeerd. De LC200 is de eerste cartridge.
-- De AUX-spanning (12 of 24 V) is een BOM-optie op dezelfde PCB (zelfde SIP-4-pinning, `docs/components/`).
+- De AUX-spanning is 24 V (O-13); 12 V is een alternatieve BOM-configuratie op dezelfde PCB (zelfde SIP-4-pinning, `docs/components/`).
 - De belastingslimieten worden pas definitief na de kwalificatie van twee prototypes.

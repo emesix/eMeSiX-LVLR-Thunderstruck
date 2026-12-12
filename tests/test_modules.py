@@ -56,3 +56,9 @@ def test_parallel_pins_are_not_simply_additive():
     assert aux.i_rail_limit == pytest.approx(3.0 * 0.8 / 0.65)  # worst pin, derated: ~3.7 A usable
     ideal = AuxBus(pin_derating=1.0, pin_share_worst=0.5)
     assert ideal.i_rail_limit == pytest.approx(6.0)  # only with perfect sharing and no derating
+
+
+def test_aux_24v_is_selected():  # O-13 user decision; 12 V remains an alternative BOM option
+    from thunderstruck.params import AUX_12V_ALT, AUX_SELECTED
+
+    assert AUX_SELECTED is AUX_24V and AUX_12V_ALT.v_feed == 12.0

@@ -77,3 +77,35 @@ def test_external_bypass_is_outside_every_cell():  # TS-PROT-08
     assert pr.bypass_short_circuit_current() == pytest.approx(12.8 / 7e-3)
     assert pr.bypass_short_circuit_current(WORST_CASE_FAULT) == pytest.approx(4866.7, abs=0.5)
     assert pr.bypass_short_circuit_current(WORST_CASE_FAULT) > pr.short_circuit_current(WORST_CASE_FAULT, cold=True)
+
+
+def test_hicap_fault_current_with_assumed_esr():  # HDA-05 (ESR ASSUME until measured, O-32)
+    from thunderstruck.params import HICAP
+
+    fc = HICAP.fault_case()
+    # 16 V / (2 + 0.5 + 2x0.7 + 0.5 mOhm) through a cell, 16 V / (2 + 0.5 mOhm) external bypass
+    assert pr.short_circuit_current(fc, cold=True) == pytest.approx(3636, abs=1)
+    assert pr.bypass_short_circuit_current(fc) == pytest.approx(6400)
+    assert pr.peak_current(50, fc=fc, cold=True) == pytest.approx(239, abs=1)
+
+
+def test_hicap_is_a_stiff_source_on_protection_time_scales():  # HDA-05: finite energy gives no breaking credit
+    from thunderstruck.params import HICAP
+
+    i = pr.bypass_short_circuit_current(HICAP.fault_case())
+    assert pr.capacitor_droop(300, pr.TripChain().total, HICAP.c) < 1e-3  # trip chain: < 1 mV
+    assert pr.capacitor_droop(i, 10e-3, HICAP.c) / HICAP.v_max < 0.025  # 10 ms at 6.4 kA: 2 %
+    d = pr.capacitor_discharge(HICAP, r_path=0.0)
+    assert d["overdamped"] and d["tau"] == pytest.approx(0.5) and d["i2t"] == pytest.approx(10.24e6)
+
+
+def test_central_breaking_capacity_depends_on_hicap_esr():  # HDA-05, TS-PROT-08
+    from dataclasses import replace
+
+    from thunderstruck.params import HICAP, WORST_CASE_FAULT
+
+    assert pr.esr_where_capacitor_dominates() == pytest.approx(2.79e-3, abs=0.01e-3)
+    assert pr.required_central_breaking_capacity((WORST_CASE_FAULT,)) == pytest.approx(7300)
+    assert pr.required_central_breaking_capacity((WORST_CASE_FAULT, HICAP.fault_case())) == pytest.approx(9600)
+    measured_high = replace(HICAP, esr=4e-3).fault_case()  # if measured ESR >= 2.8 mOhm: battery dimensions
+    assert pr.required_central_breaking_capacity((WORST_CASE_FAULT, measured_high)) == pytest.approx(7300)

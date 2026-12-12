@@ -3,16 +3,22 @@
 import pytest
 
 from thunderstruck.safety import (
+    EXCLUDED_SOURCES_REV_A,
     MINUS,
     PLUS,
+    REF_TEST_ENERGY_PER_CELL,
     SOURCES,
+    V_PEAK_MAX,
     Condition,
+    arm_voltage_ok,
     fault_path,
     fet_ends_orientation,
     sfa_table,
+    shared_dump_energy_per_cell,
     shorted_cell_stress,
     shorted_fet_conducts,
-    tvs_overvoltage,
+    single_cell_string_verdict,
+    tvs_region,
 )
 
 TOPOLOGIES = [(1, 10), (2, 5), (5, 2), (10, 1)]
@@ -70,15 +76,57 @@ def test_shorted_fet_is_blocked_by_series_partner(n_series, conducts):  # REVIEW
     assert shorted_fet_conducts(n_series) is conducts
 
 
+def _by_name(fn, **kw):
+    return {src.name.split()[0]: fn(src, **kw) for src in SOURCES}
+
+
 def test_shorted_cell_stress_with_the_users_real_sources():
-    by = {src.name.split()[0]: shorted_cell_stress(src) for src in SOURCES}
+    by = _by_name(shorted_cell_stress)
     assert by["lab"]["p"] == pytest.approx(60.0)  # 10 A limit: harmless
-    assert by["charger"]["p"] == pytest.approx(9.6)
     assert by["car"]["overload"] and by["car"]["p"] == pytest.approx(12.6**2 / 0.6)  # 265 W, minutes-scale
+    assert by["HiCap"]["overload"] and by["HiCap"]["p"] == pytest.approx(16.0**2 / 0.6)  # 427 W at the start
     assert by["HiCap"]["self_terminating"] and by["HiCap"]["energy"] == pytest.approx(25600)
 
 
-def test_tvs_overvoltage_from_misset_lab_supply():
-    assert not tvs_overvoltage(16.0)
-    assert tvs_overvoltage(30.0)  # lab supply knob left at 30 V
-    assert tvs_overvoltage(60.0)
+def test_single_cell_strings_are_source_dependent():  # HDA-04: TS-SAFE-05 vs TS-SAFE-11
+    v = _by_name(single_cell_string_verdict)
+    assert v == {"lab": "permitted", "car": "refused", "HiCap": "open"}
+    hicap = next(s for s in SOURCES if s.name.startswith("HiCap"))
+    assert single_cell_string_verdict(hicap, e_cell_max=30e3) == "permitted"
+    assert single_cell_string_verdict(hicap, e_cell_max=10e3) == "refused"
+
+
+def test_hicap_into_one_stuck_cell_is_far_beyond_a_normal_test():  # HDA-04: "binnen het pulsdoel" withdrawn
+    hicap = next(s for s in SOURCES if s.name.startswith("HiCap"))
+    assert pytest.approx(1728) == REF_TEST_ENERGY_PER_CELL
+    assert hicap.energy / REF_TEST_ENERGY_PER_CELL > 14  # whole charge into one cell: ~15x a normal test
+    dump = shared_dump_energy_per_cell(hicap)  # proposal: switch all healthy cells on
+    assert dump == pytest.approx(2560) and dump < 1.5 * REF_TEST_ENERGY_PER_CELL
+    with pytest.raises(ValueError):
+        shared_dump_energy_per_cell(next(s for s in SOURCES if s.name.startswith("car")))
+
+
+def test_arm_check_separates_dc_rms_and_peak():  # HDA-06, TS-SAFE-10
+    assert pytest.approx(22.63, abs=0.01) == V_PEAK_MAX
+    assert arm_voltage_ok(16.0, 16.0, 16.0)  # DC at the limit, either polarity
+    assert arm_voltage_ok(-16.0, 16.0, -16.0)
+    assert not arm_voltage_ok(20.0, 20.0, 20.0)  # DC 20 V: peak below 22.6 V, still refused on the DC limit
+    assert arm_voltage_ok(0.0, 16.0, 16.0 * 2**0.5)  # 16 V RMS sine
+    assert not arm_voltage_ok(0.0, 14.0, 14.0 * 1.8)  # distorted AC: RMS fine, peak 25.2 V refused
+    assert all(not arm_voltage_ok(s.v, s.v, s.v) for s in EXCLUDED_SOURCES_REV_A)  # 24 V charger
+
+
+def test_tvs_regions_standoff_breakdown():  # HDA-06
+    assert tvs_region(V_PEAK_MAX) == "stand-off"  # 3.4 V margin to V_RWM (VERIFY)
+    assert tvs_region(27.0) == "leakage unspecified"
+    assert tvs_region(30.0) == "conducting"  # lab supply knob left at 30 V
+    assert tvs_region(-60.0) == "conducting"
+
+
+def test_price_of_keeping_the_battery_out_of_10p1s():  # HDA-04 numbers in SFA-001
+    r_cell, v_bat, c = 0.6, 12.6, 200.0
+    assert v_bat / (r_cell * 2 / 5) == pytest.approx(52.5)  # 5P2S: 0.24 ohm
+    assert v_bat / (r_cell / 10) == pytest.approx(210.0)  # 10P1S: 0.06 ohm
+    assert v_bat**2 / (r_cell / 10) == pytest.approx(2646)  # "all cells on" with the battery: 2.6 kW, no end
+    assert r_cell * c == pytest.approx(120.0)  # HiCap into one stuck cell
+    assert (r_cell / 10) * c == pytest.approx(12.0)  # HiCap shared over 10 cells

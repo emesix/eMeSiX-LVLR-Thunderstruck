@@ -30,7 +30,8 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 | `docs/adr/` | architectuurbeslissingen ADR-0001…0010 |
 | `docs/open-issues.md` | open vragen, aannames en eerstvolgende stappen |
 | `docs/features/` | features, bijv. FEAT-001 actieve topologietest |
-| `docs/reviews/` | CDR-001, AUDIT-001 (zelfaudit), REVIEW-002 (onafhankelijk), met disposities |
+| `docs/hardware/` | HW-001: baseline van de gedemonteerde GoodWe-donor (koellichaam, layout, thermiek, donordelen) |
+| `docs/reviews/` | CDR-001, AUDIT-001 (zelfaudit), REVIEW-002 (onafhankelijk), HDA-001 (holistische audit), met disposities |
 | `docs/components/` | componentonderzoek met bron-URL's (momentopnames) |
 | `docs/corrective-actions.md` | register van corrigerende acties (reviews, CDR) |
 | `LICENSING.md` | CERN-OHL-W-2.0 (hardware) / MIT (software) / CC BY 4.0 (docs) |

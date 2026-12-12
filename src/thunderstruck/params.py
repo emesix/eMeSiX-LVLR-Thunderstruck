@@ -3,7 +3,9 @@
 Status tags in comments:
   REQ     - requirement / user decision (docs/requirements.md)
   ASSUME  - engineering assumption, to be replaced by a measurement
-  VERIFY  - datasheet-type value not yet checked against the selected part's datasheet
+  VERIFY  - datasheet-type value not yet checked against the selected part's datasheet,
+            or an approximate dimension still to be measured exactly
+  MEASURED - physically measured on the real part (source and date in docs)
 """
 
 from dataclasses import dataclass
@@ -51,6 +53,27 @@ class FaultCase:
     i_pre: float = 26.7  # A   current flowing before the fault (cell at full load)
 
 
+@dataclass(frozen=True)
+class CapacitorSource:
+    """Energy-limited DUT: the HiCap starter booster (HDA-05). ESR stays an assumption until measured (O-32)."""
+
+    c: float = 200.0  # REQ  F, 2 x 16 V / 100 F modules connected in parallel (docs/scope.md)
+    v_max: float = 16.0  # REQ  V, module rating and rev. A limit
+    esr: float = 2.0e-3  # ASSUME ohm, deliberately low bound for both modules in parallel; no datasheet (O-32)
+    r_cable: float = 0.5e-3  # ASSUME ohm, external loop, as WORST_CASE_FAULT
+    l_loop: float = 0.3e-6  # ASSUME H, as WORST_CASE_FAULT
+
+    @property
+    def energy(self) -> float:
+        return 0.5 * self.c * self.v_max**2
+
+    def fault_case(self, i_pre: float = 26.7) -> FaultCase:
+        """Stiff-source view, valid on the us..ms scale where the droop i*t/C is negligible."""
+        return FaultCase(v_src=self.v_max, r_src=self.esr, r_cable=self.r_cable, l_loop=self.l_loop, i_pre=i_pre)
+
+
+HICAP = CapacitorSource()
+
 # Worst case for *available* fault current: highest source voltage, lowest impedances (all ASSUME).
 WORST_CASE_FAULT = FaultCase(
     v_src=14.6,  # V  LFP / lead-acid at end of charge
@@ -64,7 +87,7 @@ WORST_CASE_FAULT = FaultCase(
 class AuxBus:
     """Daisy-chain auxiliary supply, independent of the DUT (all ASSUME/VERIFY until parts are chosen).
 
-    5 V is rejected (ADR-0007 §5); 12 V vs 24 V is decided by price/availability (ADR-0007 §5).
+    5 V is rejected (ADR-0007 §5). 24 V is decided (O-13, user decision); 12 V stays an alternative BOM option.
     """
 
     v_feed: float = 12.0  # V   at the feeding end
@@ -92,3 +115,31 @@ class AuxBus:
 
 AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)
 AUX_24V = AuxBus(v_feed=24.0, v_min_module=21.6)
+AUX_12V_ALT = AuxBus()  # alternative BOM configuration (same SIP-4 pinout)
+AUX_SELECTED = AUX_24V  # REQ  O-13
+
+
+@dataclass(frozen=True)
+class Heatsink:
+    """GoodWe donor heatsink, removed from the enclosure (docs/hardware/HW-001-goodwe-donor.md)."""
+
+    mass: float = 2.2  # MEASURED kg, weighed 10-12-2026 (user)
+    c_p: float = 900.0  # ASSUME J/(kg K), aluminium; alloy unknown
+    length: float = 300.0  # VERIFY mm, approximate
+    width: float = 170.0  # VERIFY mm, approximate; usable flat area still to measure (HW-05)
+    alpha_cast: float = 4e-5  # ASSUME m^2/s thermal diffusivity, die-cast alloy (low bound)
+    alpha_extruded: float = 8e-5  # ASSUME m^2/s, extruded 6063-class (high bound)
+
+    @property
+    def c_th(self) -> float:
+        return self.mass * self.c_p
+
+
+@dataclass(frozen=True)
+class ResistorOutline:
+    """Narrow aluminium-housed 100 W resistor, generic reference dimensions (HW-01: check the delivered parts)."""
+
+    body_l: float = 60.0  # VERIFY mm
+    body_w: float = 21.0  # VERIFY mm
+    body_h: float = 16.0  # VERIFY mm
+    total_l: float = 82.0  # VERIFY mm including solder lugs

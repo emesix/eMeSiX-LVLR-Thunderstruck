@@ -9,8 +9,11 @@ earthed (lab supply, scope, vehicle chassis). The question per case: does a curr
 and is it a bolted short (no resistor in the path) or resistor-limited?
 """
 
+import math
 from dataclasses import dataclass
 from itertools import product
+
+from .params import HICAP
 
 PLUS, MINUS, CHASSIS, EARTH = "DUT+", "DUT-", "CHASSIS", "EARTH"
 
@@ -116,12 +119,15 @@ class Source:
     energy: float | None = None  # J   stored energy (None: practically unlimited)
 
 
-SOURCES = (
+SOURCES = (  # admissible DUTs in rev. A
     Source("lab supply 60 V / 10 A (set <= 16 V)", v=16.0, i_lim=10.0),
-    Source("charger 24 V / 4 A (voltage VERIFY)", v=16.0, i_lim=4.0),
     Source("car battery 100 Ah", v=12.6),
-    Source("HiCap 2 x 16 V / 100 F parallel", v=16.0, energy=0.5 * 200 * 16.0**2),
+    Source("HiCap 2 x 16 V / 100 F parallel", v=HICAP.v_max, energy=HICAP.energy),
 )
+EXCLUDED_SOURCES_REV_A = (Source("charger 24 V / 4 A", v=24.0, i_lim=4.0),)  # HDA-06: nominal 24 V > 16 V
+
+# AUDIT-001 #1 example starter pulse (240 A x 14.4 V x 5 s) spread over 10 cells: the per-cell energy of a normal test
+REF_TEST_ENERGY_PER_CELL = 240 * 14.4 * 5 / 10
 
 
 def shorted_cell_stress(src: Source, r_cell: float = 0.6, p_rated: float = 200.0) -> dict:
@@ -137,6 +143,59 @@ def shorted_cell_stress(src: Source, r_cell: float = 0.6, p_rated: float = 200.0
     }
 
 
-def tvs_overvoltage(v_source: float, v_standoff: float = 26.0) -> bool:
-    """A source above the TVS stand-off drives the TVS of every OFF cell into conduction, FET state irrelevant."""
-    return v_source > v_standoff
+def single_cell_string_verdict(
+    src: Source, r_cell: float = 0.6, p_rated: float = 200.0, e_cell_max: float | None = None
+) -> str:
+    """HDA-04: is the state after a stuck cell in a 1-cell string safe *before* human intervention (TS-SAFE-05)?
+
+    'permitted': stress within the nameplate rating. 'refused': overload from a source without an energy limit.
+    'open': energy-limited overload; depends on the qualified pulse energy of one cell (O-26, TS-THERM-05),
+    passed as e_cell_max once known.
+    """
+    s = shorted_cell_stress(src, r_cell, p_rated)
+    if not s["overload"]:
+        return "permitted"
+    if src.energy is None:
+        return "refused"
+    if e_cell_max is None:
+        return "open"
+    return "permitted" if src.energy <= e_cell_max else "refused"
+
+
+def shared_dump_energy_per_cell(src: Source, n_cells: int = 10) -> float:
+    """Software-only reaction (proposal): switch every healthy cell on, so an energy-limited source discharges
+    evenly into n identical parallel cells instead of into the stuck one."""
+    if src.energy is None:
+        raise ValueError("only meaningful for an energy-limited source")
+    return src.energy / n_cells
+
+
+# --------------------------------------------------------------------------- source overvoltage (HDA-06)
+V_DC_MAX = 16.0  # REQ  TS-SYS-05, either polarity
+V_AC_RMS_MAX = 16.0  # REQ  TS-SYS-05
+V_PEAK_MAX = V_AC_RMS_MAX * math.sqrt(2)  # REQ  derived: sine crest factor; 22.6 V
+
+
+@dataclass(frozen=True)
+class Tvs:
+    """SMCJ26CA (BORN, LCSC C152084). Only V_C @ I_PP is checked against the datasheet (research-2026-12-09)."""
+
+    v_rwm: float = 26.0  # VERIFY stand-off: leakage specified up to here
+    v_br_min: float = 28.9  # VERIFY breakdown at 1 mA: conduction starts
+    v_c: float = 42.1  # datasheet: clamp at i_pp
+    i_pp: float = 35.7  # datasheet: A
+
+
+def arm_voltage_ok(v_mean: float, v_rms: float, v_peak: float) -> bool:
+    """Pre-arm check by CH11 on three separate quantities (all magnitudes in V)."""
+    return abs(v_mean) <= V_DC_MAX and v_rms <= V_AC_RMS_MAX and abs(v_peak) <= V_PEAK_MAX
+
+
+def tvs_region(v_peak: float, tvs: Tvs = Tvs()) -> str:
+    """What the TVS of an OFF cell does at the source's instantaneous peak voltage, FET state irrelevant."""
+    v = abs(v_peak)
+    if v <= tvs.v_rwm:
+        return "stand-off"
+    if v < tvs.v_br_min:
+        return "leakage unspecified"
+    return "conducting"  # a source that can supply current then dissipates ~V_BR * I in the TVS

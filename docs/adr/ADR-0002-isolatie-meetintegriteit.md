@@ -8,7 +8,7 @@ Status: **Aanvaard** (gebruikersbesluit 09-12-2026).
 ## Besluit
 
 ### Voeding
-- **Eén geïsoleerde DC/DC per cel**: AUX 12 of 24 V → 12 V, 1 W, ongeregeld (B1212S/B2412S-klasse, pin-compatibele parts van andere fabrikanten; echte Mornsun-converters zijn niet leverbaar bij LCSC, zie `docs/components/research-2026-12-09.md` en ADR-0007 §5; 5 V vervallen).
+- **Eén geïsoleerde DC/DC per cel**: AUX 24 V → 12 V, 1 W, ongeregeld (B2412S-klasse, besluit O-13; B1212S als alternatieve BOM-configuratie; pin-compatibele parts van andere fabrikanten; echte Mornsun-converters zijn niet leverbaar bij LCSC, zie `docs/components/research-2026-12-09.md` en ADR-0007 §5; 5 V vervallen).
   - Ongeregeld: geef de converter een minimale belasting, anders loopt de uitgang op. De 15 V-zener aan de gate begrenst V_GS.
   - Ferriet + LC-filter vóór de analoge 3,3 V. Rimpel, koppelcapaciteit en CMTI meten tijdens de prototypetest (O-03).
 - Nog niet twee converters per cel. Eén converter met goed gefilterde rails, eerst meten.

@@ -30,7 +30,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 # frozen dataclasses used as immutable default parameter sets
 extend-immutable-calls = [
     "thunderstruck.params.Bank", "thunderstruck.params.Switch", "thunderstruck.params.CurrentSense",
-    "thunderstruck.params.FaultCase", "thunderstruck.params.AuxBus",
+    "thunderstruck.params.FaultCase", "thunderstruck.params.AuxBus", "thunderstruck.params.Heatsink",
+    "thunderstruck.params.ResistorOutline",
     "thunderstruck.topology.TestSetup", "thunderstruck.verification.Hardware", "thunderstruck.verification.Tolerance",
     "thunderstruck.switch_platform.SwitchRating", "SwitchRating",
     "Bank", "Switch", "CurrentSense", "FaultCase", "AuxBus", "TripChain", "TestSetup", "Hardware", "Tolerance",

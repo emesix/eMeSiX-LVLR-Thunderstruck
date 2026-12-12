@@ -7,14 +7,14 @@
 | O-03 | Geïsoleerde DC/DC | B1212S/B2412S-klasse (pin-compatibele parts van andere fabrikanten): rimpel, minimale last 9 mA, nullastspanning (niet gespecificeerd), koppelcapaciteit, CMTI; meten aan twee merken | prototype |
 | O-04 | Syncmethode | keuze uit A/B/C (ADR-0003), skew meten aan 2 prototypes | firmware |
 | O-05 | Topologie-identificatie | reconstructie zonder hypothese voor n=10, meervoudige fouten, vergelijking met tolerantie | firmware (niet V0.1) |
-| O-06 | Zekeringen | worstcase 2,98 kA door de cel en 4,87 kA bij een externe bypass (ASSUME). Modulezekering als brandbeveiliging; centrale zekering of contactor ≥ 7,3 kA DC; I²t tegenover de FET-SOA | schematic |
+| O-06 | Zekeringen | worstcase door de cel 2,98 kA (accu) / 3,64 kA (HiCap), externe bypass 4,87 kA (accu) / 6,4 kA (HiCap, ESR 2 mΩ ASSUME). Modulezekering als brandbeveiliging; centrale zekering ≥ 9,6 kA DC tot de ESR gemeten is (≥ 2,8 mΩ → 7,3 kA; HDA-05, O-32); I²t tegenover de FET-SOA | schematic |
 | O-07 | Kosten | offerte JLCPCB/PCBWay voor 2, 10 en 20 stuks (setup, extended-onderdelen, THT voor de DC/DC) | batch |
-| O-08 | Mechaniek | weerstanden ontvangen, GoodWe demonteren, maat van het koellichaam en de printafmetingen bepalen (30 × 65 is het doel, ~40 × 70 realistisch) | layout |
+| O-08 | Mechaniek | GoodWe **gedemonteerd** (HW-001); weerstanden ontvangen en meten, printafmetingen bepalen (30 × 65 is het doel, ~40 × 70 realistisch; past boven een paar van 45 × 82 mm) | layout |
 | O-09 | Lusinductantie | patchkabels en DUT-kabels meten (aanname 1 µH) | TS-PROT-03/04 |
 | O-10 | R_i van de accu | de DUT-accu meten (aanname 5 mΩ); bepaalt de kortsluitstroom en de zekering | O-06 |
 | O-11 | V-sense-deler | definitieve impedantie (beïnvloedt de off-state-signatuur in ADR-0005 en het lekverlies) | schematic |
 | O-12 | Fijn V_DS-pad | **besloten: optioneel, footprint DNP** (ADR-0007 §8); de schakeling uitwerken als de footprint vastligt | — |
-| O-13 | AUX 12 of 24 V | componentonderzoek: verschil ≤ $0,17 per module, dus volgens het criterium 24 V. Risico: alleen YLPTEC ruim leverbaar bij 24 V. Zelfde SIP-4-pinning, dus een BOM-optie. **Besluit van de gebruiker** | schematic |
+| O-13 | AUX 12 of 24 V | **besloten door de gebruiker: 24 V** (B2412S-klasse). 12 V blijft een alternatieve BOM-configuratie op dezelfde PCB (zelfde SIP-4-pinning). Risico: bij 24 V alleen YLPTEC ruim leverbaar | — |
 | O-14 | Licentie | **besloten**: CERN-OHL-W-2.0 / MIT / CC BY 4.0 (`LICENSING.md`) | — |
 | O-15 | Daisy-connector | type, pinrating, kabeldoorsnede (IDC 28 AWG ~2,5 × de weerstand van 24 AWG) | schematic |
 | O-16 | Kunststof frame | materiaal en afstand tot een weerstand van 100 W (temperatuur van de behuizing meten) | mechaniek |
@@ -26,14 +26,24 @@
 | O-22 | Shunt | echte 4-polige 0,5 mΩ niet op voorraad; voorkeur Isabellenhütte BVS-M (2-polig, Kelvin-layout volgens fabrikant, 20 ± 50 ppm/K); tolerantie verifiëren | schematic |
 | O-23 | INA181 bij 3,3 V | datasheet specificeert bij 5 V; uitgangsswing en settling bij 3,3 V meten, of de INA op 5 V voeden | schematic |
 | O-24 | CHASSIS aan PE of zwevend | **besloten 09-12-2026: CHASSIS zwevend met isolatiebewaking** (SFA-001: enkelfoutveilig in alle topologieën) | — |
-| O-25 | Donormateriaal oude energiemeter | demonteren en inventariseren: type van de Santon-schakelaar (DC-rating, afschakelvermogen, kortsluitvastheid), latching relais (DC-geschikt? behoudt zijn toestand bij spanningsverlies), shunt, koper, klemmen. Pas daarna de centrale beveiliging begroten | systeem-BOM |
+| O-25 | Donormateriaal oude energiemeter en GoodWe | GoodWe-lastscheider **GHX5-32P**: I_e 25 A, I_th 32 A, DC-21B → niet als hoofdscheider bij 263 A (HW-001 §6). **Vraag aan de gebruiker:** moet de scheider na HDA-04 nog onder last schakelen (TS-SAFE-06), of volstaat stroomloos bedienen met voldoende I_cw? Energiemeter nog inventariseren: Santon-schakelaar (DC-rating, afschakelvermogen, kortsluitvastheid), latching relais (DC-geschikt? behoudt zijn toestand bij spanningsverlies), shunt, koper, klemmen. Pas daarna de centrale beveiliging begroten | systeem-BOM |
 | O-26 | Datasheet van de weerstanden | typenummer van de bestelde 1,2 Ω / 100 W: spanningsvastheid wikkeling↔behuizing (grens voor de acceptatietest), referentiekoellichaam voor 100 W, TCR, interne thermische weerstand | acceptatietest |
-| O-27 | GoodWe-massa en geometrie | wegen (de 3,0 kg in het adiabatische voorbeeld is een aanname), vinoppervlak, fanpositie | TS-THERM-05 |
+| O-27 | GoodWe-geometrie | massa **gewogen: 2,2 kg** (was 3,0 kg aangenomen). Nog: dikte basisplaat (HW-04), vinoppervlak, fanpositie, legering | TS-THERM-05 |
 | O-28 | Plaats van de hoofdzekering bij AC en beide polariteiten | DUT+ bij DC; bij AC of wisselende polariteit beide leidingen of tweepolig (REVIEW-002 C2b) | schematic |
 | O-29 | Coördinatie modulezekering ↔ hoofdzekering | back-up-bescherming alleen met een geverifieerde combinatie (fabrikantgegevens, REVIEW-002 M4) | schematic |
 | O-30 | Isolatorkanaal voor SYNC | CA-IS3742 (2/2) is vol met TX, DE, RX en HB; SYNC vraagt een vijfde kanaal of een andere aanpak (capability, F-14) | schematic |
 | O-31 | Bereik en resolutie van CH11 | maximum 10P1S bij 16 V = 267 A (±400 A niet afgeleid); moet ook de 3 A van de topologietest oplossen (TS-VER-07) | CH11-keuze |
+| O-32 | ESR en capaciteit van de HiCap | DC-ESR van beide modules parallel meten met een stroomstap bij beperkte stroom (bijv. één 0,6 Ω-paar via een handschakelaar, eerst bij verlaagde spanning; spanning Kelvin op de modulepolen met de scoop, stroom met de stroomtang; ESR ≈ ΔV/ΔI direct na de stap). C uit dV/dt bij bekende stroom. Fabrikantgegevens als die er zijn. Bepaalt het dimensionerende afschakelvermogen (≥ 2,8 mΩ → accu) | O-06, TS-PROT-08 |
+| O-34 | Bruikbaar montagevlak en layout | vlakke maat binnen groef, bevestigingspunten en randen (HW-05); werkelijke maten en lipbreedte van de weerstanden (HW-01). Bepaalt of 10 cartridges passen (lip-nesting vraagt ≥ 153 mm breedte, randzone ≤ 8,5 mm; TS-MECH-06) | zagen/boren, layout |
+| O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting | schematic, layout |
+| O-33 | HiCap in 10P1S na een vastgelopen FET | route (a) pulsenergie van één cel ≥ ½CV² (O-26, TS-THERM-05) of route (b) softwarereactie "alle gezonde cellen aan"; **keuze van de gebruiker** (HDA-04) | TS-SAFE-11 |
 
-## Eerstvolgende stap
-Componentselectie (O-01, O-02, O-03, O-06) met gecontroleerde datasheets en LCSC-voorraad. Daarna het
-KiCad-project voor één cel, met hiërarchische sheets en de massanetten uit ADR-0002.
+## Eerstvolgende stap (prioriteit volgens HDA-001)
+Geen nieuwe functionaliteit. Eerst metingen aan wat er is of binnenkomt:
+1. donormateriaal inventariseren (O-25);
+2. weerstanden karakteriseren (O-26, O-20, design-freeze #4), met als eerste de maten (HW-01) en het bruikbare vlak (O-34);
+3. ESR van de HiCap bepalen (O-32);
+4. het GoodWe-koellichaam meten (O-27, TS-THERM-05); de massa is al gewogen (2,2 kg).
+
+Daarna componentselectie (O-01, O-02, O-03, O-06) en het KiCad-project voor één cel. Open verificatiepunten die
+wachten op nog niet ontvangen hardware zijn geen non-conformities (HDA-001).

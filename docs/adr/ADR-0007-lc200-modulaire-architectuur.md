@@ -61,7 +61,7 @@ per pin moet je verifiëren.
 ## 5. Hulpvoeding: gestandaardiseerde LC200-AUX-interface (rekenresultaat, `modules.py`)
 **Besluit 09-12-2026:** de 5 V-hulpbus vervalt. De AUX-interface is een **zelfstandige, gestandaardiseerde LC200-interface**,
 volledig onafhankelijk van de DUT. Keuze tussen 12 V en 24 V: **bij vergelijkbare kosten 24 V** (schaalbaarheid,
-distributieverlies). De prijsvergelijking B1212S tegenover B2412S volgt in de componentselectie (O-13).
+distributieverlies). De prijsvergelijking B1212S tegenover B2412S volgt in de componentselectie (O-13). **Besluit van de gebruiker (O-13): 24 V**; 12 V blijft een alternatieve BOM-configuratie (zelfde SIP-4-pinning).
 
 Aanname: geïsoleerde DC/DC op 1 W vollast, η 0,75, + 15 mA primair. Een sprong is 15 cm 24 AWG + 2 contacten
 van 10 mΩ, heen en terug, minimale ingangsspanning nominaal −10 %.

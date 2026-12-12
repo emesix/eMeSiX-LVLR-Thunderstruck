@@ -7,7 +7,7 @@ current and clamp energy; it does not prove MOSFET survival (SOA curves of the s
 import math
 from dataclasses import dataclass
 
-from .params import WORST_CASE_FAULT, FaultCase, Switch
+from .params import HICAP, WORST_CASE_FAULT, CapacitorSource, FaultCase, Switch
 
 
 def fault_path_resistance(fc: FaultCase = FaultCase(), sw: Switch = Switch(), cold: bool = False) -> float:
@@ -120,3 +120,34 @@ def fuse_ok(
     """
     i = bypass_short_circuit_current(fc) if bypass else short_circuit_current(fc, sw, cold=True)
     return breaking_capacity_a >= margin * i
+
+
+# --------------------------------------------------------------------------- energy-limited source (HDA-05)
+def capacitor_droop(i: float, t: float, c: float) -> float:
+    """Voltage drop (V) of a capacitor delivering current i for time t (charge removed / C)."""
+    return i * t / c
+
+
+def capacitor_discharge(src: CapacitorSource, r_path: float) -> dict:
+    """Uninterrupted discharge into a resistive path (overdamped: R >> 2*sqrt(L/C)), from v_max.
+
+    i(t) = V/R * exp(-t/RC), so the event is finite: I^2t = C*V^2 / (2R), energy = C*V^2 / 2.
+    """
+    r = src.esr + src.r_cable + r_path
+    return {
+        "i0": src.v_max / r,
+        "tau": r * src.c,
+        "i2t": src.c * src.v_max**2 / (2 * r),
+        "energy": src.energy,
+        "overdamped": r > 2 * math.sqrt(src.l_loop / src.c),
+    }
+
+
+def esr_where_capacitor_dominates(src: CapacitorSource = HICAP, battery: FaultCase = WORST_CASE_FAULT) -> float:
+    """ESR below which the capacitor's external-bypass current exceeds the battery worst case."""
+    return src.v_max / bypass_short_circuit_current(battery) - src.r_cable
+
+
+def required_central_breaking_capacity(cases: tuple[FaultCase, ...], margin: float = 1.5) -> float:
+    """Central protection (TS-PROT-08) must cover the external bypass of the worst admissible source."""
+    return margin * max(bypass_short_circuit_current(fc) for fc in cases)
