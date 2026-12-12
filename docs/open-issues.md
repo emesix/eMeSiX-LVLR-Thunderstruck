@@ -19,7 +19,7 @@
 | O-15 | Daisy-connector | rev. A: BH254V-10P (2 × 5 IDC, 3 A per pin volgens catalogus), pinout voorstel in HW-002 §4.5. Nog: pinrating uit een echte datasheet, kabeldoorsnede (IDC 28 AWG ~2,5 × de weerstand van 24 AWG) | proto |
 | O-16 | Kunststof frame | materiaal en afstand tot een weerstand van 100 W (temperatuur van de behuizing meten) | mechaniek |
 | O-17 | CDR-001 | **gesloten**: rev. 0.1 (gereconstrueerd) staat in `docs/reviews/CDR-001.md` | — |
-| O-18 | Licentieteksten | `LICENSES/` vullen (reuse download) + SPDX-headers | publicatie |
+| O-18 | Licentieteksten | `LICENSES/` gevuld (12-12-2026); SPDX-headers per bestand nog aanbrengen | — |
 | O-19 | Flashlayout | paginagrootte, schrijfbeveiliging en optiebytes van de gekozen STM32; bootloader weigert gereserveerde pagina's | firmware |
 | O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
 | O-21 | Banaanbus op de PCB | rev. A heeft een M6-padplaatshouder (OPEN). Concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
