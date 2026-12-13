@@ -76,3 +76,29 @@ def max_modules_per_feed(aux: AuxBus = AuxBus(), limit: int = 64) -> int:
             break
         best = n
     return best
+
+
+# ---------------------------------------------------------------- system AUX budget (RA-001 R21, HW-010 §10)
+AUX_PSU_W = 120.0  # REQ Vincent 13-12: separate regulated 24 V / 5 A supply for the whole system
+N_LC200_OPERATIONAL = 10  # REQ Vincent 13-12
+# reservations for loads that have no design yet (ASSUME, to be replaced by real figures)
+AUX_RESERVED_W = {"msp_gate_and_logic": 10.0, "central_controller": 15.0, "fans": 10.0}
+
+
+def lc200_aux_worst(aux: AuxBus | None = None) -> float:
+    """Worst-case AUX power of one LC200 (W).
+
+    PS401 at full 1 W output and 75 % efficiency, plus the SYS-side primary path at its resistive limit: the primary
+    LDO is fed through r_drop, so it can never draw more than (V_aux - 3.3) / r_drop (RC1: 400 ohm -> 52 mA).
+    """
+    from .lc200_rev_a import REV_A
+
+    aux = aux or AuxBus(v_feed=REV_A.v_aux)
+    i_primary_max = (aux.v_feed - 3.3) / REV_A.r_drop
+    return aux.p_iso_out / aux.eff_iso + aux.v_feed * i_primary_max
+
+
+def system_aux_budget() -> tuple[float, float]:
+    """(total worst-case W, margin factor to the 120 W supply)."""
+    total = N_LC200_OPERATIONAL * lc200_aux_worst() + sum(AUX_RESERVED_W.values())
+    return total, AUX_PSU_W / total

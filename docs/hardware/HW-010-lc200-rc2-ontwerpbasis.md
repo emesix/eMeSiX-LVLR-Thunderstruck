@@ -28,6 +28,12 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
   - 12V_ISO aan één uiteinde, tussen massapinnen;
   - reservepinnen voor vrije I/O.
 - **Serieweerstanden van R3 op de vermogensprint.**
+- **Kabel verkeerd geassembleerd** (Vincent 13-12): de codering voorkomt alleen omgekeerd insteken. Er blijven drie
+  maatregelen:
+  - de pinindeling zo kiezen dat de **spiegelpositie** van 12V_ISO (pin n ↔ 27 − n bij een gedraaide stekker) een
+    reserve- of NC-pin is, en geen massa- of logicapin;
+  - kabels kant-en-klaar kopen of met één mal persen;
+  - een doorgangstest van elke kabel bij de ingangscontrole.
 
 ## 3. Hoogtebudget (70 mm binnenhoogte)
 | Laag | mm | Tag |
@@ -46,6 +52,8 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
 - Een flatcable die recht omhoog uit de daisy komt, past niet goed in 9,6 mm marge. **Haakse daisy-headers** zijn de
   KISS-oplossing (componentkeuze in RC2).
 - De ventilator komt naast de stack, niet erboven.
+- **De 60,4 mm is een rekenwaarde.** Hij moet inclusief kabelbochten en connectoren fysiek worden bevestigd. Dat gebeurt
+  met de STL-stack en de proefpas.
 
 ## 4. Koeling (geen nieuwe constructies)
 - TOLL's blijven.
@@ -99,6 +107,36 @@ reserve-I/O.
 - Fabricage, setup, verzending, THT-solderen van de box headers en de flatcable zijn ESTIMATE.
 - Wordt herrekend uit de definitieve RC2-BOM.
 
+## 10. AUX-voeding (R21, besluit Vincent 13-12)
+- **AUX = een aparte, gestabiliseerde 24 V DC-voeding, 5 A / 120 W, voor het hele systeem:**
+  - de LC200-controllers;
+  - de toekomstige MSP;
+  - de ventilatoren;
+  - de centrale besturing.
+- De Arrinew-acculader (12 V/12 A, 24 V/8,5 A, automatische laadregeling, pulsmodus) is **testapparatuur, geen AUX**.
+  Het is geen gestabiliseerde voeding, en zonder accu is niet gegarandeerd dat hij spanning levert.
+- **PS401 blijft.** Het ingangsbereik (21,6–26,4 V, piek 30 V/1 s) dekt een gestabiliseerde 24 V-voeding.
+  - Een module met 9–36 V ingang is niet nodig: geen herontwikkeling van de voedingsarchitectuur.
+  - Een 12 V-AUX blijft mogelijk als alternatieve BOM (B12xx, dezelfde SIP-4-pinout).
+- **Instelling:** de uitgangspotmeter staat op **24,0 V ± 0,5 V**, gemeten. Bij +10 % zit hij precies op de 26,4 V-grens
+  van PS401.
+
+| Belasting | W (worst case) | Bron |
+|---|---|---|
+| LC200, per stuk | 2,58 | PS401 1 W bij 75 % + primaire kant op de resistieve grens (24 − 3,3)/400 Ω = 52 mA |
+| 10 × LC200 | 25,8 | `test_system_aux_budget…` |
+| MSP gate en logica | 10 | ASSUME, reservering |
+| Centrale besturing | 15 | ASSUME, reservering |
+| Ventilatoren | 10 | ASSUME, reservering |
+| **Totaal** | **60,8** | 120 W geeft **~2× marge** |
+
+**Daisy-keten met 10 modules**, met de voeding op −2 % en de primaire stroom op zijn grens:
+- de laatste module krijgt 23,3 V, ruim boven 21,6 V;
+- de eerste hop voert 1,09 A, onder de pinlimiet na derating.
+
+De reserveringen voor MSP, besturing en ventilatoren worden vervangen zodra er ontwerpen zijn. Bij RC2 wordt de
+LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
+
 ## 9. Volgorde en status
 1. Generator splitsen in twee KiCad-projecten (power/controller), met de correcties uit §6 en de DfR-onderdelen.
    Nieuwe onderdelen eerst tegen de datasheet en de LCSC-voorraad.
@@ -108,7 +146,6 @@ reserve-I/O.
 5. Fab-pakketten per print, kostenherberekening, review in PR.
 
 **Open:**
-- **AUX 24 V-bron (R21):** de vraag aan Vincent staat nog open;
 - de proefpas (J103/J105);
 - de onafhankelijke audit (bevindingen meenemen zodra beschikbaar);
 - de productievrijgave.
