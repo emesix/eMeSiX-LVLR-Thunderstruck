@@ -1,0 +1,48 @@
+"""Printed assembly bracket for the RC2 resistor pair (HW-010 §11): fit, clamping path, reproducible sources."""
+
+import importlib
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad" / "tools"))
+B = importlib.import_module("bracket_rc2")
+M = importlib.import_module("mech_rev_a")
+
+
+def test_pair_geometry_from_the_measurements():
+    width = 2 * B.M.LIP_W + 2 * B.BODY_W
+    assert width == pytest.approx(B.M.PAIR_W)  # 6 + 15 + 15 + 6 = 42 (MEASURED 41.99)
+    inner = (B.M.PAIR_W - B.M.LIP_W + B.CLR) - (B.M.LIP_W - B.CLR)
+    assert inner == pytest.approx(2 * B.BODY_W + 2 * B.CLR)  # side walls grip both bodies together
+
+
+def test_bracket_is_never_in_the_clamping_path():
+    """Metal screw heads sit on the metal lips: the yoke stays clear of the heads and of the heatsink plane."""
+    assert B.sleeve_clear_of_screw_heads() == pytest.approx(0.9)
+    assert B.LIFT > 0 and B.LIP_T + B.LIFT > B.LIP_T  # side walls hover over the lips, never press on them
+    assert all(B.Y_OUT <= -B.GAP_END and y > B.SLEEVE + B.SCREW_HEAD_D / 2 for _, y in B.lip_holes()[::2])
+
+
+def test_lug_slots_and_inserts():
+    assert B.M.PROFILE_CENTRES == (13.5, 28.5)  # slots on the lug axis
+    arch_top = B.LUG_Z + B.LUG_SLOT / 2
+    insert_bottom = B.Z_TOP + B.TOP_T - B.INSERT_DEPTH
+    assert insert_bottom - arch_top == pytest.approx(4.7)  # inserts sit above the slot arches, in solid material
+    board_z = B.Z_TOP + B.TOP_T
+    assert board_z == pytest.approx(21.2)  # underside of the power board above the heatsink
+
+
+def test_drill_jig_matches_the_pair_template():
+    expected = sorted(
+        (x, round(y - M.WIRE_STUB, 6))
+        for x in (M.HOLE_FROM_LIP_EDGE, M.PAIR_W - M.HOLE_FROM_LIP_EDGE)
+        for y in (M.WIRE_STUB + M.HOLE_FROM_BODY_END, M.WIRE_STUB + M.BODY_L - M.HOLE_FROM_BODY_END)
+    )
+    assert sorted((x, round(y, 6)) for x, y in B.lip_holes()) == expected
+
+
+def test_committed_scad_matches_the_generator():
+    for name, fn in B.SOURCES.items():
+        assert (B.OUT / name).read_text() == fn()

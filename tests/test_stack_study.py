@@ -62,8 +62,8 @@ def test_cost_order_and_respin_saving():
 
 def test_rc2_stack_fits_the_70_mm_housing():
     h, margin = S.stack_height()
-    assert h == pytest.approx(60.4) and margin == pytest.approx(9.6)
-    assert S.free_above_fets() == pytest.approx(49.1)  # heatsink room if the controller stays off the FETs
+    assert h == pytest.approx(64.6) and margin == pytest.approx(5.4)  # with the RC2 bracket; daisy IDC still counted
+    assert S.free_above_fets() == pytest.approx(44.9)  # heatsink room if the controller stays off the FETs
 
 
 def test_rc2_cost_for_15_plus_15_boards():
