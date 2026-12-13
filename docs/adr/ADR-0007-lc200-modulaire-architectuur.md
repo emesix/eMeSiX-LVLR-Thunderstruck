@@ -30,7 +30,7 @@ open-source hardware, onafhankelijk van de GoodWe-behuizing.
 - Kunststof en thermische afstand: wordt later bepaald. PETG/ABS/ASA naast een weerstand van 100 W vraagt een berekening of meting van de afstand.
 
 ## 3. Hoofdstroom
-- **Een banaanbus voert alleen de stroom van zijn eigen module** (max. 26,7 A DC / 37,7 A piek, onafhankelijk van de bankgrootte; `test_per_module_current…`). Eis: een geverifieerde rating van ≥ 30 A continu en geschikt voor pulsen.
+- **Een banaanbus voert alleen de stroom van zijn eigen module** (nominaal 26,7 A DC / 37,7 A piek; **maximaal 28,0 A DC / 39,6 A piek** met de weerstandstolerantie van −5 % en een koude switch, in elke configuratie en elk masker; `test_per_module_current…`, `test_cell_bound_dc_and_ac_peak`, HW-004; correctie CA-44). Eis: een geverifieerde rating van ≥ 30 A continu en geschikt voor pulsen.
 - **De gezamenlijke hoofdstroom wordt nooit doorgelust via 4 mm-banaanverbindingen.** In 10P1S loopt 200 A via **busbars** of aparte verzamelrails naar DUT en CH11. Patchkabels alleen met een aantoonbare stroomcapaciteit.
 
 | Configuratie (nPmS, ADR-0010) | R | I bij 12 V | Per module |

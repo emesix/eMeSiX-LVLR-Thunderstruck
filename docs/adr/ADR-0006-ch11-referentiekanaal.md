@@ -1,6 +1,7 @@
 # ADR-0006 — CH11: onafhankelijk referentiekanaal
 
 Status: **Open**. Er is alleen een kader; de keuze volgt na componentonderzoek.
+**Sync 13-12-2026 (C-06, D-09):** voorstel om de CH11-functie onder te brengen in de retourtrap van de MSP (shunt tussen de sources, ADR-0011). ±400 A is nu afgeleid: 393 A piek bij 16 V RMS en −5 % weerstanden.
 
 ## Eisen
 ±400 A piek (startmotor), DUT-spanning, een eigen geïsoleerd domein, synchroon met de cellen (ADR-0003). Het kanaal

@@ -30,19 +30,44 @@ def test_latency_converts_into_peak_current():  # TS-PROT-02
     assert pr.peak_current(50, slow) > 2 * i_pk  # -> separate fast protection path (ADR-0004)
 
 
-def test_clamp_energy_and_time():  # TS-PROT-03
+def test_clamp_energy_formula_with_assumed_voltage_only():  # TS-PROT-03, renamed after HDA-002 HDA2-04
+    """Math regression only: 42 V is NOT the SMCJ26CA clamp at 100 A (datasheet: 42.1 V at 35.7 A)."""
     fc = FaultCase()
-    e = pr.clamp_energy(100, 42, fc)
+    assumed_v_clamp = 42.0
+    e = pr.clamp_energy(100, assumed_v_clamp, fc)
     assert e == pytest.approx(0.5 * 1e-6 * 100**2 * 42 / (42 - 12.8))
-    assert e < 0.01  # mJ range: far below a 1500 W TVS pulse rating (VERIFY curve)
+    assert e < 0.01  # J; no claim about the TVS pulse rating follows from this (curve VERIFY)
     assert pr.clamp_time(100, 42, fc) == pytest.approx(3.42e-6, rel=1e-2)
     with pytest.raises(ValueError):
         pr.clamp_energy(100, 12.0, fc)
 
 
-def test_drain_overshoot_from_local_stray_inductance():  # TS-PROT-04
+def test_drain_overshoot_from_local_stray_inductance():  # TS-PROT-04 (42 V: assumed clamp, see above)
     # 10 nH between TVS and MOSFET, 100 A switched off in 200 ns adds 5 V
     assert pr.drain_overshoot(42, 10e-9, 100, 200e-9) == pytest.approx(47.0)
+
+
+def test_overshoot_at_the_rev_a_gate_off_time():  # HDA-002 HDA2-01: R102 (2.2 ohm) is a tuning part
+    from thunderstruck.lc200_rev_a import gate_off_time
+
+    t = gate_off_time()
+    assert 10e-9 * 100 / t == pytest.approx(6.4, abs=0.1)
+    assert 10e-9 * 240 / t == pytest.approx(15.3, abs=0.2)
+
+
+def test_datasheet_clamp_point_does_not_cover_fault_currents():  # HDA2-04 / CA-36
+    assert pr.clamp_point_covers(pr.SMCJ26CA_DATASHEET, 35.7)
+    assert not pr.clamp_point_covers(pr.SMCJ26CA_DATASHEET, 100.0)
+    assumed = pr.ClampPoint(42.0, 300.0, False, "assumption for arithmetic")
+    assert not pr.clamp_point_covers(assumed, 100.0)
+
+
+@pytest.mark.xfail(strict=True, reason="O-39: SMCJ26CA clamp above 35.7 A not characterised (prototype blocker)")
+def test_selected_tvs_clamp_is_known_at_the_worst_trip_peak():
+    from thunderstruck.params import WORST_CASE_FAULT
+
+    i_pk = pr.peak_current(53.83, fc=WORST_CASE_FAULT, cold=True)
+    assert pr.clamp_point_covers(pr.SMCJ26CA_DATASHEET, i_pk)
 
 
 def test_gate_turnoff_time():  # TS-PROT-06 (separate fast-off gate resistor)

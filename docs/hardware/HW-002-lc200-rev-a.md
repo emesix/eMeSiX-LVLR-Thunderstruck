@@ -53,7 +53,7 @@ silkscreen-overlap (geen clearance of kortsluiting).
 | 12 | **Primaire 3,3 V uit 24 V met LDO + 2 × 100 Ω voorweerstand** | eenvoudig; de dissipatie tijdens RS-485-zenden vraagt een lage zend-duty (§5) |
 | 13 | **Shunt-footprint met Kelvin-taps op de binnenrand** van de pads, met net-tie-padgroepen | padlayout volgens de Isabellenhütte-datasheet; sense loopt niet door de vermogenskoper |
 | 14 | **Banaanbussen, modulezekering, weerstandsaansluiting: plaatshouders (OPEN)** | O-21, O-06/O-29, HW-01; vastleggen na 3D-scan en datasheetkeuze |
-| 15 | **FET-koeling via PCB-koper**, geen beugel | O-35 ongewijzigd: geen extra hardware zonder meting |
+| 15 | **FET-koeling via PCB-koper**, geen beugel. **Aanvulling HDA-002 (CA-33, nog niet in de layout):** PCB-koper + via's zijn het minimale pad; een elektrisch isolerende DNP-thermische interface naar CHASSIS wordt mechanisch gereserveerd en alleen bestukt als de prototypemeting dat vraagt | O-35: geen extra hardware zonder meting; de reservering is geen BOM-uitbreiding |
 
 ## 4. Blokken (elk een eigen schemablad)
 

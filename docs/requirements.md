@@ -22,7 +22,7 @@ aan hardware.
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-PWR-01 | U | Nominaal 26,7 A DC en 37,7 A AC-piek per cel. Stroommeetbereik minimaal ±50 A. | `test_nominal_currents…`, `test_current_lsb_and_range` |
+| TS-PWR-01 | U | Nominaal 26,7 A DC en 37,7 A AC-piek per cel; **worstcase 28,0 A DC / 39,6 A piek** (−5 % weerstanden, koude switch; HW-004, CA-44). Stroommeetbereik minimaal ±50 A; de laagste trip-hoek (49,0 A) ligt daarboven. | `test_nominal_currents…`, `test_current_lsb_and_range`, `test_cell_bound_dc_and_ac_peak`, `test_lowest_trip_corner…` |
 | TS-PWR-02 | U | Back-to-back N-MOSFETs met common source; blokkeren in beide richtingen als ze uit zijn. **RDS(on) ≤ 3,8 mΩ per MOSFET warm** (ontwerpdoel bij p_FET ≤ 3 W en 28 A pulsstroom; was ≤ 4 mΩ; REVIEW-002 M3). Geselecteerd part ≈ 2 mΩ. | `test_losses_at_4_mohm_per_mosfet` |
 | TS-PWR-03 | P | Het continue vermogen wordt begrensd door het **laagste** van: de rating van de weerstanden (alleen met gekwalificeerde koeling) en het koelvermogen van het instrument (TS-THERM-05, OPEN). Geen claim van 2 kW continu (`docs/scope.md`). De test `test_resistor_bank_is_the_continuous_thermal_ceiling` is een formuleregressie, geen bewijs. | TS-THERM-05 |
 | TS-PWR-04 | P | De weerstand van schakelaar en shunt (~1,4 % van de cel) wordt niet als fout behandeld: de cel meet haar eigen R. | `test_insertion_resistance…` |
@@ -61,9 +61,9 @@ aan hardware.
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-PROT-01 | U | Bidirectionele hardware-window-comparator met een vergrendelde shutdown, onafhankelijk van de firmware. | proto |
+| TS-PROT-01 | U | Bidirectionele hardware-window-comparator met een vergrendelde shutdown, onafhankelijk van de firmware. Trip over alle tolerantiehoeken +49,0…+53,8 A; overleving gerekend vanaf de hoogste hoek (HDA2-05, CA-37). | `test_trip_window_tolerance_corners`, `test_survivability_uses…`, proto |
 | TS-PROT-02 | U | De volledige uitschakelketen is doorgerekend (versterker, comparator, latch, driver, gate-ontlading). Het snelle pad zit vóór het anti-aliasfilter. | `test_latency_converts_into_peak_current` |
-| TS-PROT-03 | U | Bidirectionele TVS over drain–drain, gedimensioneerd op pulsenergie. **De tests onderbouwen het gedrag bij foutstroom (93–290 A) niet: V_c geldt alleen bij 35,7 A (REVIEW-002 M1).** | `test_clamp_energy_and_time` |
+| TS-PROT-03 | U | Bidirectionele TVS over drain–drain, gedimensioneerd op pulsenergie. **De tests onderbouwen het gedrag bij foutstroom (93–290 A) niet: V_c geldt alleen bij 35,7 A (REVIEW-002 M1).** Een clampwaarde is een `ClampPoint` met geldigheidsstroom (HDA2-04, CA-36); strikte xfail tot de karakterisering (O-39). | `test_clamp_energy_formula_with_assumed_voltage_only`, `test_datasheet_clamp_point…`, xfail `test_selected_tvs_clamp…` |
 | TS-PROT-04 | U | Drain-overshoot inclusief parasitaire L tussen TVS en FET. **Idem: overshoot gerekend met V_c = 42 V buiten het datasheetpunt (REVIEW-002 M1).** | `test_drain_overshoot…` |
 | TS-PROT-05 | U | Kortsluitstroom berekenen met de **minimale koude** padweerstand, **per toegelaten bron** (worstcase accu 2,98 kA door de cel; HiCap 3,64 kA bij ESR 2 mΩ ASSUME, HDA-05). Zekering per module plus centrale bronbeveiliging; DC-afschakelvermogen ≥ 1,5 × de beschikbare stroom. | `test_worst_case_uses_cold…`, `test_fuse_breaking_capacity_check` |
 | TS-PROT-06 | U | Aparte gateweerstanden: langzaam aan, snel uit. | `test_gate_turnoff_time` |
@@ -204,3 +204,33 @@ Alle waarden zijn **VERIFY door meting**. De definitieve mechanische oriëntatie
 | ID | St | Requirement | Toets |
 |---|---|---|---|
 | TS-CAP-01 | U | De eerste PCB-revisie sluit secundaire functies niet onbedoeld uit: vrije hardwaretimer(s) voor laagfrequente PDM, ADC-sampling getriggerd door SYNC, gate-driver-pad dat herhaald schakelen thermisch aankan, voldoende RS-485-bandbreedte, reserve-ADC/GPIO, testpunten voor kalibratie en diagnose, flashruimte (applicatie + gereserveerde pagina's). | capability review (`docs/design-freeze-criteria.md`) |
+
+## Centrale vermogensketen — **voorstel** architectuursynchronisatie 13-12-2026 (ADR-0011…0014, SYNC-001)
+Status **P** tot de gebruiker de conflicten C-01…C-17 heeft afgehandeld. Modelbewijs is geen hardwarebewijs.
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-MSP-01 | P | Tweepolige elektronische hoofdschakelaar: in aanvoer én retour een bidirectionele back-to-back-trap. Elke enkelfout (één FET kort of open) laat het systeem in beide richtingen blokkeren. | `test_every_single_fet_fault_still_blocks_both_directions`, `test_one_stage_alone_is_not_single_fault_safe` |
+| TS-MSP-02 | P | Dimensionering op 278 A DC / 393 A piek (16 V RMS), niet op de nominale 263 A. | `test_263_a_is_the_nominal_value_not_the_design_maximum` |
+| TS-MSP-03 | P | In normaal bedrijf schakelt de MSP stroomloos; laststappen en pulsvorm komen alleen van de cellen. | firmware, proto |
+| TS-MSP-04 | P | Hardware-interlock: AND van actief-hoge ok-signalen, default uit, onafhankelijk van de applicatiesoftware; gate ook de HEARTBEAT naar de cellen (invulling TS-SAFE-04). | `test_interlock_default_is_off_and_every_input_is_necessary`, fault-injectie |
+| TS-MSP-05 | P | Pre-arm diagnose van alle 16 gatepatronen met de cellen uit en een gedefinieerde last, bij elk armen, met de actuele polariteit (AC: beide halve perioden). | `test_dc_diagnosis…`, `test_ac_diagnosis…` |
+| TS-MSP-06 | P | V_DS per trap bewaakt: body-diodegeleiding (≥ 0,5 V [A]) is onderscheidbaar van de aan-toestand (≤ 0,20 V bij 393 A) en geeft een trip. | `test_body_diode_conduction_is_distinguishable_from_on_state`, proto |
+| TS-MSP-07 | P | Snelle overstroomtrip uit een shunt (niet uit de fluxgate); drempel ≥ 1,1 × de normale piek. Onderbreekt een bypass stroomafwaarts. | `test_example_trip_threshold…`, `test_msp_interrupts…`, SOA VERIFY |
+| TS-MSP-08 | P | Eigen koellichaam voor de MSP-FET's, galvanisch CHASSIS; de isolerende pads horen bij de barrière die de IMD bewaakt (TS-SAFE-12). | review |
+| TS-MSP-09 | P | Functioneel uitschakelen (MSP) is geen galvanische scheiding; patchen alleen met de isolatieschakelaar open. | — (bedieningsvoorschrift) |
+| TS-ISW-01 | P | Isolatieschakelaar tweepolig, stroomloos bediend, I_th ≥ 278 A, I_cw gecoördineerd met de zekering, bij voorkeur een vooreilend hulpcontact (D-06). | datasheet |
+| TS-ISW-02 | P | Kelvin-meting per pool met een mV- en een HV-bereik; overgangsweerstand dynamisch (ΔV/ΔI), synchroon met de MSP-stroom. | `test_resistance_resolution_and_why_dynamic_resistance`, `test_contact_state_recognition` |
+| TS-ISW-03 | P | De meetbrug over de open contacten heeft ≥ 2 weerstanden in serie per been; lek- en downstreamgrenzen bij één fout volgens D-08. | `test_bridge_leakage_with_one_shorted_resistor` |
+| TS-ISW-04 | P | Vastgelaste contacten worden alleen met een hulpcontact gedetecteerd; zonder hulpcontact wordt dat expliciet vermeld. | `test_welded_contact_needs_an_auxiliary_contact` |
+| TS-ISW-05 | P | Contacttemperatuur met een geïsoleerde NTC per aansluiting, plausibiliteit tegenover I²R. Intermitterende contacten als R-pieken. | `test_intermittency_detector`, proto |
+| TS-PRE-01 | P | Precharge-/diagnosepad stroomafwaarts van de isolatieschakelaar, parallel aan alleen de aanvoertrap; het overbrugt de isolatieschakelaar nooit. | review |
+| TS-PRE-02 | P | Het pad overleeft een permanente kortsluiting stroomafwaarts (P ≥ V²/R). 230 V wordt apart gedimensioneerd. | `test_47_ohm_example_at_16_v_dc`, `test_47_ohm_example_is_unusable_at_230_v` |
+| TS-PRE-03 | P | Bij een gesloten MSP draagt het pad < 5 mA: de startmotorpuls wordt niet afgevlakt. | `test_precharge_does_not_shape_the_load_pulse_once_msp_is_closed` |
+| TS-PRE-04 | P | Het pad vervangt de topologieverificatie (ADR-0010) niet. | `test_precharge_cannot_resolve_one_missing_cell_in_10p1s` |
+| TS-RCM-01 | P | De IMD blijft de veiligheidsfunctie van het zwevende systeem; de RCM is optioneel en ondersteunend; geen claim van aardlekbeveiliging (RCD). | `test_floating_system_first_fault_gives_no_residual_current`, ADR-0012 |
+| TS-RCM-02 | P | Als er een RCM komt: één sommatiekern om beide geleiders, nooit het verschil van twee absolute sensoren. | `test_mA_residual_at_full_current_needs_single_core_summation` |
+| TS-RLC-01 | P | RAW is de referentiemodus; elke andere modus wordt expliciet bijgeschakeld en in het testprofiel vastgelegd. | `test_only_raw_is_the_starter_reference` |
+| TS-RLC-02 | P | In CAPACITIVE/FILTER kent de balanscontrole (TS-MEAS-05) de term C·dV/dt. | `test_capacitive_mode_breaks_the_plain_kcl_balance`, firmware |
+| TS-RLC-03 | P | INDUCTIVE heeft een eigen bidirectionele clamp over de spoel; de energie gaat niet naar de cel- of MSP-TVS. | `test_inductive_mode_turnoff_energy` |
+| TS-RLC-04 | P | Donorcomponenten alleen met gemeten waarden (geen aangenomen L, C, I_sat). | `test_donor_parts_refuse_unmeasured_values` |

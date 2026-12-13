@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Full electrical build check (HDA-002 CI, O-49): pytest, ruff, generator determinism, KiCad ERC, netlist.
+# Usage: tools/check_all.sh [output-dir]   (default: docs/sync/results). Re-runnable; writes only to output-dir and a tmp copy.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT="${1:-$ROOT/docs/sync/results}"
+mkdir -p "$OUT"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+cd "$ROOT"
+status=0
+
+echo "== commit: $(git rev-parse --short HEAD) $(git diff --quiet && echo clean || echo DIRTY)" | tee "$OUT/summary.txt"
+
+if uv run pytest -q -rsx --junitxml="$OUT/pytest-junit.xml" >"$OUT/pytest.txt" 2>&1; then
+  echo "[OK]   pytest: $(tail -1 "$OUT/pytest.txt")" | tee -a "$OUT/summary.txt"
+else
+  echo "[FAIL] pytest: $(tail -1 "$OUT/pytest.txt")" | tee -a "$OUT/summary.txt"; status=1
+fi
+
+if uv run ruff check . >"$OUT/ruff.txt" 2>&1 && uv run ruff format --check . >>"$OUT/ruff.txt" 2>&1; then
+  echo "[OK]   ruff check + format" | tee -a "$OUT/summary.txt"
+else
+  echo "[FAIL] ruff (see ruff.txt)" | tee -a "$OUT/summary.txt"; status=1
+fi
+
+# generator determinism: regenerate the schematic in a copy, the committed files must not change
+git archive HEAD | tar -x -C "$TMP"
+if (cd "$TMP" && git init -q && git add -A && git -c user.name=x -c user.email=x@x commit -qm base \
+    && python3 hardware/lc200/kicad/tools/generate.py >/dev/null 2>&1 && git diff --quiet); then
+  echo "[OK]   generator reproduces the committed KiCad files" | tee -a "$OUT/summary.txt"
+else
+  echo "[FAIL] generator output differs from the committed files" | tee -a "$OUT/summary.txt"; status=1
+fi
+
+if command -v kicad-cli >/dev/null; then
+  kicad-cli sch erc --severity-all -o "$OUT/erc.rpt" hardware/lc200/kicad/lc200.kicad_sch >/dev/null 2>&1 || true
+  erc="$(grep -E 'ERC messages' "$OUT/erc.rpt" || echo 'no summary')"
+  if grep -qE 'ERC messages: 0 ' "$OUT/erc.rpt"; then
+    echo "[OK]   KiCad ERC ($(kicad-cli version)): $erc" | tee -a "$OUT/summary.txt"
+  else
+    echo "[FAIL] KiCad ERC: $erc" | tee -a "$OUT/summary.txt"; status=1
+  fi
+else
+  echo "[WARN] kicad-cli not found: ERC and netlist comparison skipped (not a full electrical build)" | tee -a "$OUT/summary.txt"
+  status=1
+fi
+
+exit $status
