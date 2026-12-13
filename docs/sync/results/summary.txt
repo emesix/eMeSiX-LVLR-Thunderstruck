@@ -1,5 +1,5 @@
-== commit: de64c08 clean
-[OK]   pytest: 393 passed, 6 skipped, 3 xfailed in 4.68s
+== commit: 22a651f clean
+[OK]   pytest: 394 passed, 6 skipped, 3 xfailed in 4.68s
 [OK]   ruff check + format
 [OK]   generator reproduces the committed KiCad files
 [OK]   KiCad ERC (10.0.8):  ** ERC messages: 0  Errors 0  Warnings 0
