@@ -55,7 +55,7 @@ SYMBOLS["ConnSATAPower"] = ("J", [(f"P{i}", f"P{i}", "passive", "L") for i in ra
 # wire, next to SYS_GND only.
 SATA_GROUPS = ("RS485_A", "RS485_B", "AUX24", "SYS_GND", "HEARTBEAT")
 SATA_PINOUT = {f"P{i}": SATA_GROUPS[(i - 1) // 3] for i in range(1, 16)}
-SATA_FP = "Connector_SATA_SAS:SATA_Amphenol_10029364-001LF_Horizontal"  # placeholder, VERIFY: bought part drawing
+SATA_FP = "lc200:SATA_Power_15P_Male_Horizontal"  # PLACEHOLDER (generate.py), VERIFY: bought part drawing
 
 STACK_FP = "Connector_IDC:IDC-Header_2x13_P2.54mm_Vertical"
 STACK_NOTE = (

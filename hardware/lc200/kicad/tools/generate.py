@@ -157,6 +157,39 @@ def write_footprints():
  (pad "4" thru_hole circle (at 7.62 0) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask"))
 )
 """)
+    if any(p.footprint == "lc200:SATA_Power_15P_Male_Horizontal" for p in D.PARTS):
+        _write_sata_placeholder(pretty)
+
+
+def _write_sata_placeholder(pretty):
+    """RC2 J303 (HW-010 §2a). PLACEHOLDER: the power section (P1-P15, 1.27 mm pitch) and the left pegs of the KiCad
+    footprint SATA_Amphenol_10029364-001LF_Horizontal, right pegs mirrored about the power section. The real part is
+    hand-soldered; replace with the footprint from the bought part's drawing (VERIFY)."""
+    pads = "".join(
+        f' (pad "P{i}" smd roundrect (at {1.905 - (i - 1) * 1.27:.3f} 0.995) (size 0.65 1.9) (roundrect_rratio 0.25)'
+        ' (layers "F.Cu" "F.Paste" "F.Mask"))\n'
+        for i in range(1, 16)
+    )
+    c = (1.905 - 15.875) / 2  # centre of the power section
+    pegs = "".join(
+        f' (pad "" np_thru_hole circle (at {x:.3f} 0.655) (size 1.2 1.2) (drill 1.2) (layers "*.Cu" "*.Mask"))\n'
+        f' (pad "" thru_hole circle (at {m:.3f} -1.145) (size 1.6 1.6) (drill 1.2) (layers "*.Cu" "*.Mask"))\n'
+        for x, m in ((-18.4, -20.0), (2 * c + 18.4, 2 * c + 20.0))
+    )
+    x0, x1 = -20.9, 2 * c + 20.9
+    (pretty / "SATA_Power_15P_Male_Horizontal.kicad_mod").write_text(f"""(footprint "SATA_Power_15P_Male_Horizontal"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "SATA power 15P male, right angle. PLACEHOLDER from the Amphenol 10029364 power section: VERIFY on the part")
+ (attr smd)
+ (property "Reference" "REF**" (at {c:.3f} 3.6 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "SATA_PWR" (at {c:.3f} -5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_text user "PLACEHOLDER - VERIFY" (at {c:.3f} -7.5 0) (layer "F.Fab")
+  (effects (font (size 0.8 0.8) (thickness 0.12))))
+ (fp_rect (start {x0 + 0.4:.3f} -10.5) (end {x1 - 0.4:.3f} 0) (stroke (width 0.1) (type default)) (fill none)
+  (layer "F.Fab"))
+ (fp_rect (start {x0:.3f} -11.0) (end {x1:.3f} 2.5) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+{pads}{pegs})
+""")
 
 
 # =========================================================================== schematic

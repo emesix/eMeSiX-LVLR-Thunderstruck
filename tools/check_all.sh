@@ -46,7 +46,7 @@ if command -v kicad-cli >/dev/null; then
   else
     echo "[FAIL] KiCad ERC: $erc" | tee -a "$OUT/summary.txt"; status=1
   fi
-  for sch in power/lc200_power controller/lc200_ctrl; do  # RC2 (HW-010): schematics only until the layout exists
+  for sch in power/lc200_power controller/lc200_ctrl; do  # RC2 (HW-010)
     rpt="$OUT/erc_rc2_$(basename "$sch").rpt"
     kicad-cli sch erc --severity-all -o "$rpt" "hardware/lc200/kicad-rc2/$sch.kicad_sch" >/dev/null 2>&1 || true
     sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
@@ -64,6 +64,19 @@ if command -v kicad-cli >/dev/null; then
   else
     echo "[FAIL] KiCad DRC + schematic parity: $drc" | tee -a "$OUT/summary.txt"; status=1
   fi
+  for pcb in hardware/lc200/kicad-rc2/*/*.kicad_pcb; do  # RC2 boards that have a layout (HW-010 §9 step 3)
+    [ -e "$pcb" ] || continue
+    rpt="$OUT/drc_rc2_$(basename "$pcb" .kicad_pcb).rpt"
+    kicad-cli pcb drc --schematic-parity --severity-all -o "$rpt" "$pcb" >/dev/null 2>&1 || true
+    sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
+    drc="$(grep -E '^\*\* Found' "$rpt" | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' -)"
+    if grep -q 'Found 0 DRC violations' "$rpt" && grep -q 'Found 0 unconnected pads' "$rpt" \
+        && grep -q 'Found 0 Footprint errors' "$rpt"; then
+      echo "[OK]   KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"
+    else
+      echo "[FAIL] KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"; status=1
+    fi
+  done
   sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$OUT/drc.rpt" "$OUT/erc.rpt"
 else
   echo "[WARN] kicad-cli not found: ERC, DRC and netlist comparison skipped (not a full electrical build)" | tee -a "$OUT/summary.txt"

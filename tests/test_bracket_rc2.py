@@ -67,8 +67,8 @@ def test_power_board_length_follows_the_measured_leads():
 
 
 def test_neck_decouples_the_pcb_platform():
-    """Clamp -> square neck in the middle -> platform: ~10x less heat path than the full ceiling."""
-    assert B.neck_ratio() == pytest.approx(36 / 354, abs=1e-3)  # 6 x 6 against 35.4 x 10 mm
+    """Clamp -> square neck in the middle -> platform: ~12x less heat path than the full platform."""
+    assert B.neck_ratio() == pytest.approx(36 / 420, abs=1e-3)  # 6 x 6 against 42 x 10 mm
     centre = B.PLAT_Y
     assert centre == pytest.approx(B.INSERT_Y)  # neck under the middle of the platform, between the inserts
     assert 0 < B.SQUEEZE < B.CLR  # light interference on the lip edges presses the two bodies together
@@ -82,3 +82,11 @@ def test_one_frame_rails_clear_the_lip_screws():
     width = B.X1 - B.X0
     assert width == pytest.approx(47.4)  # 42 + 2 x 2.7: rails stay within the heatsink width (VERIFY)
     assert "mirror([0, 1, 0]) clamp()" in B.frame_scad()  # both clamps and the rails are one solid
+
+
+def test_standoff_columns_leave_room_for_the_sata_connector():
+    """Both boards stack on the four insert columns (Vincent 13-12: same outline, standoffs through)."""
+    x0, x1 = B.INSERT_X
+    assert (x0, x1) == (4.0, 38.0)
+    assert x1 - x0 - 2 * 3.0 == pytest.approx(28.0)  # free between the standoff keep-outs (r 3 mm)
+    assert x0 - B.INSERT_D / 2 - B.PLAT_X[0] == pytest.approx(2.0)  # wall beside the insert

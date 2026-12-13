@@ -7,7 +7,7 @@ script aan. Ontwerpbasis: HW-010 §11. Tests: `tests/test_bracket_rc2.py`.
 
 | Bestand | Aantal | Wat |
 |---|---|---|
-| `lc200-rc2_frame.stl` | **1** per LC200 | frame v5, **één stuk**. Aan beide uiteinden een **klemdeel** over de volle breedte (zijwanden 0,15 mm klem op de lipranden, plafond 0,2 mm voorspanning op de lichamen). Twee **L-rails** buiten de lippen, met een **flens van 5 mm op de lip** en een gat Ø 3,4 boven elk lipgat: de lipschroeven schroeven het frame mee vast. Per uiteinde een **vierkante hals** 6 × 6 × 4 mm midden onder een breed **printplatform** met 2 × M3-smeltinsert |
+| `lc200-rc2_frame.stl` | **1** per LC200 | frame v5, **één stuk**. Aan beide uiteinden een **klemdeel** over de volle breedte (zijwanden 0,15 mm klem op de lipranden, plafond 0,2 mm voorspanning op de lichamen). Twee **L-rails** buiten de lippen, met een **flens van 5 mm op de lip** en een gat Ø 3,4 boven elk lipgat: de lipschroeven schroeven het frame mee vast. Per uiteinde een **vierkante hals** 6 × 6 × 4 mm midden onder een **printplatform** over de volle 42 mm, met 2 × M3-smeltinsert op x 4 en 38 (staanderkolommen door beide prints) |
 | `lc200-rc2_drill-jig.stl` | 1 | boormal 42 × 60 op het koellichaam: de vier lipgaten |
 | `lc200-rc2_insert-coupon.stl` | 1 | proefblokje met gaten van 3,8 / 4,0 / 4,2 mm, om de juiste maat voor jouw inserts te kiezen |
 

@@ -45,7 +45,7 @@ NECK = 6.0  # PROPOSED square neck, centred under the platform (Vincent 13-12: a
 LIFT = 0.5  # PROPOSED: no part of the frame comes closer than this to the heatsink plane
 INSERT_D = 4.0  # ASSUME M3 heat-set insert hole; check with the coupon / insert datasheet
 INSERT_DEPTH = 5.5  # ASSUME
-INSERT_X = (8.0, M.PAIR_W - 8.0)  # PROPOSED, clear of the lug slots
+INSERT_X = (4.0, M.PAIR_W - 4.0)  # PROPOSED: standoff columns through both boards; 26 mm free between for SATA
 INSERT_Y = -1.0  # PROPOSED, middle of the platform (= PLAT_Y)
 JIG_T = 3.0  # PROPOSED drill jig thickness
 JIG_HOLE_D = 2.5  # M3 tap drill
@@ -53,7 +53,7 @@ COUPON_HOLES = (3.8, 4.0, 4.2)
 
 X0 = -(CLR + SIDE_T)  # outer face of the rails / side walls (frame is 42 + 2 x 2.7 wide)
 X1 = M.PAIR_W - X0
-PLAT_X = (M.LIP_W - SIDE_T - CLR, M.PAIR_W - M.LIP_W + SIDE_T + CLR)  # PCB platform stays inside the 42 mm footprint
+PLAT_X = (0.0, M.PAIR_W)  # PCB platform over the full 42 mm; ends at y = SLEEVE, clear of the lip screw heads
 Y_OUT = -(GAP_END + WALL_END)  # outer face of the end wall
 Z_TOP = M.PROFILE - CEIL_PRELOAD  # underside of the clamp ceiling (preloaded onto the bodies)
 PLAT_Y = Y_OUT + (SLEEVE - Y_OUT) / 2  # centre of the platform along the pair

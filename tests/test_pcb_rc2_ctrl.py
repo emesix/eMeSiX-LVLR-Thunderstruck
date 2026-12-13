@@ -1,0 +1,90 @@
+"""LC200 RC2 controller board layout claims (HW-010 §1, §2, §11): read from the committed lc200_ctrl.kicad_pcb.
+
+DRC with schematic parity runs in tools/check_all.sh; these tests pin the mechanical and isolation decisions.
+"""
+
+import importlib
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1] / "hardware" / "lc200"
+sys.path.insert(0, str(ROOT / "kicad" / "tools"))
+parse = importlib.import_module("check_netlist").parse
+D = importlib.import_module("lc200_design")
+BR = importlib.import_module("bracket_rc2")
+PCB = ROOT / "kicad-rc2" / "controller" / "lc200_ctrl.kicad_pcb"
+BARRIER_Y = 37.0  # PROPOSED, layout_rc2_ctrl.py
+BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
+PS401_NOTCH = (9.0 - 1.9, 9.0 + 1.9)  # PS401 pins 2/3 sit in the band; the module's own pin pitch rules there
+
+
+@pytest.fixture(scope="module")
+def pcb():
+    return parse(PCB.read_text())
+
+
+def _items(tree, kind):
+    return [x for x in tree if isinstance(x, list) and x and x[0] == kind]
+
+
+def _get(node, key):
+    return next((x for x in node if isinstance(x, list) and x and x[0] == key), None)
+
+
+def _ref(fp):
+    return next(x[2] for x in fp if isinstance(x, list) and x[:2] == ["property", "Reference"])
+
+
+def _footprints(tree):
+    return {_ref(f): f for f in _items(tree, "footprint")}
+
+
+def test_same_outline_as_the_power_board(pcb):  # Vincent 13-12: everything the same size
+    xs, ys = [], []
+    for s in _items(pcb, "gr_line"):
+        if _get(s, "layer")[1] == "Edge.Cuts":
+            for k in ("start", "end"):
+                xs.append(float(_get(s, k)[1]))
+                ys.append(float(_get(s, k)[2]))
+    width, length = max(xs) - min(xs), max(ys) - min(ys)
+    assert (width, length) == (42.0, pytest.approx(BR.power_board_length()))
+
+
+def test_standoff_holes_sit_on_the_bracket_inserts(pcb):  # stacked on the same four columns
+    y0 = (BR.power_board_length() - BR.M.BODY_L) / 2  # board y of the resistor body end
+    expected = sorted((x, y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
+    fps = _footprints(pcb)
+    holes = sorted((float(_get(f, "at")[1]), float(_get(f, "at")[2])) for r, f in fps.items() if r.startswith("H"))
+    assert [h for xy in holes for h in xy] == pytest.approx([e for xy in expected for e in xy])
+    assert expected[0] == (4.0, 12.75)
+
+
+def test_connectors_sides_and_positions(pcb):
+    fps = _footprints(pcb)
+    assert _get(fps["J702"], "layer")[1] == "B.Cu"  # plugs down into the gap (HW-010 §2)
+    assert _get(fps["J303"], "layer")[1] == "F.Cu"
+    assert float(_get(fps["J303"], "at")[2]) < 15  # SATA at the short edge, SYS end
+
+
+def test_no_copper_crosses_the_barrier(pcb):  # TS-ISO-02: only U301 and PS401 bridge SYS and cell
+    lo, hi = BARRIER_Y - BARRIER_GAP / 2, BARRIER_Y + BARRIER_GAP / 2
+    bad = []
+    for s in _items(pcb, "segment"):
+        net = _get(s, "net")[1].split("/")[-1]
+        pts = [(float(_get(s, k)[1]), float(_get(s, k)[2])) for k in ("start", "end")]
+        ys = [y for _, y in pts]
+        wrong_side = max(ys) >= BARRIER_Y if net in D.SYS_NETS else min(ys) <= BARRIER_Y
+        in_notch = all(PS401_NOTCH[0] < x < PS401_NOTCH[1] for x, _ in pts)
+        in_band = any(lo < y < hi for y in ys)
+        if wrong_side or (in_band and not in_notch):
+            bad.append((net, pts))
+    for v in _items(pcb, "via"):
+        net, y = _get(v, "net")[1].split("/")[-1], float(_get(v, "at")[2])
+        if (net in D.SYS_NETS and y > lo) or (net not in D.SYS_NETS and y < hi):
+            bad.append((net, y))
+    assert not bad
+    names = [_get(z, "net") for z in _items(pcb, "zone")]
+    zones = {n[1].split("/")[-1] for n in names if n and n[1]}
+    assert {"SYS_GND", "ISO_DGND"} <= zones
