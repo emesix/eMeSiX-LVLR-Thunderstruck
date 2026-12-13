@@ -16,7 +16,7 @@ parse = importlib.import_module("check_netlist").parse
 BR = importlib.import_module("bracket_rc2")
 PCB = ROOT / "kicad-rc2" / "power" / "lc200_power.kicad_pcb"
 L = BR.power_board_length()
-Y0 = (L - BR.M.BODY_L) / 2  # board y of the resistor body end (13.75)
+Y0 = (L - BR.M.BODY_L) / 2  # board y of the resistor body end (11.25)
 PLATFORMS = ((Y0 - 6.0, Y0 + 4.0), (L - Y0 - 4.0, L - Y0 + 6.0))  # frame platforms under the board
 RING_R = 4.0
 W = 50.0  # user 13-12: wider board, centred over the 42 mm pair
@@ -77,17 +77,19 @@ def test_outline_is_the_bracket_platform(pcb):
     assert (max(xs) - min(xs), max(ys) - min(ys)) == (W, pytest.approx(L))
 
 
-def test_wire_pads_sit_over_the_lead_holes(pcb):  # HW-010 §11
+def test_wire_pads_sit_just_inside_the_lead_holes(pcb):  # HW-010 §11, user 13-12: wires bent in 2.5 mm
     fps = _fps(pcb)
-    lug = BR.M.LUG_HOLE_FROM_BODY_END
+    pad = BR.wire_pad_from_body()
+    assert BR.M.LUG_HOLE_FROM_BODY_END - pad == pytest.approx(2.5)
     expected = {
-        "J103": (PX + 13.5, Y0 - lug),
-        "J105": (PX + 28.5, Y0 - lug),
-        "J104": (PX + 13.5, L - Y0 + lug),
-        "J106": (PX + 28.5, L - Y0 + lug),
+        "J103": (PX + 13.5, Y0 - pad),
+        "J105": (PX + 28.5, Y0 - pad),
+        "J104": (PX + 13.5, L - Y0 + pad),
+        "J106": (PX + 28.5, L - Y0 + pad),
     }
     for ref, (x, y) in expected.items():
         assert _xy(fps[ref]) == (pytest.approx(x), pytest.approx(y)), ref
+    assert expected["J103"][1] == pytest.approx(4.0)  # pad edge 1 mm from the board end
 
 
 def test_holes_and_r1_rings(pcb):  # standoffs on the inserts, access holes over the lip screws, 8 mm copper-free

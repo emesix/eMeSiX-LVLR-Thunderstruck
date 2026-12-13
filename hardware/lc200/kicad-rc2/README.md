@@ -50,4 +50,4 @@ gebruikt een placeholder-footprint; die wordt vervangen door de footprint van he
 ## Layout controller (13-12)
 `python3 hardware/lc200/kicad/tools/layout_rc2_ctrl.py` plaatst, routeert (freerouting) en vult de massavlakken. De
 gerouteerde `lc200_ctrl.kicad_pcb` is het artefact; `tools/check_all.sh` draait DRC met schematic parity. Omtrek
-50 × 87,5 mm (was 42; verbreed met de vermogensprint, 13-12), gelijk aan de vermogensprint, op dezelfde vier staanders (HW-010 §9).
+50 × 82,5 mm (was 42 × 87,5; gebruiker 13-12), gelijk aan de vermogensprint, op dezelfde vier staanders (HW-010 §9).

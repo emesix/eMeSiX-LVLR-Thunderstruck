@@ -65,9 +65,28 @@ PAD_D = 6.0  # J103-J106 wire pad (generate.py SolderWire footprint)
 EDGE = 1.0  # PROPOSED copper-to-edge margin beyond the wire pad
 
 
+BOARD_L = 82.5  # REQ user 13-12: 80..82.5; the wires are bent inward so the boards fit end to end on the heatsink
+BOARD_W = 50.0  # REQ user 13-12: 4 mm overhang per side over the 42 mm pair is fine
+
+
 def power_board_length() -> float:
-    """RC2 power board length: wire pads straight above the lead holes at both ends (HW-010 §11)."""
-    return M.BODY_L + 2 * (M.LUG_HOLE_FROM_BODY_END + PAD_D / 2 + EDGE)
+    """RC2 board length (both boards). Was 87.5 with the wire pads straight above the lead holes (HW-010 §11)."""
+    return BOARD_L
+
+
+def wire_pad_from_body() -> float:
+    """Distance from the resistor body end to the centre of J103..J106 (pad at EDGE from the board end)."""
+    return (BOARD_L - M.BODY_L) / 2 - EDGE - PAD_D / 2
+
+
+def heatsink_fit(length: float = BOARD_L, width: float = BOARD_W, hs_l: float = 300.0, hs_w: float = 170.0) -> dict:
+    """Free space for the 3 / 2x2 / 3 arrangement (HW-002 §1): two outer columns of three boards across, a 2 x 2 block
+    of boards lengthwise in the middle. Heatsink size is VERIFY (HW-001 §2, ~300 x 170, usable flat area unmeasured)."""
+    return {
+        "middle_across": hs_w - 2 * length,  # two boards end to end across the heatsink: the binding dimension
+        "outer_across": hs_w - 3 * width,  # three boards side by side in an outer column
+        "along": hs_l - (2 * length + 2 * width),  # outer column, 2 middle columns, outer column
+    }
 
 
 def lip_holes():

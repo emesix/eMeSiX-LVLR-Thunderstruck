@@ -16,7 +16,7 @@ D = importlib.import_module("lc200_design")
 SYS_NETS = importlib.import_module("lc200_rc2").boards()[1].SYS_NETS
 BR = importlib.import_module("bracket_rc2")
 PCB = ROOT / "kicad-rc2" / "controller" / "lc200_ctrl.kicad_pcb"
-BARRIER_Y = 41.0  # PROPOSED, layout_rc2_ctrl.py
+BARRIER_Y = 37.0  # PROPOSED, layout_rc2_ctrl.py (41 at 87.5 mm; -2.5 with the body, -1.5 for room on the cell side)
 BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
 W = 50.0  # user 13-12: wider board, same as the power board
 PX = (W - BR.M.PAIR_W) / 2
@@ -61,7 +61,7 @@ def test_standoff_holes_sit_on_the_bracket_inserts(pcb):  # stacked on the same 
     fps = _footprints(pcb)
     holes = sorted((float(_get(f, "at")[1]), float(_get(f, "at")[2])) for r, f in fps.items() if r.startswith("H"))
     assert [h for xy in holes for h in xy] == pytest.approx([e for xy in expected for e in xy])
-    assert expected[0] == (8.0, 12.75)  # pair x 4 + 4 mm overhang
+    assert expected[0] == (8.0, 10.25)  # pair x 4 + 4 mm overhang; body end at 11.25 on 82.5 mm
 
 
 def test_connectors_sides_and_positions(pcb):

@@ -2,7 +2,7 @@
 """LC200 RC2 controller board (piggyback, 2 layers): placement, barrier, routing, ground pours (system python, pcbnew).
 
 Geometry decisions (HW-010 §1, §2, §11; Vincent 13-12-2026):
-- same outline as the power board, 50 x 87.5 mm (was 42; widened with the power board 13-12), stacked on the
+- same outline as the power board, 50 x 82.5 mm (was 42 x 87.5; user 13-12), stacked on the
   same four nylon M3 standoff columns, which sit on
   the heat-set inserts of the bracket frame (bracket_rc2.INSERT_X, INSERT_Y)
 - SYS end at the top: J303 SATA power connector at the short edge, then RS-485, primary LDO chain, PS401 input
@@ -38,10 +38,12 @@ LIBROOT = LY.LIBROOT
 
 W = 50.0  # REQ Vincent 13-12: same outline as the power board (50 mm since 13-12, user: wider board)
 PX = (W - BR.M.PAIR_W) / 2  # board x of the resistor pair's x = 0
-L = BR.power_board_length()  # 87.5
-Y_BODY0 = L / 2 - BR.M.BODY_L / 2  # board y of the resistor body end (13.75)
+L = BR.power_board_length()  # 82.5 (user 13-12; was 87.5)
+Y_BODY0 = L / 2 - BR.M.BODY_L / 2  # board y of the resistor body end (11.25)
+DY = Y_BODY0 - 13.75  # shift of the body-relative placement made at 87.5 mm (-2.5)
 EDGE = 0.8
-BARRIER_Y = 41.0  # PROPOSED
+CD = -1.5  # cell side moved up a little more: the SYS side has room, the cell side lost 2.5 mm
+BARRIER_Y = 41.0 + DY + CD  # PROPOSED (37.0)
 BARRIER_GAP = LY.BARRIER_GAP  # 4 mm, CA-IS374x SOIC16-NB creepage
 PAIR_HOLES = tuple((x, Y_BODY0 + y) for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y) for x in BR.INSERT_X)
 HOLES = tuple((x + PX, y) for x, y in PAIR_HOLES)  # board coordinates
@@ -165,8 +167,8 @@ def place_all(design, fps):
     part = {p.ref: p for p in design.PARTS}
     nets = design.nets()
 
-    def fix(ref, x, y, rot=0, bottom=False):  # x in pair coordinates (0..42), as the 42 mm layout was made
-        x += PX
+    def fix(ref, x, y, rot=0, bottom=False):  # pair x (0..42) and y as laid out at 87.5 mm, body-relative
+        x, y = x + PX, y + DY
         LY.at(fps[ref], x, y, rot, bottom)
         if bottom:
             pk.block(LY.crt_box(fps[ref]), bottom=True)
@@ -183,17 +185,17 @@ def place_all(design, fps):
         placed.add(ref)
 
     c = (1.905 - 15.875) / 2  # SATA power section centre in the footprint
-    fix("J303", BR.M.PAIR_W / 2 - c, 11.3, 0)  # mating face at the top edge
-    fix("U301", 33.0, BARRIER_Y, 270)  # side A (pins 1-8, SYS) up
-    fix("PS401", PS401_X, BARRIER_Y - 3.81, 270)  # pins 1/2 (SYS) up, 3/4 (cell) down
+    fix("J303", BR.M.PAIR_W / 2 - c, 11.3 - DY, 0)  # mating face stays at the top edge
+    fix("U301", 33.0, BARRIER_Y - DY, 270)  # fix() adds DY back; side A (pins 1-8, SYS) up
+    fix("PS401", PS401_X, BARRIER_Y - DY - 3.81, 270)  # pins 1/2 (SYS) up, 3/4 (cell) down
     fix("U302", 21.0, 20.5, 0)
     fix("U402", 10.0, 21.5, 0)
-    fix("J702", 31.0, 49.0, 180, bottom=True)  # pin 1 near the barrier; 2x13 runs down the board
-    fix("U601", 13.0, 60.0, 0)
-    fix("J601", 2.2, 64.5, 0)  # SWD at the left edge, only via a USB isolator (HW-010 §5)
-    fix("LED601", 3.0, 49.0, 90)
-    fix("LED602", 3.0, 53.0, 90)
-    fix("J603", 10.0, 69.5, 0)  # reserve I/O below the MCU, next to SWD (HW-008)
+    fix("J702", 31.0, 49.0 + CD, 180, bottom=True)  # pin 1 near the barrier; 2x13 runs down the board
+    fix("U601", 13.0, 60.0 + CD, 0)
+    fix("J601", 2.2, 64.5 + CD, 0)  # SWD at the left edge, only via a USB isolator (HW-010 §5)
+    fix("LED601", 3.0, 49.0 + CD, 90)
+    fix("LED602", 3.0, 53.0 + CD, 90)
+    fix("J603", 10.0, 69.5 + CD, 0)  # reserve I/O below the MCU, next to SWD (HW-008)
     fix("TP413", 21.0, 80.5, 0)  # injection point in the free strip at the far end, warning below (HW-008 rule 6)
     for hx, hy in HOLES:
         k = HOLE_KEEPOUT
@@ -285,10 +287,10 @@ def labels(board, fps):
     t(b, "24 V - NIET VOOR PC", W / 2, 3.5, 1.0, True)
     t(b, "SYS", PX + 15.0, BARRIER_Y - 3.5, 1.0, True)
     t(b, "CELL", PX + 15.0, BARRIER_Y + 3.5, 1.0, True)
-    t(b, "SWD via USB-isolator", PX + 15.5, 75.0, 0.8, True)
-    t(b, "LC200 RC2 controller", PX + 11.5, 80.0, 1.0, True)
-    t(b, "NOT FOR SERIES PRODUCTION", PX + 11.5, 82.0, 0.8, True)
-    t(b, "J702 -> J701", PX + 11.5, 77.0, 0.8, True)
+    t(b, "SWD via USB-isolator", PX + 15.5, 75.0 + DY, 0.8, True)
+    t(b, "LC200 RC2 controller", PX + 11.5, 80.0 + DY, 1.0, True)
+    t(b, "NOT FOR SERIES PRODUCTION", PX + 11.5, 82.0 + DY, 0.8, True)
+    t(b, "J702 -> J701", PX + 11.5, 77.0 + DY, 0.8, True)
     x, y = LY.pad_xy(fps["TP413"], "1")  # HW-008 rule 6: warning at every injection point
     t(pcbnew.F_SilkS, "EXT 3V3: ALLEEN ZWEVEND", min(max(x, 13.0), W - 13.0), y + 1.8, 0.8)  # top, at the pad
     s = pcbnew.PCB_SHAPE(board)

@@ -62,8 +62,21 @@ def test_power_board_length_follows_the_measured_leads():
     hole_y, slot = B.M.LUG_HOLE_FROM_BODY_END, B.LUG_SLOT
     assert hole_y == pytest.approx(9.75)  # 12.5 lead, hole in the middle of the 5.5 flat
     assert slot == pytest.approx(3.0)
-    assert B.power_board_length() == pytest.approx(87.5)  # 42 x 87.5, RC1 was 50 x 107
-    assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # flat part and pad lie outside the frame
+    assert B.power_board_length() == pytest.approx(82.5)  # user 13-12: 80..82.5 (was 87.5); RC1 was 50 x 107
+    pad = B.wire_pad_from_body()
+    assert pad == pytest.approx(7.25)  # 2.5 mm inward of the lead hole: the 2.5 mm2 wire bends in a little
+    assert hole_y - pad == pytest.approx(2.5)
+    drill_r = 2.5 / 2  # J103..J106 finished hole (HW-002 addendum, PROPOSED)
+    assert pad - drill_r >= -B.Y_OUT  # the wire passes just outside the frame end wall (0 mm at 82.5; 80 would hit it)
+    assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # the flat lug part lies outside the frame
+
+
+def test_ten_boards_fit_the_heatsink_estimate():  # heatsink ~300 x 170 is VERIFY (HW-001 §2)
+    fit = B.heatsink_fit()
+    assert fit["middle_across"] == pytest.approx(5.0)  # 2 x 82.5 across ~170: 5 mm, the binding dimension
+    assert fit["outer_across"] == pytest.approx(20.0)
+    assert fit["along"] == pytest.approx(35.0)
+    assert B.heatsink_fit(length=87.5)["middle_across"] < 0  # the old length did not fit end to end
 
 
 def test_neck_decouples_the_pcb_platform():

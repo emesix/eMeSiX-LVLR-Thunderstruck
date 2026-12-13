@@ -217,12 +217,25 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
   - de laatste 5,5 mm plat, 0,85 × 3,75, met het platte vlak **verticaal** en een gat Ø 1,8 op 9,75 mm van het
     lichaam;
   - elke draad voert de helft van de celstroom (twee weerstanden parallel).
-- **Aansluiting:** J103–J106 komen recht boven de lipgaten. Een kort stukje 2,5 mm² wordt plat tegen het lipje
-  gesoldeerd en loopt recht omhoog.
-- **Contour van de vermogensprint: 50 × 87,5 mm**, gecentreerd boven het weerstandspaar van 42 mm (4 mm overstek per
-  kant). Eerst 42 mm; verbreed op besluit van de gebruiker (13-12) omdat 42 mm op 4 lagen niet te routeren was.
-  Lengte: `test_power_board_length_follows_the_measured_leads`. RC1 was
-  50 × 107. De eerdere aanname van 12,5 mm voor de draadlengte is nu gemeten.
+- **Aansluiting:** J103–J106 liggen 2,5 mm binnen de draadgaten van de weerstanden (gebruiker 13-12: de draden
+  worden iets naar binnen gebogen). Een kort stukje 2,5 mm² wordt plat tegen het lipje gesoldeerd en loopt met een
+  kleine knik omhoog naar de pad.
+- **Contour van beide prints: 50 × 82,5 mm**, gecentreerd boven het weerstandspaar van 42 mm (4 mm overstek per
+  kant). RC1 was 50 × 107. De eerdere aanname van 12,5 mm voor de draadlengte is nu gemeten.
+  - Breedte: eerst 42 mm; verbreed op besluit van de gebruiker (13-12) omdat 42 mm op 4 lagen niet te routeren was.
+    4 mm extra per kant is volgens de gebruiker geen probleem.
+  - **Lengte: 82,5 mm (REQ gebruiker 13-12: 80–82,5; eerst 87,5).** De lengte is de harde grens, want de paren liggen
+    op het koellichaam met de draadeinden naar elkaar toe (foto's [1](img/hw010-koellichaam-10-paren-1.jpg),
+    [2](img/hw010-koellichaam-10-paren-2.jpg)). De pads liggen 1 mm van de printrand, dus 7,25 mm van het
+    weerstandslichaam: 2,5 mm binnen het draadgat (`test_power_board_length_follows_the_measured_leads`).
+  - **82,5 is de ondergrens met dit frame:** het gat van J103–J106 (Ø 2,5) raakt dan precies de buitenkant van de
+    eindwand van de beugel (0 mm speling). Bij 80 mm zou de draad door de eindwand moeten. Korter kan alleen met een
+    dunnere of uitgesparde eindwand.
+  - **Indeling op het koellichaam (`heatsink_fit`, maat ~300 × 170 is VERIFY, HW-001 §2):** volgens de opstelling uit
+    HW-002 §1 (3 dwars, 2 × 2 langs, 3 dwars) liggen in het midden twee printen kop aan kop over de breedte van
+    170 mm. Met 82,5 mm blijft daar **5 mm** over; met 87,5 mm was het −5 mm (paste niet). Buitenkolommen: 20 mm over
+    de breedte; over de lengte 35 mm. Het bruikbare vlakke deel en de exacte maat van het koellichaam zijn nog niet
+    gemeten, dus dit is een schatting. **Advies: meet het vlak (lengte × breedte binnen de groef).**
 - **Hoogte:** de onderkant van de vermogensprint ligt op 27,3 mm (12,3 mm boven de ribben).
   - Het hoogtebudget (§3) is daarmee 61,5 mm, met 8,5 mm marge, gerekend met een haakse SATA-connector plus stekker van
     ≤ 10 mm (ASSUME, VERIFY op het gekozen onderdeel).
@@ -251,18 +264,18 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 3. Layout:
    - **Controller (eerste layout, 13-12):** `layout_rc2_ctrl.py` → `kicad-rc2/controller/lc200_ctrl.kicad_pcb`, 2 lagen,
      gerouteerd met freerouting, DRC + schematic parity 0/0/0 (`tests/test_pcb_rc2_ctrl.py`).
-     - **Zelfde omtrek als de vermogensprint, 50 × 87,5 mm** (Vincent 13-12: "alles dezelfde maat"; 50 mm sinds 13-12), doorgestapeld op
+     - **Zelfde omtrek als de vermogensprint, 50 × 82,5 mm** (Vincent 13-12: "alles dezelfde maat"; maat sinds 13-12), doorgestapeld op
        dezelfde vier nylon M3-staanders boven de frame-inserts (x 4/38 mm in paarcoördinaten = 8/42 op de print, `bracket_rc2.INSERT_X`).
      - SYS bovenaan: J303 SATA aan de korte kant, RS-485, LDO-keten (4 × 2512), PS401-ingang. Barrière van 4 mm op
-       y = 41 mm (was 37; verschoven voor de DfR-onderdelen); alleen U301 en PS401 overbruggen hem.
+       y = 38,5 mm (was 37, toen 41 voor de DfR-onderdelen; −2,5 mee met de kortere print); alleen U301 en PS401 overbruggen hem.
      - Cel eronder: MCU, SWD (linkerrand), LED's (linkerrand). **J702 op de onderkant** (Vincent 13-12), stekker omlaag
        de spleet in, x 24,7–34,7 mm. J701 op de vermogensprint komt zijdelings verschoven, zodat de stekkers niet botsen.
      - Open: J303-footprint (placeholder, VERIFY op het gekochte onderdeel); positie J701 bij de layout van de
        vermogensprint.
-   - **Vermogensprint (in uitvoering, 13-12, nog niet gerouteerd):** `layout_rc2_power.py`, 4 lagen, 50 × 87,5 mm
+   - **Vermogensprint (in uitvoering, 13-12, nog niet gerouteerd):** `layout_rc2_power.py`, 4 lagen, 50 × 82,5 mm
      (`tests/test_pcb_rc2_power.py` slaat over zolang er geen print is). Plaatsing past; routing nog niet (zie onder).
      Keuzes zijn PROPOSED en ter review:
-     - J103/J105 (PWR_A) en J104/J106 (RES_LO) recht boven de draadgaten (x 17,5/32,5 op de print; y 4,0/83,5).
+     - J103/J105 (PWR_A) en J104/J106 (RES_LO) 2,5 mm binnen de draadgaten (x 17,5/32,5 op de print; y 4,0/78,5).
      - Vier staandergaten (x 8/42 op de print) plus vier **toeganggaten Ø 4,3** boven de lipschroeven (CHASSIS). Rond alle acht
        gaten een koperloze ring van Ø 8 mm op alle lagen (RA-001 R1).
      - Onder de print liggen de frameplatforms (y 7,75–17,75 en 69,75–79,75). Daar staan geen moeren, pinstaarten of
@@ -277,10 +290,9 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
        is geen ruimte meer: de 121 andere footprints passen alleen als de testpads onderop staan.
      - **Breedte:** op 42 mm bleven na twee runs freerouting 14 verbindingen open, waaronder de Kelvin-lijnen. Het
        ISO_AGND-vlak op L2 raakte versnipperd. **Besluit gebruiker 13-12: bredere print, 50 mm** (de RC1-breedte),
-       gecentreerd boven het paar. De gaten blijven op dezelfde plek ten opzichte van het paar. **Gebruiker 13-12: 4 mm extra per kant is geen
-       probleem; de lengte wel.** Op het koellichaam liggen de tien paren dicht op elkaar, met de draadeinden naar elkaar
-       toe (foto's [1](img/hw010-koellichaam-10-paren-1.jpg), [2](img/hw010-koellichaam-10-paren-2.jpg)). De
-       lengte van 87,5 mm (draadpads recht boven de draadgaten) blijft dus vast; breder mag, langer niet.
+       gecentreerd boven het paar. De gaten blijven op dezelfde plek ten opzichte van het paar. Lengte daarna 87,5 → 82,5 mm
+       (gebruiker 13-12, zie §11). De plaatsing schuift mee met het weerstandslichaam (`DY` = −2,5 mm); de draadpads
+       blijven 4 mm van de rand.
      - **Routing op 50 mm (13-12): nog niet rond.** Freerouting laat 25 verbindingen open. Het gaat vooral om netten die via
        vlakken moeten aansluiten (ISO_GND, ISO_AGND), om 3V3_ISO en om het Kelvin-paar. Volgende stap: vlaknetten uit de
        autorouter halen (aansluiten via fanout en vlakken), Kelvin en de netties met de hand zoals RC1, daarna de
