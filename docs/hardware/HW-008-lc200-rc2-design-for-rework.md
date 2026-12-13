@@ -1,6 +1,7 @@
 # HW-008 — LC200 rev. A RC2: Design for Rework (voorstel, 13-12-2026)
 
-Status: **VOORGESTELD, niet geïmplementeerd.** Wacht op akkoord van Vincent. Bouwt voort op RC1 (HW-007) en RA-001.
+Status: **GEACCEPTEERD (Vincent 13-12: harde ontwerpvoorwaarde), geïmplementeerd in RC2.** Implementatie en
+compliancematrix: HW-011. Afwijkingen: R4 als 4 × 2512 (besluit Vincent), geen 0 Ω in VREF (HW-011 §1). Bouwt voort op RC1 (HW-007) en RA-001.
 RC1 blijft de basis: dit is een laag bovenop dezelfde architectuur, geen nieuw ontwerp.
 
 **Uitgangspunten** (opdracht Vincent/ChatGPT):

@@ -242,7 +242,9 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
      - R8: R307 10 kΩ pull-up op RX_SYS;
      - R306 = 10 kΩ, met C304 (DNP) eroverheen;
      - R19: ADC-pinnen bevestigd (DS13867 Rev 3).
-   - **1b vermogensprint:** R3, R7, R9, R17, O-39 en de DfR-onderdelen, elk als eigen stap.
+   - **1b vermogensprint en DfR beide prints (gedaan, 13-12):** `power_rc2()` en `_controller_dfr()`: R3 (R520–R526),
+     R7 (R527/C527), R9 (NT401 naar het sterpunt), R17 (DNP), O-39 (DNP-snubber), alle HW-008-voorzieningen.
+     Matrix en werkbankprocedures: **HW-011**. Vermogensprint 147 onderdelen, controller 63; ERC 0/0.
 2. ERC/DRC/parity per print, tests per RA-001-punt (de xfails voor R1/R2 worden groen).
 3. Layout:
    - **Controller (eerste layout, 13-12):** `layout_rc2_ctrl.py` → `kicad-rc2/controller/lc200_ctrl.kicad_pcb`, 2 lagen,
@@ -250,7 +252,7 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
      - **Zelfde omtrek als de vermogensprint, 42 × 87,5 mm** (Vincent 13-12: "alles dezelfde maat"), doorgestapeld op
        dezelfde vier nylon M3-staanders boven de frame-inserts (x 4/38 mm, `bracket_rc2.INSERT_X`).
      - SYS bovenaan: J303 SATA aan de korte kant, RS-485, LDO-keten (4 × 2512), PS401-ingang. Barrière van 4 mm op
-       y = 37 mm; alleen U301 en PS401 overbruggen hem.
+       y = 41 mm (was 37; verschoven voor de DfR-onderdelen); alleen U301 en PS401 overbruggen hem.
      - Cel eronder: MCU, SWD (linkerrand), LED's (linkerrand). **J702 op de onderkant** (Vincent 13-12), stekker omlaag
        de spleet in, x 24,7–34,7 mm. J701 op de vermogensprint komt zijdelings verschoven, zodat de stekkers niet botsen.
      - Open: J303-footprint (placeholder, VERIFY op het gekochte onderdeel); positie J701 bij de layout van de
