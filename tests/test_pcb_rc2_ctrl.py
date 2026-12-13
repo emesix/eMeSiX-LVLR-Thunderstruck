@@ -13,9 +13,10 @@ ROOT = Path(__file__).resolve().parents[1] / "hardware" / "lc200"
 sys.path.insert(0, str(ROOT / "kicad" / "tools"))
 parse = importlib.import_module("check_netlist").parse
 D = importlib.import_module("lc200_design")
+SYS_NETS = importlib.import_module("lc200_rc2").boards()[1].SYS_NETS
 BR = importlib.import_module("bracket_rc2")
 PCB = ROOT / "kicad-rc2" / "controller" / "lc200_ctrl.kicad_pcb"
-BARRIER_Y = 37.0  # PROPOSED, layout_rc2_ctrl.py
+BARRIER_Y = 41.0  # PROPOSED, layout_rc2_ctrl.py
 BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
 PS401_NOTCH = (9.0 - 1.9, 9.0 + 1.9)  # PS401 pins 2/3 sit in the band; the module's own pin pitch rules there
 
@@ -68,6 +69,17 @@ def test_connectors_sides_and_positions(pcb):
     assert float(_get(fps["J303"], "at")[2]) < 15  # SATA at the short edge, SYS end
 
 
+def _band_part_in_notch(pts, lo, hi, n=50):
+    """The part of a segment inside the barrier band must lie in the PS401 notch."""
+    (x0, y0), (x1, y1) = pts
+    for i in range(n + 1):
+        t = i / n
+        x, y = x0 + t * (x1 - x0), y0 + t * (y1 - y0)
+        if lo < y < hi and not PS401_NOTCH[0] < x < PS401_NOTCH[1]:
+            return False
+    return True
+
+
 def test_no_copper_crosses_the_barrier(pcb):  # TS-ISO-02: only U301 and PS401 bridge SYS and cell
     lo, hi = BARRIER_Y - BARRIER_GAP / 2, BARRIER_Y + BARRIER_GAP / 2
     bad = []
@@ -75,16 +87,28 @@ def test_no_copper_crosses_the_barrier(pcb):  # TS-ISO-02: only U301 and PS401 b
         net = _get(s, "net")[1].split("/")[-1]
         pts = [(float(_get(s, k)[1]), float(_get(s, k)[2])) for k in ("start", "end")]
         ys = [y for _, y in pts]
-        wrong_side = max(ys) >= BARRIER_Y if net in D.SYS_NETS else min(ys) <= BARRIER_Y
-        in_notch = all(PS401_NOTCH[0] < x < PS401_NOTCH[1] for x, _ in pts)
-        in_band = any(lo < y < hi for y in ys)
-        if wrong_side or (in_band and not in_notch):
+        wrong_side = max(ys) >= BARRIER_Y if net in SYS_NETS else min(ys) <= BARRIER_Y
+        if wrong_side or not _band_part_in_notch(pts, lo, hi):
             bad.append((net, pts))
     for v in _items(pcb, "via"):
         net, y = _get(v, "net")[1].split("/")[-1], float(_get(v, "at")[2])
-        if (net in D.SYS_NETS and y > lo) or (net not in D.SYS_NETS and y < hi):
+        if (net in SYS_NETS and y > lo) or (net not in SYS_NETS and y < hi):
             bad.append((net, y))
     assert not bad
     names = [_get(z, "net") for z in _items(pcb, "zone")]
     zones = {n[1].split("/")[-1] for n in names if n and n[1]}
     assert {"SYS_GND", "ISO_DGND"} <= zones
+
+
+def test_rework_items_are_reachable_from_the_top(pcb):  # Vincent 13-12: test pads, rework parts, reserve I/O
+    fps = _footprints(pcb)
+    holes = [(float(_get(f, "at")[1]), float(_get(f, "at")[2])) for r, f in fps.items() if r.startswith("H")]
+    lo, hi = BARRIER_Y - BARRIER_GAP / 2, BARRIER_Y + BARRIER_GAP / 2
+    rework = [r for r in fps if r.startswith("TP")] + ["R408", "U403", "J601", "J603", "TH601", "C304", "R307"]
+    assert len([r for r in rework if r.startswith("TP")]) == 13
+    for ref in rework:
+        f = fps[ref]
+        x, y = float(_get(f, "at")[1]), float(_get(f, "at")[2])
+        assert _get(f, "layer")[1] == "F.Cu", ref  # top side: reachable with the board in the stack
+        assert not lo - 1.0 < y < hi + 1.0, ref  # never in or at the barrier (HW-008 rule 3)
+        assert all((x - hx) ** 2 + (y - hy) ** 2 > 4.0**2 for hx, hy in holes), ref  # clear of the standoffs

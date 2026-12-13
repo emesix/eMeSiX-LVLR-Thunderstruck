@@ -25,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bracket_rc2 as BR  # noqa: E402
 import copper_rev_a as CU  # noqa: E402
 import layout_rev_a as LY  # noqa: E402
-import lc200_design as D  # noqa: E402
 import lc200_rc2 as R  # noqa: E402
 from check_netlist import parse  # noqa: E402
 from generate import sheet_uuid, uid  # noqa: E402
@@ -40,7 +39,7 @@ W = 42.0  # REQ Vincent 13-12: same outline as the power board
 L = BR.power_board_length()  # 87.5
 Y_BODY0 = L / 2 - BR.M.BODY_L / 2  # board y of the resistor body end (13.75)
 EDGE = 0.8
-BARRIER_Y = 37.0  # PROPOSED
+BARRIER_Y = 41.0  # PROPOSED
 BARRIER_GAP = LY.BARRIER_GAP  # 4 mm, CA-IS374x SOIC16-NB creepage
 HOLES = tuple((x, Y_BODY0 + y) for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y) for x in BR.INSERT_X)
 HOLE_KEEPOUT = 3.0  # M3 cylinder head (DIN 912, 5.5 mm) + 0.25 on top; nylon standoff hex below
@@ -61,6 +60,16 @@ NEAR = {
     "C602": ("U601", "4"),
     "C603": ("U601", "6"),
     "R307": ("U302", "1"),
+    "R408": ("U402", "5"),
+    "TP402": ("U402", "5"),
+    "TP411": ("U402", "1"),
+    "TP301": ("U301", "5"),
+    "TP302": ("U301", "3"),
+    "TP303": ("U301", "6"),
+    "TP304": ("U301", "12"),
+    "TP305": ("U301", "14"),
+    "TP306": ("U301", "11"),
+    "TH601": ("U601", "17"),
 }
 BIG = {"3V3_ISO", "3V3_SYS", "ISO_DGND", "SYS_GND", "12V_ISO", "AUX24", "AUX24_MOD"}
 NETCLASSES = {
@@ -175,11 +184,13 @@ def place_all(design, fps):
     fix("PS401", PS401_X, BARRIER_Y - 3.81, 270)  # pins 1/2 (SYS) up, 3/4 (cell) down
     fix("U302", 21.0, 20.5, 0)
     fix("U402", 10.0, 21.5, 0)
-    fix("J702", 31.0, 45.5, 180, bottom=True)  # pin 1 near the barrier; 2x13 runs down the board
-    fix("U601", 13.0, 58.0, 0)
-    fix("J601", 2.2, 63.5, 0)  # SWD at the left edge, only via a USB isolator (HW-010 §5)
-    fix("LED601", 3.0, 47.0, 90)
-    fix("LED602", 3.0, 51.0, 90)
+    fix("J702", 31.0, 49.0, 180, bottom=True)  # pin 1 near the barrier; 2x13 runs down the board
+    fix("U601", 13.0, 60.0, 0)
+    fix("J601", 2.2, 64.5, 0)  # SWD at the left edge, only via a USB isolator (HW-010 §5)
+    fix("LED601", 3.0, 49.0, 90)
+    fix("LED602", 3.0, 53.0, 90)
+    fix("J603", 10.0, 69.5, 0)  # reserve I/O below the MCU, next to SWD (HW-008)
+    fix("TP413", 21.0, 80.5, 0)  # injection point in the free strip at the far end, warning below (HW-008 rule 6)
     for hx, hy in HOLES:
         k = HOLE_KEEPOUT
         pk.block((hx - k, hy - k, hx + k, hy + k))
@@ -208,7 +219,7 @@ def place_all(design, fps):
     for p in design.PARTS:
         if p.ref in placed:
             continue
-        (sys_refs if all(n is None or n in D.SYS_NETS for n in p.pins.values()) else cell_refs).append(p.ref)
+        (sys_refs if all(n is None or n in design.SYS_NETS for n in p.pins.values()) else cell_refs).append(p.ref)
     for refs, region in ((sys_refs, SYS_REGION), (cell_refs, CELL_REGION)):
         todo = sorted(refs, key=lambda r: (r not in NEAR, -size(r)))
         rounds = 0
@@ -255,7 +266,7 @@ def mounting_holes(board):
         board.Add(fp)
 
 
-def labels(board):
+def labels(board, fps):
     def t(layer, s, x, y, size=1.0, mirror=False):
         tx = pcbnew.PCB_TEXT(board)
         tx.SetText(s)
@@ -270,10 +281,12 @@ def labels(board):
     t(b, "24 V - NIET VOOR PC", W / 2, 3.5, 1.0, True)
     t(b, "SYS", 15.0, BARRIER_Y - 3.5, 1.0, True)
     t(b, "CELL", 15.0, BARRIER_Y + 3.5, 1.0, True)
-    t(b, "SWD: alleen via USB-isolator", 11.0, 70.0, 0.8, True)
+    t(b, "SWD via USB-isolator", 15.5, 75.0, 0.8, True)
     t(b, "LC200 RC2 controller", 11.5, 80.0, 1.0, True)
     t(b, "NOT FOR SERIES PRODUCTION", 11.5, 82.0, 0.8, True)
     t(b, "J702 -> J701", 11.5, 77.0, 0.8, True)
+    x, y = LY.pad_xy(fps["TP413"], "1")  # HW-008 rule 6: warning at every injection point
+    t(pcbnew.F_SilkS, "EXT 3V3: ALLEEN ZWEVEND", min(max(x, 13.0), W - 13.0), y + 1.8, 0.8)  # top, at the pad
     s = pcbnew.PCB_SHAPE(board)
     s.SetShape(pcbnew.SHAPE_T_SEGMENT)
     s.SetStart(pcbnew.VECTOR2I_MM(0.8, BARRIER_Y))
@@ -295,6 +308,7 @@ def netclasses(board):
         for n in members:
             ns.SetNetclassPatternAssignment(n, name)
             ns.SetNetclassPatternAssignment(f"*/{n}", name)
+    ns.GetDefaultNetclass().SetClearance(pcbnew.FromMM(0.21))  # router margin: freerouting rounds down ~3 um
     ns.RecomputeEffectiveNetclasses()
     board.SynchronizeNetsAndNetClasses(True)
 
@@ -350,7 +364,7 @@ def main(passes: int = 40):
     fps = load_parts(board, design)
     place_all(design, fps)
     mounting_holes(board)
-    labels(board)
+    labels(board, fps)
     outline(board)
     netclasses(board)
     barrier(board)

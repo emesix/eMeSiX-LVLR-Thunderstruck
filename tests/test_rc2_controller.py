@@ -82,11 +82,13 @@ def test_primary_series_resistors_survive_a_shorted_ldo():  # RA-001 R4
 
 # STM32C031 LQFP32 pin -> ADC channel, DS13867 Rev 3 Table 12 (checked 13-12-2026)
 STM32C031_LQFP32_ADC = {"7": 0, "8": 1, "9": 2, "10": 3, "11": 4, "12": 5, "13": 6, "14": 7, "15": 17, "16": 18}
+STM32C031_LQFP32_ADC |= {"17": 19, "22": 11}  # PB2, PA11 (reserve, HW-008)
 
 
 def test_every_analog_net_lands_on_an_adc_pin():  # RA-001 R19
     u601 = PART["U601"].pins
-    analog = {pin for pin, net in u601.items() if net and (net.endswith("_ADC") or net == "VREF")}
+    analog = {pin for pin, net in u601.items() if net and (net.endswith("_ADC") or net == "VREF_MCU")}
     assert analog == {"7", "8", "9", "10", "11", "12", "13", "15", "16"}
     assert analog <= set(STM32C031_LQFP32_ADC)
-    assert (u601["15"], u601["16"]) == ("VREF", "VDSF_ADC")  # PB0 = ADC_IN17, PB1 = ADC_IN18
+    assert (u601["15"], u601["16"]) == ("VREF_MCU", "VDSF_ADC")  # PB0 = ADC_IN17, PB1 = ADC_IN18
+    assert {u601["17"], u601["22"]} == {"IO_PB2", "IO_PA11"}  # analog-capable reserve pins on J603

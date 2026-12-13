@@ -24,14 +24,21 @@ def test_every_rc1_part_is_on_exactly_one_board():
     ct = {p.ref for p in CTRL.PARTS} - {"J702"}
     assert not pw & ct
     rc1 = {p.ref for p in D.PARTS}
-    assert pw | ct == rc1 - {"J301", "J302"} | {"J303", "C304", "R307"}  # step 1b: SATA bus, RA-001 R8, DNP C
+    assert rc1 - {"J301", "J302"} <= pw | ct  # every RC1 part survives except the IDC daisy (SATA bus)
+    added_ct = {"J303", "C304", "R307", "R408", "U403", "J603", "TH601", "R603", "C604"}
+    added_ct |= {f"TP{n}" for n in (301, 302, 303, 304, 305, 306, 410, 411, 412, 413, 414, 415)}
+    added_pw = {f"R{n}" for n in range(520, 528)} | {"C527", "D502", "R529", "C509", "R104", "C103"}
+    added_pw |= {"R105", "R106", "R107", "R407", "TP102", "TP103", "TP104", "TP105", "TP106", "TP203"}
+    added_pw |= {"TP403", "TP404", "TP405", "TP406"} | {f"TP{n}" for n in range(504, 513)}
+    assert ct - rc1 == added_ct and pw - rc1 == added_pw  # step 1b + HW-008, nothing else
 
 
 def test_the_only_shared_nets_go_through_the_stack_connector():
     shared = _nets(POWER) & _nets(CTRL)
     pinout = {n for n in R.STACK_PINOUT.values() if n}
     assert shared == pinout
-    assert pinout == S.interface("B")[frozenset({S.POWER, S.CTRL})]  # the 19 nets of HW-009 §4
+    logical = {next((k for k, v in R.MCU_SIDE.items() if v == n), n) for n in pinout}
+    assert logical == S.interface("B")[frozenset({S.POWER, S.CTRL})]  # the 19 nets of HW-009 §4
     assert not pinout & FAST_OR_KELVIN
 
 

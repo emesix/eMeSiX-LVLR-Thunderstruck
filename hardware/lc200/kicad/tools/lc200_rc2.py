@@ -47,7 +47,24 @@ STACK_PINOUT = {
     "26": None,
 }
 
+# RA-001 R3 / HW-008 rule 4: every line the MCU can touch enters the power board through a series element. The
+# stack connector carries the MCU-side name, the power board keeps the RC1 name for its internal node.
+R3_SERIES = {  # internal node: (series value, why)
+    "FAULT": ("10k", "latch-Q naar MCU; een GPIO-output kan IN- niet meer overstemmen"),
+    "UV_DIV": ("10k", "UVLO-deler; MCU leest alleen"),
+    "VREF": ("10k", "referentie; MCU leest alleen"),
+    "HB_ISO": ("1k", "heartbeat in; 1 k i.p.v. 10 k: 5 RC <= halve periode bij 1 kHz (ladingspomp C505)"),
+    "HB_OK": ("10k", "comparatoruitgang; MCU leest alleen"),
+    "UVLO_OK": ("10k", "comparatoruitgang; MCU leest alleen"),
+    "GATE_CMD": ("10k", "MCU-commando; open = R512 trekt laag (gate uit)"),
+}
+MCU_SIDE = {n: f"{n}_MCU" for n in (*R3_SERIES, "FAULT_CLR_N")}
+STACK_PINOUT = {k: MCU_SIDE.get(v, v) for k, v in STACK_PINOUT.items()}
+
 SYMBOLS = dict(D.SYMBOLS)
+SYMBOLS["Schottky"] = ("D", [("1", "K", "passive", "L"), ("2", "A", "passive", "R")])
+SYMBOLS["Conn2x4"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 9)])
+SYMBOLS["Reg3"] = ("U", [("1", "VIN", "passive", "L"), ("2", "GND", "passive", "L"), ("3", "VOUT", "passive", "R")])
 SYMBOLS["Conn2x13"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 27)])
 SYMBOLS["ConnSATAPower"] = ("J", [(f"P{i}", f"P{i}", "passive", "L") for i in range(1, 16)])
 
@@ -75,6 +92,27 @@ def _passive(ref: str, size: str, value: str, a: str, b: str, sheet: str, note: 
     lcsc, mpn = D._CAT[size][value]
     unit = "Ω" if size.startswith("R") else "F"
     return D.Part(ref, size[0], f"{value}{unit}", D.FP[size], {"1": a, "2": b}, sheet, lcsc, mpn, "LISTING", note=note)
+
+
+def _zero(ref: str, a: str, b: str, sheet: str, note: str) -> D.Part:
+    return D.Part(
+        ref, "R", "0Ω", D.FP["R0603"], {"1": a, "2": b}, sheet, "C21189", "0603WAF0000T5E", "LISTING", note=note
+    )
+
+
+def _tp(ref: str, net: str, sheet: str, note: str = "no BOM") -> D.Part:
+    return D.Part(ref, "TestPoint", net, "TestPoint:TestPoint_Pad_D1.0mm", {"1": net}, sheet, status="DS", note=note)
+
+
+def _dnp(ref: str, symbol: str, fp: str, a: str, b: str, sheet: str, note: str, value: str = "OPEN") -> D.Part:
+    return D.Part(ref, symbol, value, fp, {"1": a, "2": b}, sheet, status="OPEN", dnp=True, note=note)
+
+
+def _renamed(p: D.Part, mapping: dict) -> D.Part:
+    return replace(p, pins={k: mapping.get(v, v) for k, v in p.pins.items()})
+
+
+INJECT = "injectiepunt: alleen zwevende labvoeding, module zonder celvermogen (HW-008 regel 6)"
 
 
 def controller_rc2(parts: list) -> list:
@@ -116,7 +154,144 @@ def controller_rc2(parts: list) -> list:
         new.append(_passive(ref, "R2512", "100", chain[k], chain[k + 1], by[ref].sheet, note))
     swap = {p.ref: p for p in new}
     out = [swap.pop(p.ref, p) for p in parts if p.ref not in {"J301", "J302"}]  # same place, new values
-    return out + list(swap.values())  # J303, C304, R307
+    return _controller_dfr(out + list(swap.values()))  # J303, C304, R307
+
+
+def _controller_dfr(parts: list) -> list:
+    """HW-008 on the controller: separation points, test pads, reserve I/O, options. Open = safe (rule 1)."""
+    io = {"1": "IO_PB9", "2": "IO_PC14", "3": "IO_PC15", "17": "IO_PB2", "20": "IO_PC6", "22": "IO_PA11"}  # DS13867
+    out = []
+    for p in parts:
+        p = _renamed(p, MCU_SIDE)
+        if p.ref == "U601":
+            p = replace(p, pins={k: io.get(k, v) for k, v in p.pins.items()})
+        elif p.ref == "U402":
+            p = replace(p, pins={**p.pins, "5": "3V3_SYS_REG"})
+        elif p.ref == "C408":
+            p = replace(p, pins={"1": "3V3_SYS_REG", "2": "SYS_GND"}, note="C_out LDO, aan de regelaarzijde van R408")
+        elif p.ref == "J601":
+            p = replace(
+                p, lcsc="C22438102", mpn="PZ1.27-1x5P ZZ", status="LISTING", dnp=False, extra={"assembly": "hand"},
+                note="SWD bestukt (HW-008); alleen via USB-isolator of laptop op batterij (HW-010 §5)",
+            )  # fmt: skip
+        out.append(p)
+    C, M, S = "communication", "mcu", "isolated_supply"
+    out += [
+        _zero("R408", "3V3_SYS_REG", "3V3_SYS", S, "HW-008: U402 los te testen; rail extern te voeden via TP402"),
+        D.Part(
+            "U403",
+            "Reg3",
+            "OPEN",
+            "Converter_DCDC:Converter_DCDC_RECOM_R-78E-0.5_THT",
+            {"1": "AUX24_MOD", "2": "SYS_GND", "3": "3V3_SYS_REG"},
+            S,
+            status="OPEN",
+            dnp=True,
+            note="DNP SIP-3 78xx-compatibele schakelregelaar 3,3 V (HW-008): bestukken en R403 uitnemen als de "
+            "primaire LDO thermisch tegenvalt (RA-001 R4/R5)",
+        ),  # fmt: skip
+        _tp("TP410", "AUX24_MOD", S),
+        _tp("TP411", "LDOP_IN", S),
+        _tp("TP412", "SYS_GND", S, "scoopmassa SYS"),
+        _tp("TP413", "3V3_ISO", M, INJECT + "; controller los testen zonder vermogensprint"),
+        _tp("TP414", "12V_ISO", S),
+        _tp("TP415", "ISO_DGND", M, "scoopmassa cel"),
+        *(
+            _tp(f"TP30{i + 1}", n, C)
+            for i, n in enumerate(("TX_SYS", "RX_SYS", "DE_SYS", "TX_ISO", "RX_ISO", "DE_ISO"))
+        ),
+        D.Part(
+            "J603",
+            "Conn2x4",
+            "IO_RESERVE",
+            "Connector_PinHeader_1.27mm:PinHeader_2x04_P1.27mm_Vertical",
+            {
+                "1": "IO_PB9",
+                "2": "IO_PC14",
+                "3": "IO_PC15",
+                "4": "IO_PB2",
+                "5": "IO_PC6",
+                "6": "IO_PA11",
+                "7": "3V3_ISO",
+                "8": "ISO_DGND",
+            },
+            M,
+            status="OPEN",
+            dnp=True,
+            note="DNP reserve-I/O (HW-008): PB2 = ADC_IN19, PA11 = ADC_IN11 (DS13867 Rev 3)",
+        ),  # fmt: skip
+        D.Part(
+            "TH601",
+            "Thermistor",
+            "10k B3380",
+            D.FP["R0603"],
+            {"1": "IO_PB2", "2": "ISO_DGND"},
+            M,
+            "C13564",
+            "NCP18XH103F03RB",
+            "LISTING",
+            dnp=True,
+            note="DNP print-NTC onder de MCU (HW-008, RA-001 R5) op PB2",
+        ),  # fmt: skip
+        _dnp("R603", "R", D.FP["R0603"], "3V3_ISO", "IO_PB2", M, "DNP deler print-NTC", "10kΩ"),
+        _dnp("C604", "C", D.FP["C0603"], "IO_PB2", "ISO_DGND", M, "DNP filter print-NTC", "100nF"),
+    ]
+    return out
+
+
+def power_rc2(parts: list) -> list:
+    """RC2 step 1b + HW-008, power board: RA-001 R3/R7/R9/R17/O-39 and the rework provisions. Open = safe."""
+    drv = {"FAULT": "DRV_IN_N", "GATE_EN": "DRV_IN_P", "12V_ISO": "DRV_VDD"}
+    out = []
+    for p in parts:
+        if p.ref == "U101":  # HW-008: 0 Ohm into IN-, IN+ and VDD; open = output low (SLUSAW9F pin table)
+            p = replace(p, pins={k: drv.get(v, v) if k in ("1", "5", "6") else v for k, v in p.pins.items()})
+        elif p.ref in ("C101", "C102"):
+            p = _renamed(p, {"12V_ISO": "DRV_VDD"})
+        elif p.ref == "U401":
+            p = replace(p, pins={**p.pins, "5": "3V3_ISO_REG"})
+        elif p.ref == "C404":
+            p = replace(p, pins={"1": "3V3_ISO_REG", "2": "ISO_DGND"}, note="C_out LDO, aan de regelaarzijde van R407")
+        elif p.ref == "NT401":
+            p = replace(
+                p, pins={"1": "ISO_GND", "2": "ISO_DGND"},
+                note="RA-001 R9: digitale retour (en die van PS401/driver) naar het sterpunt, niet door ISO_AGND",
+            )  # fmt: skip
+        out.append(p)
+    P, ST, MS, PR, S = "power", "stack", "measurement", "protection", "isolated_supply"
+    for node, (value, why) in R3_SERIES.items():
+        ref = f"R5{20 + list(R3_SERIES).index(node)}"
+        out.append(_passive(ref, "R0603", value, MCU_SIDE[node], node, ST, f"RA-001 R3: {why}"))
+    out += [
+        _zero("R527", "FAULT_CLR_N_MCU", "FAULT_CLR_N", PR, "RA-001 R7: /CLR direct (RC1-gedrag); open = R511 houdt"
+              " /CLR hoog, latch blijft staan"),  # fmt: skip
+        _dnp("C527", "C", D.FP["C0603"], "FAULT_CLR_N_MCU", "FAULT_CLR_N", PR,
+             "DNP RA-001 R7: R527 uit + C527 in = alleen een flank wist de latch (geen auto-retry)"),  # fmt: skip
+        _dnp("D502", "Schottky", "Diode_SMD:D_SOD-323", "POR_N", "OC_N", PR,
+             "DNP RA-001 R17: power-on-preset, latch start in FAULT; alleen bestukken na meting van de tripvertraging"),
+        _dnp("R529", "R", D.FP["R0603"], "3V3_ISO", "POR_N", PR, "DNP RA-001 R17", "100kΩ"),
+        _dnp("C509", "C", D.FP["C0603"], "POR_N", "ISO_DGND", PR, "DNP RA-001 R17: tau 0,1 s", "1uF"),
+        _dnp("R104", "R", D.FP["R1206"], "RES_LO", "SNUB", P, "DNP O-39 snubber R (waarde na meting)"),
+        _dnp("C103", "C", "Capacitor_SMD:C_1210_3225Metric", "SNUB", "PWR_B", P, "DNP O-39 snubber C"),
+        _zero("R105", "FAULT", "DRV_IN_N", P, "HW-008: driver los te testen; open = IN- zwevend = OUT laag"),
+        _zero("R106", "GATE_EN", "DRV_IN_P", P, "HW-008: open = IN+ zwevend = OUT laag; IN+ extern alleen zonder "
+              "celvermogen"),  # fmt: skip
+        _zero("R107", "12V_ISO", "DRV_VDD", P, "HW-008: driverstroom meetbaar; open = geen VDD = UVLO = OUT laag"),
+        _zero("R407", "3V3_ISO_REG", "3V3_ISO", S, "HW-008: U401 los te testen; open = module uit (veilig)"),
+        _tp("TP102", "DRV_IN_N", P),
+        _tp("TP103", "DRV_IN_P", P),
+        _tp("TP104", "GATE_H", P),
+        _tp("TP105", "GATE_L", P),
+        _tp("TP106", "ISO_DRV_GND", P, "scoopmassa driver"),
+        _tp("TP203", "VDSF_SPARE", MS, "reservekanaal U203 (DNP)"),
+        _tp("TP403", "3V3_ISO", S, INJECT),
+        _tp("TP404", "3V3A", S),
+        _tp("TP405", "ISO_AGND", S, "scoopmassa analoog"),
+        _tp("TP406", "ISO_DGND", S, "scoopmassa digitaal; massa voor de labvoeding op TP401"),
+        *(_tp(f"TP5{i:02d}", n, PR) for i, n in enumerate(
+            ("TH_HI", "TH_LO", "UV_DIV", "UVLO_OK", "HB_OK", "GATE_EN", "GATE_CMD", "HB_ISO", "FAULT_CLR_N"), 4)),
+    ]  # fmt: skip
+    return out
 
 
 class Board:
@@ -132,7 +307,7 @@ class Board:
         self.SYMBOLS = SYMBOLS
         used = {p.sheet for p in parts}
         self.SHEETS = {k: v for k, v in {**D.SHEETS, "stack": "Printverbinding"}.items() if k in used}
-        self.SYS_NETS = D.SYS_NETS
+        self.SYS_NETS = D.SYS_NETS | {"3V3_SYS_REG"}  # RC2: U402 output before R408 (HW-008)
         self.BARRIER_PARTS = D.BARRIER_PARTS & {p.ref for p in parts}
         self.GROUND_NETS = D.GROUND_NETS
 
@@ -165,7 +340,7 @@ def boards() -> tuple[Board, Board]:
     pw = Board(
         "power",
         "LC200 RC2 vermogensprint",
-        power + [_stack_connector("J701", "stack")],
+        power_rc2(power) + [_stack_connector("J701", "stack")],
         "LC200 RC2 - vermogensprint (ADR-0015 variant B, HW-010).\\n"
         "Schakelaar, shunt, gate driver, meetketen en de volledige hardwarebeveiliging.\\n"
         "Een celdomein + CHASSIS, geen SYS. Veilig zonder controller: geen 12V_ISO -> UVLO.\\n"
