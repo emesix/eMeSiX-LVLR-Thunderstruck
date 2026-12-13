@@ -18,6 +18,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **RA-001 (13-12):** risicoanalyse op eigen ontwerpfouten. Blokkerend vóór bestelling: R1 (montagegaten/isolatie), R2, R3
   (MCU op veiligheidsnodes), R4 (rekenfout LDO), R6/R8 (RS-485), controle R19. Voorstel: RC2 na akkoord van Vincent.
   Prijsindicatie in HW-007 §9.
+- **HW-008 (13-12), voorstel:** Design for Rework voor RC2. Ontwerpregels (serie-element in een veiligheidspad alleen als
+  open veilig is: nooit op OC_N/Kelvin/barrière), 18 bestukte basic parts, 8 DNP, 29 testpads, ~$2–3 voor 15 prints.
+  ChatGPT's modulaire MCU-idee (Black Pill e.d.) niet in RC2: USB op celpotentiaal; eventueel later ADR-0015. Wacht op Vincent.
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
   Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
 
