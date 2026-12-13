@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full electrical build check (HDA-002 CI, O-49): pytest, ruff, generator determinism, KiCad ERC, netlist.
+# Full electrical build check (HDA-002 CI, O-49): pytest, ruff, generator determinism, KiCad ERC, DRC + schematic parity.
 # Usage: tools/check_all.sh [output-dir]   (default: docs/sync/results). Re-runnable; writes only to output-dir and a tmp copy.
 set -euo pipefail
 
@@ -43,8 +43,17 @@ if command -v kicad-cli >/dev/null; then
   else
     echo "[FAIL] KiCad ERC: $erc" | tee -a "$OUT/summary.txt"; status=1
   fi
+  kicad-cli pcb drc --schematic-parity --severity-all -o "$OUT/drc.rpt" hardware/lc200/kicad/lc200.kicad_pcb >/dev/null 2>&1 || true
+  drc="$(grep -E '^\*\* Found' "$OUT/drc.rpt" | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' -)"
+  if grep -q 'Found 0 DRC violations' "$OUT/drc.rpt" && grep -q 'Found 0 unconnected pads' "$OUT/drc.rpt" \
+      && grep -q 'Found 0 Footprint errors' "$OUT/drc.rpt"; then
+    echo "[OK]   KiCad DRC + schematic parity: $drc" | tee -a "$OUT/summary.txt"
+  else
+    echo "[FAIL] KiCad DRC + schematic parity: $drc" | tee -a "$OUT/summary.txt"; status=1
+  fi
+  sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$OUT/drc.rpt" "$OUT/erc.rpt"
 else
-  echo "[WARN] kicad-cli not found: ERC and netlist comparison skipped (not a full electrical build)" | tee -a "$OUT/summary.txt"
+  echo "[WARN] kicad-cli not found: ERC, DRC and netlist comparison skipped (not a full electrical build)" | tee -a "$OUT/summary.txt"
   status=1
 fi
 

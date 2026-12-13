@@ -3,7 +3,20 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
-## Stand
+## Stand (13-12-2026, prioriteitswijziging Vincent: LC200 rev. A prototype)
+- **Branch:** `claude/lc200-rev-a-prototype`, gestapeld op `claude/architecture-sync-2026-12-13`; aparte PR ter review
+  (niet mergen, niet bestellen zonder opdracht van Vincent). MSP-, fluxgate-, precharge- en RLC-werk ligt stil.
+- **Inhoud:**
+  - schema met de HDA-002-CA's (CA-35 4 × 100 Ω, CA-40 DNP-TVS) en Vincents besluiten (geen F101, 2,5 mm²-draadpads,
+    NTC-pads onderzijde);
+  - layout en routing 50 × 107 mm, 4 lagen;
+  - JLCPCB-pakket in `hardware/lc200/kicad/fab/lc200-rev-a-rc1/`;
+  - documentatie: **HW-007** (release candidate, blokkades per stap, vragen V-1…V-7).
+- **Controle:** `tools/check_all.sh` draait nu ook DRC met schema-pariteit (0/0/0) en `tests/test_pcb_rev_a.py`.
+- **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
+  Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
+
+## Stand architectuursync
 - **Branch:** `claude/architecture-sync-2026-12-13`, PR naar `master` (niet gemerged). Basis = GitHub-`master` `15e97c2`.
 - **Inhoud:** SYNC-001 (architectuursynchronisatie, **voorstel**), ADR-0011…0014 (voorgesteld), HW-003…006, MET-001, FMEA-001,
   HDA-002-disposities, rekenmodellen met tests, `tools/check_all.sh`, `AGENTS.md`.
@@ -26,4 +39,7 @@ Door de e-mailprivacyherschrijving verschillen de hashes. In docs/results genoem
    isolatiearchitectuur. P1: meetketen/lekstroom/contactweerstand, thermiek/donor (zie `docs/sync/HANDOVER-2026-12-13.md`, slot).
 2. **Vincent:** besluiten C-01…C-17 / D-01…D-15 (`docs/sync/SYNC-001-architectuursynchronisatie.md` §4–5), voorop D-01 (MSP ja/nee)
    en D-11 (RSP = LC200?). Fysieke metingen: zie de handover §7.
-3. **Claude:** na de besluiten de uitgestelde HDA-002-schemacorrecties (CA-33, CA-35, CA-40) en eventueel het MSP-schema.
+3. **Vincent (prototype):** vragen V-1…V-7 in HW-007 §6; bevestiging V-1 (contour, gaten) is het enige wat de PCB-bestelling
+   nog nodig heeft. Daarna de bestelling zelf (expliciete opdracht).
+4. **ChatGPT (prototype):** review van de rev. A-PR, vooral reviewpunt R-1 (gate tussen de Kelvin-taps), de barrière bij PS401
+   en de CPL-rotaties.

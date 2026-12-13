@@ -1,5 +1,9 @@
 # HW-002 — LC200 universele geïsoleerde AC/DC-schakelprint, rev. A (12-12-2026)
 
+> **Bijgewerkt 13-12-2026 (prioriteit prototype):** layout, routing en JLCPCB-pakket staan in **HW-007**. Nieuwe
+> meetgegevens van het weerstandspaar (gemeten / afgeleid / voorgesteld) staan in HW-007 §2.1. Wijzigingen in dit
+> document zijn gemarkeerd met *(13-12)*.
+
 Status: **GO voor KiCad-ontwikkeling** (gebruiker, 12-12-2026). Schema, componentkeuze en een **voorlopige**
 plaatsing. **Geen productieorder**; eerst twee prototypes (ADR-0001, ADR-0007 §10). Contour, montagegaten,
 buspositie en mechanische steun volgen na de 3D-scan van de fysieke assemblage.
@@ -17,6 +21,15 @@ catalogusattributen gecontroleerd (JLCPCB-API, 12-12-2026), **OPEN** = geen part
   alleen een rechthoekmodel. De gemengde oriëntatie is de reden voor de eis dat **één PCB zowel recht als 90° gedraaid**
   te monteren is (TS-MECH-07).
 - [V] Maten van de weerstanden (HW-01), het bruikbare vlak (HW-05) en de definitieve posities: na de 3D-scan.
+- *(13-12)* [F] Gemeten door Vincent: profiel 15 × 15 mm, behuizing 60 mm, lip 6 mm, paar 41,99 mm breed, 85 mm
+  inclusief draden, gaten Ø 3,5 mm. Afgeleide hartafstanden 44,2 mm (langs) en 35,7 mm (dwars). Tabel en
+  gatcoördinaten in HW-007 §2.1. **Montageconcept gewijzigd:**
+  - een klembehuizing drukt de weerstanden op het koellichaam en draagt de print;
+  - de print mag breder en langer zijn dan het paar; de grens van 45 × 82 mm vervalt;
+  - er is 1–2 mm ruimte onder de print;
+  - er komt een NTC per weerstand aan de onderzijde, door de klembehuizing heen;
+  - de print draagt geen klemkracht;
+  - de bestukking is enkelzijdig.
 
 ## 2. Werkwijze en bestanden
 | Bestand | Inhoud |
@@ -50,15 +63,15 @@ silkscreen-overlap (geen clearance of kortsluiting).
 | 9 | **Deler 1 MΩ** (O-11) | terugvoeding in een onbestookte rail < 40 µA (TS-MEAS-07); topologieverificatie blijft sluitend met ~2,1 MΩ over een open cel (model, `test_rev_a_divider_impedance…`) |
 | 10 | **Heartbeat via AC-koppeling + ladingpomp + comparator** | statisch hoog of laag geeft nooit HB_OK; uit 2–6 ms na het wegvallen |
 | 11 | **Massaboom met net ties**: ISO_GND (source Q101/shunt) → ISO_DRV_GND, ISO_GND → ISO_AGND → ISO_DGND | ADR-0002; boomstructuur, geen massalus via de ties |
-| 12 | **Primaire 3,3 V uit 24 V met LDO + 2 × 100 Ω voorweerstand** | eenvoudig; de dissipatie tijdens RS-485-zenden vraagt een lage zend-duty (§5) |
+| 12 | **Primaire 3,3 V uit 24 V met LDO + 4 × 100 Ω voorweerstand** *(13-12, CA-35; was 2 × 100 Ω)* | LDO 40 K i.p.v. 108 K boven omgeving bij continu zenden (θJA 212,1 K/W, SBVS186H) |
 | 13 | **Shunt-footprint met Kelvin-taps op de binnenrand** van de pads, met net-tie-padgroepen | padlayout volgens de Isabellenhütte-datasheet; sense loopt niet door de vermogenskoper |
-| 14 | **Banaanbussen, modulezekering, weerstandsaansluiting: plaatshouders (OPEN)** | O-21, O-06/O-29, HW-01; vastleggen na 3D-scan en datasheetkeuze |
-| 15 | **FET-koeling via PCB-koper**, geen beugel. **Aanvulling HDA-002 (CA-33, nog niet in de layout):** PCB-koper + via's zijn het minimale pad; een elektrisch isolerende DNP-thermische interface naar CHASSIS wordt mechanisch gereserveerd en alleen bestukt als de prototypemeting dat vraagt | O-35: geen extra hardware zonder meting; de reservering is geen BOM-uitbreiding |
+| 14 | *(13-12, Vincent)* **Bus: M6-gat Ø 6,4 behouden** (4 mm-bus met M6-draad of M6/M5-bout met kabelschoen; part O-21). **Geen modulezekering op de print**: één centrale hoofdzekering (ADR-0004 #4 gewijzigd). **Weerstandsaansluiting: 2,5 mm² direct gesoldeerd**, gat 2,5 mm, pad 6 mm | flexibele, door Vincent gemaakte verbindingen; de busbars (Legrand 12 × 4 mm, M5) worden apart gekwalificeerd |
+| 15 | **FET-koeling via PCB-koper**, geen beugel. **Aanvulling HDA-002 (CA-33, *(13-12)* in de layout: B.Mask-vensters onder Q101/Q102, HW-007 §4):** PCB-koper + via's zijn het minimale pad; een elektrisch isolerende DNP-thermische interface naar CHASSIS wordt mechanisch gereserveerd en alleen bestukt als de prototypemeting dat vraagt | O-35: geen extra hardware zonder meting; de reservering is geen BOM-uitbreiding |
 
 ## 4. Blokken (elk een eigen schemablad)
 
 ### 4.1 Vermogenssectie (`power.kicad_sch`)
-J101/J102 (bus A/B, plaatshouder) → F101 (modulezekering, OPEN) → RES_HI → twee weerstanden (aansluitingen
+J101/J102 (bus A/B, M6-gat) → *(13-12: F101 vervallen, RES_HI = PWR_A)* → twee weerstanden (aansluitingen
 J103–J106) → RES_LO = drain Q101. Q101/Q102 IPT012N08N5 back-to-back, shunt RS101 tussen de sources (S1 = ISO_GND,
 S2 = SRC_B). TVS D101 SMCJ26CA drain–drain. Kelvin-taps met net ties: VS_A en VS_B op de busvlakken (ADR-0009 #4),
 VS_DA op de drain van Q101. Gate driver U101 met R101 (aan) en R102 (uit), gate pull-down R103, zener DZ101 15 V.
@@ -68,7 +81,7 @@ VS_DA op de drain van Q101. Gate driver U101 met R101 (aan) en R102 (uit), gate 
 ### 4.2 Meetketen (`measurement.kicad_sch`)
 INA181A2 (gain 50) met gematcht filter 10 Ω/10 nF; snel signaal I_FAST naar de comparators, daarna anti-alias
 1 kΩ/10 nF naar de ADC. VREF = 3V3A/2, gebufferd (TLV9064 kanaal 1, 47 Ω isolatie). Drie knooppuntdelers met
-volgers. Fijn V_DS-pad (TLV9062, ×−8,3 rond VREF, ±198 mV) bestukt als **DNP** (TS-DIAG-03). NTC1/NTC2 via JST-PH
+volgers. Fijn V_DS-pad (TLV9062, ×−8,3 rond VREF, ±198 mV) bestukt als **DNP** (TS-DIAG-03). NTC1/NTC2 *(13-12: bedrade NTC's in THT-pads aan de onderzijde, handmontage; was JST-PH)* via JST-PH
 op de weerstanden, NTC3 bij de FET's als DNP.
 - [B] Deler: ±30 V → 0,114…3,026 V, 16,6 mV/LSB. Stroomkanaal: zie TS-MEAS-03 (`sense.py`).
 - [V] De **NTC's op de weerstanden liggen op CHASSIS-potentiaal**: een geïsoleerde uitvoering is nodig en die isolatie
@@ -85,7 +98,7 @@ kanaal 3 = UVLO, kanaal 4 = heartbeat. Window-uitgangen wired-OR op /PRE van de 
 ### 4.4 Geïsoleerde voeding (`isolated_supply.kicad_sch`)
 F401 polyfuse (200 mA hold, 30 V) → B2412S-1WR3 (1500 VDC) → 12V_ISO voor de driver en de LDO TPS70933 → 3V3_ISO,
 ferriet → 3V3A. Minimale last R401/R402 2 × 2,7 kΩ, nullastbegrenzing SMAJ15A (V_BR 16,7–19,2 V, onder de 20 V abs. max van de driver; V_C bij volle piekstroom
-24,4 V, dus de klem beschermt alleen tegen de zwakke overshoot van de DC/DC zonder last, niet tegen een harde surge [V]). Primair: 2 × 100 Ω + TPS70933 → 3V3_SYS.
+24,4 V, dus de klem beschermt alleen tegen de zwakke overshoot van de DC/DC zonder last, niet tegen een harde surge [V]). Primair: 4 × 100 Ω *(13-12, CA-35)* + TPS70933 → 3V3_SYS. *(13-12)* DNP-footprints D302/D303 (RS-485) en D402 (AUX) zonder part (CA-40).
 - [B] Minimale last 8,9 mA bij 12 V (≥ 10 % van 84 mA); bij de laagste rail 7,5 mA, de LDO-last moet ~1 mA aanvullen [V, O-03].
 - [B] Primaire LDO: 0,10 W in rust, **0,51 W tijdens zenden** (40 mA [A]); voorweerstanden 0,16 W elk. Thermisch alleen
   acceptabel bij een lage zend-duty; meten op het prototype [V].
@@ -113,7 +126,10 @@ PB6 = FAULT_CLR_N; PB7/PB8 = HB_OK/UVLO_OK; PB3/PA15 = LED's; SWD op J601 (1,27 
 
 Schakelverliezen bij PDM en de thermische belasting van de FET's in PDM zijn nog niet doorgerekend [V].
 
-## 6. Voorlopige PCB-plaatsing
+## 6. Voorlopige PCB-plaatsing (historisch; vervangen door HW-007)
+*(13-12)* Deze ruimtestudie is vervangen door de layout in HW-007. De generator `generate.py --pcb` blijft bestaan,
+maar het gecommitte bord komt uit `layout_rev_a.py`, `copper_rev_a.py` en `route_rev_a.py`.
+
 Automatische plaatsing (MaxRects-packer in `generate.py`) in zones die de domeinen scheiden: celvermogen bovenaan
 (bussen, zekering, weerstandslippen), dan het SYS_GND-domein (daisy, RS-485, primaire LDO), de barrière (isolator,
 DC/DC), het geïsoleerde domein (MCU, meten, beveiligen), de vermogenstrap en onderaan de tweede weerstandslippen.
@@ -146,12 +162,16 @@ Isolatiegrenzen staan op Cmts.User.
 | J301, J302 | XFCN BH254V-10P | C492442 | LISTING | 3 A per pin volgens catalogus [V] |
 | D501 | BAT54S,215 | C47546 | LISTING | pinout uit de KiCad-bibliotheek [V] |
 | overige | passieven, LED's, polyfuse, SMAJ15A, BZT52C15, JST-PH, ferriet | zie `bom/lc200_bom_full.csv` | LISTING | JLCPCB-API 12-12-2026 |
-| J101/J102, F101, J103–J106 | bus, zekering, weerstandsaansluiting | — | OPEN | O-21, O-06, HW-01 |
+| J101/J102, J103–J106 | bus (M6-gat), weerstandsaansluiting 2,5 mm² *(13-12)*; F101 vervallen | — | OPEN / hand | O-21 |
 
 Prijzen en voorraad zijn een momentopname. Laag op voorraad: STM32C031K6T6 (842), TLV1704AIPWR (401); genoeg voor
 2 prototypes, nog niet voor een batch van 20 met marge.
 
 ## 8. Open punten en blockers voor rev. A
+*(13-12)* De actuele lijst, gescheiden naar PCB-fabricage, assemblage en onder spanning brengen, staat in HW-007 §5.
+De punten hieronder zijn de stand van 12-12. Punt 1 is vervangen door de meting van Vincent, punt 2 voor de zekering
+vervallen en punt 3 vastgelegd (2,5 mm²).
+
 1. **3D-scan** → contour, gaten, bus- en lippositie, en de beslissing over de printlengte (§6).
 2. **O-21** banaanbus-part (≥ 32 A, kraag), **O-06/O-29** modulezekering: bepalen samen het grootste deel van de ruimte.
 3. **HW-01** lipmaat en -positie → aansluiting van de weerstanden (J103–J106, nu 1,5 mm²-draadpads).

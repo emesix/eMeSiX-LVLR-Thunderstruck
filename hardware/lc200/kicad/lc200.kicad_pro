@@ -142,7 +142,7 @@
         "max_error": 0.005,
         "min_clearance": 0.0,
         "min_connection": 0.0,
-        "min_copper_edge_clearance": 0.5,
+        "min_copper_edge_clearance": 0.3,
         "min_groove_width": 0.0,
         "min_hole_clearance": 0.25,
         "min_hole_to_hole": 0.25,
@@ -153,7 +153,7 @@
         "min_text_height": 0.8,
         "min_text_thickness": 0.08,
         "min_through_hole_diameter": 0.3,
-        "min_track_width": 0.2,
+        "min_track_width": 0.1,
         "min_via_annular_width": 0.1,
         "min_via_diameter": 0.5,
         "solder_mask_to_copper_clearance": 0.0,
@@ -290,6 +290,82 @@
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Bus",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.6,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Kelvin",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.25,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.3,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Supply",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": -1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.4,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -297,7 +373,220 @@
     },
     "net_colors": {},
     "netclass_assignments": {},
-    "netclass_patterns": []
+    "netclass_patterns": [
+      {
+        "netclass": "Power",
+        "pattern": "PWR_A"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "RES_LO"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "PWR_B"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "SRC_B"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "ISO_GND"
+      },
+      {
+        "netclass": "Bus",
+        "pattern": "AUX24"
+      },
+      {
+        "netclass": "Bus",
+        "pattern": "SYS_GND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "AUX24_MOD"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "12V_ISO"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "3V3_ISO"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "3V3A"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "3V3_SYS"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "ISO_DGND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "ISO_AGND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "ISO_DRV_GND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "LDOP_IN1"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "LDOP_IN2"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "LDOP_IN3"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "LDOP_IN"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GATE"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GATE_H"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "GATE_L"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "SHUNT_KP"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "SHUNT_KN"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "INA_P"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "INA_N"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "SYS_GND"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/PWR_A"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/RES_LO"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/PWR_B"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/SRC_B"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "*/ISO_GND"
+      },
+      {
+        "netclass": "Bus",
+        "pattern": "*/AUX24"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/SYS_GND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/AUX24_MOD"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/12V_ISO"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/3V3_ISO"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/3V3A"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/3V3_SYS"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/ISO_DGND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/ISO_AGND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/ISO_DRV_GND"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/LDOP_IN1"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/LDOP_IN2"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/LDOP_IN3"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/LDOP_IN"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/GATE"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/GATE_H"
+      },
+      {
+        "netclass": "Supply",
+        "pattern": "*/GATE_L"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "*/SHUNT_KP"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "*/SHUNT_KN"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "*/INA_P"
+      },
+      {
+        "netclass": "Kelvin",
+        "pattern": "*/INA_N"
+      }
+    ]
   },
   "pcbnew": {
     "last_paths": {
