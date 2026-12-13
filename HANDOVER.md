@@ -13,6 +13,8 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - JLCPCB-pakket in `hardware/lc200/kicad/fab/lc200-rev-a-rc1/`;
   - documentatie: **HW-007** (release candidate, blokkades per stap, vragen V-1…V-7).
 - **Controle:** `tools/check_all.sh` draait nu ook DRC met schema-pariteit (0/0/0) en `tests/test_pcb_rev_a.py`.
+- **Proefpas V-1 (13-12):** STL-dummy, paarmal en envelop in `hardware/lc200/mech/lc200-rev-a-rc1/`, generator `mech_rev_a.py`.
+  Verwachte bevinding: J103/J105 liggen boven het weerstandslichaam (HW-007 §8, voorstel B). Wacht op Vincents print en meting.
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
   Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
 

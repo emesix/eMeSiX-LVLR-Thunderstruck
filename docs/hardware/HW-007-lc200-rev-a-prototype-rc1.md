@@ -108,7 +108,7 @@ Fysieke validatie die pas met een prototype kan, blokkeert de bestelling **niet*
 ### 5.1 PCB-fabricage
 | # | Punt | Status |
 |---|---|---|
-| F-1 | Contour 50 × 107 mm en H1–H4 bevestigen (de klembehuizing volgt de print) | **vraag aan Vincent (V-1)** |
+| F-1 | Contour 50 × 107 mm en H1–H4 bevestigen (de klembehuizing volgt de print), **na de fysieke proefpas** (§8) | **V-1; verwachte bevinding J103/J105, §8** |
 | F-2 | Koperdikte en opbouw kiezen bij de bestelling (claims gelden voor 1 oz buiten) | vraag V-2; geen technische blokkade |
 | F-3 | Min. spoor 0,10 mm bij verjongingen tegen de JLCPCB-capaciteit van de gekozen opbouw | controle op de bestelpagina |
 
@@ -150,7 +150,7 @@ Elke vraag heeft een voorgestelde standaardwaarde. Als je "ja" zegt op alle voor
 
 | # | Vraag | Voorstel | Blokkeert |
 |---|---|---|---|
-| V-1 | Contour 50 × 107 mm en M3-gaten H1–H4 (§2) goed voor de klembehuizing? | ja; de klembehuizing volgt de print | PCB-fabricage |
+| V-1 | Contour 50 × 107 mm en M3-gaten H1–H4 (§2) goed voor de klembehuizing? **Fysiek toetsen met de dummy (§8)** | ja, behalve J103/J105 (§8) | PCB-fabricage |
 | V-2 | Koper 1 oz buiten (voldoet aan de claims) of 2 oz voor extra marge? | 1 oz; 2 oz alleen als JLCPCB het voor 4 lagen voordelig aanbiedt | — (keuze) |
 | V-3 | PS401 en J301/J302 door JLCPCB (THT-assemblage) of zelf solderen? | zelf solderen: goedkoper en sneller voor 2 stuks | assemblage |
 | V-4 | Aantallen: 5 PCB's (JLCPCB-minimum), waarvan 2 bestukt? | ja | bestelling |
@@ -165,8 +165,48 @@ python3 hardware/lc200/kicad/tools/layout_rev_a.py       # plaatsing + contour +
 python3 hardware/lc200/kicad/tools/copper_rev_a.py       # netclasses, pours, barrière, Kelvin, fanout, stitching
 python3 hardware/lc200/kicad/tools/route_rev_a.py        # freerouting 2.5 (niet bit-reproduceerbaar)
 python3 hardware/lc200/kicad/tools/fab_rev_a.py          # JLCPCB-pakket
+python3 hardware/lc200/kicad/tools/mech_rev_a.py         # STL-proefpas (openscad + kicad-cli), §8
 tools/check_all.sh                                       # pytest, ruff, generator, ERC, DRC + pariteit
 ```
 Freerouting levert bij elke run een iets andere route op. De gecommitte `lc200.kicad_pcb` is daarom het artefact.
 De controle gebeurt met DRC, schema-pariteit en `tests/test_pcb_rev_a.py`, niet met hergeneratie. Geometrische
 constanten staan in `tools/rev_a_geometry.py` en worden gedeeld door de scripts en de tests.
+
+## 8. Mechanische proefpas en bevinding V-1 (13-12-2026)
+Opdracht van Vincent via PR #3: V-1 fysiek toetsen met een 1:1-dummy op de Bambu, zonder klembehuizing. Bestanden,
+printinstructie en maatcontrole staan in `hardware/lc200/mech/lc200-rev-a-rc1/README.md`.
+
+**Controles:**
+- De gaten van de dummy zijn gelijk aan de Excellon-bestanden van het bestelpakket (`test_dummy_holes_equal_the_fab_drill_files`).
+- De buitenmaten zijn 1:1.
+- De `.scad`-bronnen zijn gelijk aan de generator.
+- De afgeleide gatmaten van het paar volgen uit de metingen (`test_derived_lip_hole_pattern…`, verzoek uit het
+  meetaddendum PR #2).
+
+**Bevinding (analyse, door de proefpas te bevestigen):** J103/J105 (PWR_A ↔ RES_HI) liggen boven het weerstandslichaam.
+- Onder de print is daar maar 1–2 mm ruimte.
+- De RES_HI-draden komen uit onder het SYS-domein (y 9,5–22).
+- Gevolg: de pads zijn niet bereikbaar zonder een draad over het profiel of onder het SYS-domein door.
+- J104/J106 (RES_LO) liggen wel naast het lichaam.
+- Strikte xfail: `test_resistor_wire_pads_are_reachable_beside_the_body`.
+
+**Voorstel B (nog niet uitgevoerd, wacht op de proefpas):** het paar ~20 mm naar beneden schuiven.
+- Lichaam van y 42 tot 102: de RES_HI-draden komen dan onder het PWR_A-eiland uit (y 29,5–42), waar J103/J105 al
+  liggen. J105 schuift daarbij iets omhoog.
+- J104/J106 verhuizen naar de onderrand.
+- De print wordt ~117 mm lang.
+- De vermogenstrap mag boven het lichaam blijven: dat zijn SMD-parts aan de bovenzijde.
+
+Of dit klopt hangt af van wat de proefpas bevestigt: één draad per einde, in het midden van het profiel, ~12,5 mm lang
+(ASSUME).
+
+**Onderzijde:** dit is meer dan de aangenomen 1–2 mm vrije ruimte (`test_underside_protrusions_exceed_the_assumed_gap`).
+De klembehuizing heeft daar openingen nodig (V-6). Wat er uitsteekt:
+
+| Onderdeel | Uitsteek onder de print | Bron |
+|---|---|---|
+| IDC-pinnen | 1,4 mm | KiCad-model |
+| PS401-pinnen | 3 mm | ASSUME, niet geknipt |
+| Draadpads | keep-out 4 mm | voorstel |
+| M6-moer | keep-out 6 mm | voorstel |
+| NTC-kolommen | keep-out 6 mm | voorstel |
