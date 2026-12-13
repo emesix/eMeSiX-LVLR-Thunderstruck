@@ -21,6 +21,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **HW-008 (13-12), voorstel:** Design for Rework voor RC2. Ontwerpregels (serie-element in een veiligheidspad alleen als
   open veilig is: nooit op OC_N/Kelvin/barrière), 18 bestukte basic parts, 8 DNP, 29 testpads, ~$2–3 voor 15 prints.
   ChatGPT's modulaire MCU-idee (Black Pill e.d.) niet in RC2: USB op celpotentiaal; eventueel later ADR-0015. Wacht op Vincent.
+- **HW-009 + ADR-0015 (13-12), studie/voorstel:** A monolithisch+DfR / B vermogen+controller / C drie lagen. Advies: B als
+  de hoogte ≥ ~35 mm boven de vermogensprint is (hele trip-keten op de vermogensprint, 19 netten over 2 × 13, SYS-domein
+  naar de controller), anders A; C afgewezen. Wacht op Vincent (hoogte, keuze).
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
   Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
 
