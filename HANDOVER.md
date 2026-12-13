@@ -28,7 +28,7 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   9,6 mm), +10 mm tussen de prints, gecodeerde box header 2 × 13 met flatcable, SWD alleen via een USB-isolator, 15 + 15
   prints $363–481 (ESTIMATE). Open: proefpas, audit. Volgende stap: generator splitsen.
 - **R21 opgelost (Vincent 13-12):** AUX = aparte gestabiliseerde 24 V/5 A (120 W) voor het hele systeem; de Arrinew-lader
-  is testapparatuur. PS401 blijft. Begroting 60,8 W worst case (10 × LC200 + 35 W reserveringen), HW-010 §10.
+  is een testobject (~€30), geen AUX. PS401 blijft. Begroting 60,8 W worst case (10 × LC200 + 35 W reserveringen), HW-010 §10.
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
   Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
 

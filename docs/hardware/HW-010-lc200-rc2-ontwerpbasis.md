@@ -113,7 +113,7 @@ reserve-I/O.
   - de toekomstige MSP;
   - de ventilatoren;
   - de centrale besturing.
-- De Arrinew-acculader (12 V/12 A, 24 V/8,5 A, automatische laadregeling, pulsmodus) is **testapparatuur, geen AUX**.
+- De Arrinew-acculader (12 V/12 A, 24 V/8,5 A, automatische laadregeling, pulsmodus) is een **goedkope consumentenlader (~€30) en een testobject: geen AUX, geen referentie**.
   Het is geen gestabiliseerde voeding, en zonder accu is niet gegarandeerd dat hij spanning levert.
 - **PS401 blijft.** Het ingangsbereik (21,6–26,4 V, piek 30 V/1 s) dekt een gestabiliseerde 24 V-voeding.
   - Een module met 9–36 V ingang is niet nodig: geen herontwikkeling van de voedingsarchitectuur.
