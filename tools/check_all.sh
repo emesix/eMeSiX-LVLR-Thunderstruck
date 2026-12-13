@@ -18,6 +18,7 @@ if uv run pytest -q -rsx --junitxml="$OUT/pytest-junit.xml" >"$OUT/pytest.txt" 2
 else
   echo "[FAIL] pytest: $(tail -1 "$OUT/pytest.txt")" | tee -a "$OUT/summary.txt"; status=1
 fi
+sed -i 's/ hostname="[^"]*"//' "$OUT/pytest-junit.xml"  # no machine name in published results
 
 if uv run ruff check . >"$OUT/ruff.txt" 2>&1 && uv run ruff format --check . >>"$OUT/ruff.txt" 2>&1; then
   echo "[OK]   ruff check + format" | tee -a "$OUT/summary.txt"
