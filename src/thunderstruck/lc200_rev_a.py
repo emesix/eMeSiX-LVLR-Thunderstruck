@@ -51,8 +51,8 @@ class RevA:
     r_bleed: float = 2.7e3 / 2  # REQ schematic R401 // R402
     # primary 3.3 V for isolator side A + RS-485
     v_aux: float = 24.0  # REQ O-13
-    r_drop: float = 200.0  # REQ schematic R403 + R404 in series
-    n_drop: int = 2  # REQ schematic: number of equal series resistors in r_drop
+    r_drop: float = 400.0  # REQ schematic R403..R406 in series (CA-35)
+    n_drop: int = 4  # REQ schematic: number of equal series resistors in r_drop
     theta_ja_ldo: float = 212.1  # VERIFY checked: TPS709 DBV R_thetaJA, JEDEC board (SBVS186H); real board differs
     i_tx: float = 40e-3  # ASSUME SP3485 driving a bus terminated at both ends, plus isolator side A
 

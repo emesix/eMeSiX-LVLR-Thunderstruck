@@ -119,6 +119,18 @@ def write_footprints():
  (pad "4" smd rect (at {5.6 / 2 + 0.25:.3f} 0) (size 0.5 0.5) (layers "F.Cu"))
 )
 """)
+    # Resistor wire pad (Vincent 13-12-2026): 2.5 mm2 copper soldered directly; finished hole 2.5 mm, pad 6 mm
+    (pretty / "SolderWire_2.5sqmm_D2.5mm_Pad6mm.kicad_mod").write_text("""(footprint "SolderWire_2.5sqmm_D2.5mm_Pad6mm"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "Direct solder pad for a 2.5 mm2 wire, plated hole 2.5 mm finished, pad 6 mm")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 -4.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "WIRE" (at 0 4.2 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "B.CrtYd"))
+ (pad "1" thru_hole circle (at 0 0) (size 6 6) (drill 2.5) (layers "*.Cu" "*.Mask"))
+)
+""")
     # SIP-4 isolated DC/DC, YLPTEC B_S-1WR3 drawing: 11.5 x 6.0 mm body, pitch 2.54, hole 1.0 mm recommended.
     (pretty / "DCDC_SIP4_P2.54mm.kicad_mod").write_text("""(footprint "DCDC_SIP4_P2.54mm"
  (version 20240108) (generator "lc200_gen") (layer "F.Cu")
@@ -322,21 +334,22 @@ def write_bom():
     for p in D.PARTS:
         if p.symbol in ("TestPoint", "NetTie_2", "Jumper"):
             continue
-        key = (p.value, p.footprint, p.lcsc, p.mpn, p.status, p.dnp)
+        asm = "DNP" if p.dnp else p.extra.get("assembly", "JLCPCB" if p.lcsc else "OPEN")
+        key = (p.value, p.footprint, p.lcsc, p.mpn, p.status, p.dnp, asm)
         groups.setdefault(key, []).append(p.ref)
     rows = sorted(groups.items(), key=lambda kv: kv[1][0])
     with open(OUT / "bom" / "lc200_bom_jlcpcb.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, fp, lcsc, mpn, _status, dnp), refs in rows:
-            if dnp or not lcsc:
+        for (value, fp, lcsc, mpn, _status, _dnp, asm), refs in rows:
+            if asm != "JLCPCB":
                 continue
             w.writerow([mpn or value, ",".join(refs), fp.split(":")[-1], lcsc])
     with open(OUT / "bom" / "lc200_bom_full.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["Designator", "Qty", "Value", "MPN", "LCSC", "Footprint", "Status", "DNP"])
-        for (value, fp, lcsc, mpn, status, dnp), refs in rows:
-            w.writerow([",".join(refs), len(refs), value, mpn, lcsc, fp, status, "DNP" if dnp else ""])
+        w.writerow(["Designator", "Qty", "Value", "MPN", "LCSC", "Footprint", "Status", "DNP", "Assembly"])
+        for (value, fp, lcsc, mpn, status, dnp, asm), refs in rows:
+            w.writerow([",".join(refs), len(refs), value, mpn, lcsc, fp, status, "DNP" if dnp else "", asm])
 
 
 # =========================================================================== PCB (pcbnew)
