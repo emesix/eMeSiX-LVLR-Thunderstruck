@@ -46,6 +46,9 @@ Opschaling (20/40 modules) kan per module. Voeding, koeling, busbars en vooral d
 ## 4. Daisy-chain-bus
 Twee identieke connectoren bovenop, 1:1 doorgelust. Voorlopige signaallijst:
 
+> **Wijziging 13-12-2026 (Vincent, HW-010 §2a):** in RC2 wordt de daisy een buskabel: één flatcable met een
+> IDC-stekker per module en één header per print. De signaallijst blijft gelijk.
+
 | Signaal | Pinnen | Opmerking |
 |---|---|---|
 | AUX+ | 2 | parallel vanwege de stroom (§5) |

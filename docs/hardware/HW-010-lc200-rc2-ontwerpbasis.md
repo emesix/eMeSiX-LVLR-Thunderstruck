@@ -35,6 +35,27 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
   - kabels kant-en-klaar kopen of met één mal persen;
   - een doorgangstest van elke kabel bij de ingangscontrole.
 
+## 2a. Systeemkabel: één buskabel in plaats van een daisy-chain (Vincent 13-12)
+- **Eén lange 10-aderige flatcable met een IDC-stekker per module**, net als een oude IDE-kabel. Per controller komt
+  er dan **één** 2 × 5-header (J301). J302 vervalt.
+- **Wat dat oplevert:**
+  - ~214 mm² en een connector minder op de krappe controller;
+  - een slecht contact bij één module treft alleen die module. Bij een daisy-chain valt alles erachter uit;
+  - AUX loopt door een ononderbroken ader in plaats van via twee contacten en printbanen per module.
+    De daisy-berekening (§10) is daardoor de pessimistische grens.
+- **RS-485:**
+  - de aftakking is alleen de printbaan naar U302, dus de stub blijft kort;
+  - terminatie alleen aan de twee **uiteinden** van de kabel (JP301 op de laatste module, of op de MSP/main);
+  - twee armen vanuit de main mogen, mits de main dan **midden** in één bus zit, zonder eigen terminatie.
+    Anders worden het twee afzonderlijke RS-485-poorten.
+- **Pinout ongewijzigd** (ADR-0007): 1–2 AUX24, 3–4 SYS_GND, 5 A, 6 B, 7 HEARTBEAT, 8 SYNC, 9–10 reserve.
+  - Een verkeerd geperste stekker legt pin n op 11 − n. AUX komt dan op de lege pinnen 9–10 en de module blijft
+    spanningsloos.
+  - In het slechtste geval verstoort hij de heartbeat-ader, en dan gaan alle modules uit: de veilige kant.
+  - De doorgangstest van elke kabel blijft verplicht.
+- De aderdoorsnede van de flatcable (meestal 28 AWG) en de stroom per ader: **VERIFY** bij de kabelkeuze.
+  De eerste meter voert worst case ~1,1 A over twee aders. Met twee armen is dat per arm de helft.
+
 ## 3. Hoogtebudget (70 mm binnenhoogte)
 | Laag | mm | Tag |
 |---|---|---|
