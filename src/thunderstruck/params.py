@@ -118,7 +118,7 @@ class AuxBus:
 PS401_VIN_MIN = 21.6
 PS401_VIN_MAX = 26.4
 PS401_VIN_SURGE = 30.0
-AUX_FEED_TOL = 0.10  # REQ RA-001 R21: AUX feed regulated 24 V +-10 % separate regulated PSU (HW-010 §10); never a charger
+AUX_FEED_TOL = 0.10  # REQ RA-001 R21: regulated 24 V PSU +-10 % (HW-010 §10), never a charger
 
 AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)
 AUX_24V = AuxBus(v_feed=24.0, v_min_module=21.6)
