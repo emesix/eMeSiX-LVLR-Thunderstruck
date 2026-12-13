@@ -3,6 +3,7 @@
 
     python3 hardware/lc200/kicad/tools/generate.py            # symbols, schematic, BOM
     python3 hardware/lc200/kicad/tools/generate.py --pcb      # + preliminary PCB placement (needs KiCad's pcbnew)
+    python3 hardware/lc200/kicad/tools/generate.py --rc2      # RC2: power board + controller board (lc200_rc2.py)
 
 Uses the system python3 for --pcb (pcbnew is not on PyPI). The output is a starting point for manual work
 in KiCad: schematic connectivity is by net labels, the PCB is placement only (no routing, placeholder outline).
@@ -23,6 +24,16 @@ NS = uuid.UUID("6f1d3c52-6a8e-4f1e-9b2a-1c0de00c2000")
 G = 2.54
 FONT = "(effects (font (size 1.27 1.27)))"
 HIDE = "(effects (font (size 1.27 1.27)) (hide yes))"
+
+
+def use(design, out: Path, project: str):
+    """Point the writers at another design (an object with the lc200_design interface), output dir and project."""
+    global D, OUT, PROJECT
+    D, OUT, PROJECT = design, Path(out), project
+
+
+def _title() -> str:
+    return getattr(D, "TITLE", "LC200 rev. A")
 
 
 def uid(*key) -> str:
@@ -279,7 +290,7 @@ def write_schematic():
         names = {p.symbol for p in parts + fl}
         body = place_sheet(sheet, parts, fl)
         (OUT / f"{sheet}.kicad_sch").write_text(
-            header(f"LC200 rev. A - {title}", sheet) + lib_symbols(names) + "\n" + "\n".join(body) + "\n)\n"
+            header(f"{_title()} - {title}", sheet) + lib_symbols(names) + "\n" + "\n".join(body) + "\n)\n"
         )
     # root
     rows = []
@@ -294,7 +305,7 @@ def write_schematic():
             f"(effects (font (size 1.27 1.27)) (justify left top)))\n"
             f" (instances (project {q(PROJECT)} (path {q('/' + ROOT)} (page {q(str(i + 2))})))))"
         )
-    notes = (
+    notes = getattr(D, "NOTES", None) or (
         "LC200 rev. A - universele geisoleerde AC/DC-schakelprint (ADR-0009).\\n"
         "Bladen apart reviewbaar: vermogen, meetketen, hardwarebeveiliging,\\n"
         "geisoleerde voeding, communicatie, controller.\\n"
@@ -307,7 +318,7 @@ def write_schematic():
         f"(uuid {q(uid('rootnote'))}))"
     )
     (OUT / f"{PROJECT}.kicad_sch").write_text(
-        header("LC200 rev. A - overzicht", "root")
+        header(f"{_title()} - overzicht", "root")
         + "(lib_symbols)\n"
         + "\n".join(rows)
         + '\n(sheet_instances (path "/" (page "1")))\n)\n'
@@ -316,16 +327,18 @@ def write_schematic():
 
 def write_project_files():
     (OUT / "sym-lib-table").write_text(
-        '(sym_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/lc200.kicad_sym")'
-        '(options "")(descr "LC200 project symbols"))\n)\n'
+        '(sym_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/'
+        + PROJECT
+        + '.kicad_sym")(options "")(descr "LC200 project symbols"))\n)\n'
     )
     (OUT / "fp-lib-table").write_text(
-        '(fp_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/lc200.pretty")'
-        '(options "")(descr "LC200 project footprints"))\n)\n'
+        '(fp_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/'
+        + PROJECT
+        + '.pretty")(options "")(descr "LC200 project footprints"))\n)\n'
     )
     pro = OUT / f"{PROJECT}.kicad_pro"
     if not pro.exists():
-        pro.write_text('{\n  "meta": {"filename": "lc200.kicad_pro", "version": 1},\n  "sheets": []\n}\n')
+        pro.write_text('{\n  "meta": {"filename": "' + PROJECT + '.kicad_pro", "version": 1},\n  "sheets": []\n}\n')
 
 
 # =========================================================================== BOM
@@ -338,14 +351,14 @@ def write_bom():
         key = (p.value, p.footprint, p.lcsc, p.mpn, p.status, p.dnp, asm)
         groups.setdefault(key, []).append(p.ref)
     rows = sorted(groups.items(), key=lambda kv: kv[1][0])
-    with open(OUT / "bom" / "lc200_bom_jlcpcb.csv", "w", newline="") as f:
+    with open(OUT / "bom" / f"{PROJECT}_bom_jlcpcb.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         for (value, fp, lcsc, mpn, _status, _dnp, asm), refs in rows:
             if asm != "JLCPCB":
                 continue
             w.writerow([mpn or value, ",".join(refs), fp.split(":")[-1], lcsc])
-    with open(OUT / "bom" / "lc200_bom_full.csv", "w", newline="") as f:
+    with open(OUT / "bom" / f"{PROJECT}_bom_full.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Qty", "Value", "MPN", "LCSC", "Footprint", "Status", "DNP", "Assembly"])
         for (value, fp, lcsc, mpn, status, dnp, asm), refs in rows:
@@ -392,7 +405,7 @@ def write_pcb():
     loaded = []
     for p in D.PARTS:
         lib, name = p.footprint.split(":")
-        path = OUT / f"{PROJECT}.pretty" if lib == PROJECT else libroot / f"{lib}.pretty"
+        path = OUT / f"{PROJECT}.pretty" if lib == "lc200" else libroot / f"{lib}.pretty"
         fp = pcbnew.FootprintLoad(str(path), name)
         if fp is None:
             raise SystemExit(f"footprint not found: {p.footprint}")
@@ -549,14 +562,25 @@ def write_pcb():
     )
 
 
-def main():
-    (OUT / "bom").mkdir(exist_ok=True)
+def build():
+    (OUT / "bom").mkdir(parents=True, exist_ok=True)
     write_symbol_lib()
     write_footprints()
     write_schematic()
     write_project_files()
     write_bom()
     print(f"schematic: {len(D.PARTS)} parts, {len(D.nets())} nets, {len(flags_needed())} PWR_FLAGs")
+
+
+def main():
+    if "--rc2" in sys.argv:
+        import lc200_rc2
+
+        for board, out, project in lc200_rc2.projects():
+            use(board, out, project)
+            build()
+        return
+    build()
     if "--pcb" in sys.argv:
         write_pcb()
 

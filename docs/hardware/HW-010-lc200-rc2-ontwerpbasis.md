@@ -140,6 +140,11 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 ## 9. Volgorde en status
 1. Generator splitsen in twee KiCad-projecten (power/controller), met de correcties uit §6 en de DfR-onderdelen.
    Nieuwe onderdelen eerst tegen de datasheet en de LCSC-voorraad.
+   - **1a (gedaan, 13-12):** zuivere splitsing van de RC1-netlijst in `hardware/lc200/kicad-rc2/`
+     (`lc200_rc2.py`, `generate.py --rc2`): vermogensprint 110 onderdelen, controller 44, ERC 0/0 op beide.
+     De 19 netten over J701/J702 zijn gelijk aan HW-009 §4. Pinout bestand tegen een gedraaide stekker
+     (`tests/test_rc2_split.py`).
+   - **1b:** de correcties uit §6 en de DfR-onderdelen, elk als eigen stap.
 2. ERC/DRC/parity per print, tests per RA-001-punt (de xfails voor R1/R2 worden groen).
 3. Layout: vermogensprint (contour B, R1-keep-outs), controller ~50 × 45 mm naast de FET-zone.
 4. STL: beide prints en de complete stack in de behuizing van 70 mm.

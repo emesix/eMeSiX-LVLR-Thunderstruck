@@ -30,7 +30,9 @@ fi
 # generator determinism: regenerate the schematic in a copy, the committed files must not change
 git archive HEAD | tar -x -C "$TMP"
 if (cd "$TMP" && git init -q && git add -A && git -c user.name=x -c user.email=x@x commit -qm base \
-    && python3 hardware/lc200/kicad/tools/generate.py >/dev/null 2>&1 && git diff --quiet); then
+    && python3 hardware/lc200/kicad/tools/generate.py >/dev/null 2>&1 \
+    && python3 hardware/lc200/kicad/tools/generate.py --rc2 >/dev/null 2>&1 \
+    && git diff --quiet && test -z "$(git status --porcelain)"); then
   echo "[OK]   generator reproduces the committed KiCad files" | tee -a "$OUT/summary.txt"
 else
   echo "[FAIL] generator output differs from the committed files" | tee -a "$OUT/summary.txt"; status=1
@@ -44,6 +46,16 @@ if command -v kicad-cli >/dev/null; then
   else
     echo "[FAIL] KiCad ERC: $erc" | tee -a "$OUT/summary.txt"; status=1
   fi
+  for sch in power/lc200_power controller/lc200_ctrl; do  # RC2 (HW-010): schematics only until the layout exists
+    rpt="$OUT/erc_rc2_$(basename "$sch").rpt"
+    kicad-cli sch erc --severity-all -o "$rpt" "hardware/lc200/kicad-rc2/$sch.kicad_sch" >/dev/null 2>&1 || true
+    sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
+    if grep -qE 'ERC messages: 0 ' "$rpt"; then
+      echo "[OK]   KiCad ERC RC2 $(basename "$sch"): $(grep -E 'ERC messages' "$rpt")" | tee -a "$OUT/summary.txt"
+    else
+      echo "[FAIL] KiCad ERC RC2 $(basename "$sch"): $(grep -E 'ERC messages' "$rpt" || echo 'no summary')" | tee -a "$OUT/summary.txt"; status=1
+    fi
+  done
   kicad-cli pcb drc --schematic-parity --severity-all -o "$OUT/drc.rpt" hardware/lc200/kicad/lc200.kicad_pcb >/dev/null 2>&1 || true
   drc="$(grep -E '^\*\* Found' "$OUT/drc.rpt" | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' -)"
   if grep -q 'Found 0 DRC violations' "$OUT/drc.rpt" && grep -q 'Found 0 unconnected pads' "$OUT/drc.rpt" \

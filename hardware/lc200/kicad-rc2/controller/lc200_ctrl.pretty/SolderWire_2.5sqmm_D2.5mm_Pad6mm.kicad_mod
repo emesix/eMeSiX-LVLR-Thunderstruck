@@ -1,0 +1,10 @@
+(footprint "SolderWire_2.5sqmm_D2.5mm_Pad6mm"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "Direct solder pad for a 2.5 mm2 wire, plated hole 2.5 mm finished, pad 6 mm")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 -4.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "WIRE" (at 0 4.2 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "B.CrtYd"))
+ (pad "1" thru_hole circle (at 0 0) (size 6 6) (drill 2.5) (layers "*.Cu" "*.Mask"))
+)
