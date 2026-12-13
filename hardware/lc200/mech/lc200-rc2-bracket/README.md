@@ -30,6 +30,28 @@ de warmte gaat metaal op metaal.
 - **Eerst het proefblokje.** Zet een insert in elk gat en kies de maat die strak vastzit zonder te scheuren. Is dat
   niet 4,0 mm, dan pas ik `INSERT_D` aan en genereer ik opnieuw.
 
+## Pasproef (13-12-2026): goedgekeurd door Vincent
+- Geprint: frame **v5** (21,6 g, 360 lagen; foto van de printer eerder in de sessie). v6 verschilt alleen in de
+  insertposities (x 4/38 i.p.v. 8/34) en een printplatform over de volle 42 mm; v6 is nog niet geprint.
+- Beide weerstanden (100 W, 1,2 Ω) liggen in het frame. De flenzen liggen op de lippen en de draadlippen steken aan
+  de korte kant naar buiten (foto's 2–5).
+- Foto 1 (zijaanzicht op tafel): de profielen steken onder het frame uit. Het frame raakt het vlak niet en de
+  weerstanden dragen, zoals bedoeld (`LIFT`).
+- Gezien op de foto's, niet gemeten: wat supportresten aan de korte kant en kleine afbrokkeling bij de binnenhoeken
+  van de rails. Cosmetisch; bij de definitieve print (ASA/ABS) opnieuw bekijken.
+- Niet beoordeeld in deze pasproef: inserts, klemkracht na aandraaien op het koellichaam, gedrag als het warm is
+  (HW-010 §11, kwalificatie §7).
+
+| Foto | Inhoud |
+|---|---|
+| [1](photos/fit-v5-1.jpg) | zijaanzicht: profielen onder het frame uit |
+| [2](photos/fit-v5-2.jpg) | bovenaanzicht, draadlippen rechts |
+| [3](photos/fit-v5-3.jpg) | schuin, draadlippen voor |
+| [4](photos/fit-v5-4.jpg) | schuin, andere kant |
+| [5](photos/fit-v5-5.jpg) | bovenaanzicht |
+
+Foto's zonder EXIF (geen locatie- of toestelgegevens), verkleind tot 1600 px.
+
 ## Montagevolgorde (geen verstopte schroeven)
 1. **Koellichaam:**
    - boormal op de plek van het paar leggen en vastklemmen;
