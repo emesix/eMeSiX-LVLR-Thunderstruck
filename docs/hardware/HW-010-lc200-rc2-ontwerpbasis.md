@@ -43,29 +43,48 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
   Twee armen van 1-in-5 vanuit de main bedienen 10 modules.
 - Per controller komt er **één** SATA-voedingsconnector (apparaatzijde, male). J301/J302 (2 × 5 IDC) vervallen.
 
-**Pin-indeling (SATA power: elke ader bedient een groep van drie pinnen):**
+**Pin-indeling (SATA power: elke ader bedient een groep van drie pinnen; volgorde in de kabel = groepsvolgorde):**
 
 | SATA-pinnen | PC-functie | LC200 | Waarom |
 |---|---|---|---|
-| 1–3 | 3,3 V | RS485_A | |
-| 4–6 | GND (pin 4 lang) | HEARTBEAT | een PC-voeding legt hier GND op: een statisch niveau, dus de gate blijft uit (AC-koppeling, ADR-0004) |
-| 7–9 | 5 V | RS485_B | 5 V en 3,3 V liggen binnen het common-mode-bereik van RS-485 |
+| 1–3 | 3,3 V | RS485_A | A en B naast elkaar, aan één kant van de kabel |
+| 4–6 | GND (pin 4 lang) | RS485_B | |
+| 7–9 | 5 V | AUX24 | DC-ader tussen de bus en de massa |
 | 10–12 | GND (pin 12 lang) | SYS_GND | massa maakt als eerste contact |
-| 13–15 | 12 V | AUX24 | een PC-voeding geeft 12 V: onder het bereik van PS401 (21,6 V), dus geen start en geen schade (VERIFY) |
+| 13–15 | 12 V | HEARTBEAT | **buitenste ader, alleen naast SYS_GND**: geen overspraak van A/B |
 
-**Te controleren vóór gebruik:**
-- **Aantal aders in de gekochte kabel.** Goedkope splitters hebben soms maar 4 aders, zonder de 3,3 V-ader. Met een
-  doorgangstest per pingroep vaststellen dat er 5 aparte aders zijn.
+**Waarom HEARTBEAT niet tussen A en B ligt** (review ChatGPT 13-12; een eerdere versie van deze tabel had dat wel):
+- Elke module heeft op HEARTBEAT alleen R306 = 100 kΩ naar SYS_GND. Bij 5 modules per arm is dat 20 kΩ.
+- **Bij een gebroken heartbeatader zweeft het stuk erachter** op die 20 kΩ. RS-485-verkeer op een ader ernaast kan dan
+  via de kabelcapaciteit pulsen inkoppelen. Die pulsen kunnen de ladingspomp een heartbeat laten zien.
+- Dat is één enkele fout die de watchdog uitschakelt.
+- **Maatregelen in RC2:**
+  - HEARTBEAT als buitenste ader, alleen naast SYS_GND;
+  - R306 omlaag naar 10 kΩ (bron belast: 10 × 10 kΩ = 1 kΩ, 3,3 mA bij 3,3 V);
+  - DNP-footprint voor een C over R306 (RC-filter), te vullen na de meting.
+- **Kwalificatieproef (§7):**
+  - heartbeatbron los, met maximaal RS-485-verkeer: HB_OK moet afvallen;
+  - HEARTBEAT apart kortgesloten naar A en naar B, zonder vermogensbelasting: HB_OK moet afvallen.
+
+**Verkeerd aansluiten:**
+- **Een pc-voeding op een LC200:** gedrag **niet gespecificeerd**. AUX krijgt 5 V, buiten het bereik van PS401
+  (21,6–26,4 V). De datasheet zegt niets over gedrag daaronder. HEARTBEAT krijgt 12 V statisch: de gate blijft uit,
+  maar U301 kan via R305 beschadigd raken.
+  - Een eerdere versie zei "12 V op AUX: geen schade". Dat volgde niet uit de datasheet, en de primaire LDO zou er
+    gewoon op werken. Die bewering is ingetrokken.
+- **Een Thunderstruck-kabel in een pc-schijf:** 24 V op de 5 V-ingang. Dat is schade.
+- **Maatregel:** kabels en connectoren labelen ("24 V – niet voor pc"), en geen pc-voeding in de behuizing. Een
+  mechanische blokkering zou de standaardconnector onbruikbaar maken; dat weegt niet op tegen een label.
+
+**Te controleren vóór gebruik (doorgangstest, 5 minuten):**
+- **5 aparte aders:** goedkope splitters missen soms de 3,3 V-ader.
+- **De twee oorspronkelijke massagroepen (4–6 en 10–12) zijn nergens onderling verbonden**, niet in de kabel en niet
+  in een stekker.
 - **Printconnector:** JLCPCB heeft op 13-12 geen losse 15-polige SATA-voedingsconnector op voorraad. Hij wordt dus
-  apart gekocht en met de hand gesoldeerd. Footprint uit de tekening van het gekochte onderdeel (VERIFY). De KiCad-
-  bibliotheek heeft alleen de combinatie 7 + 15 (Amphenol 10029364), die ook bruikbaar is als de datapinnen vrij blijven.
-- **Stroom:** 18 AWG is ruim voor ~1,1 A per arm. De pinrating van de connector: VERIFY.
-
-**Restrisico:**
-- Een Thunderstruck-kabel in een pc-apparaat zet 24 V op de 12 V-ingang. De kabels daarom labelen ("24 V,
-  niet voor pc").
-- RS-485 over niet-getwiste aders is aanvaardbaar bij korte kabels binnen de behuizing.
-- RS-485-terminatie alleen aan de twee verre uiteinden (JP301), niet op de main als die midden in de bus zit.
+  apart gekocht en met de hand gesoldeerd. Footprint uit de tekening van het gekochte onderdeel (VERIFY).
+- **Stroom:** twee armen van 1-in-5 met de main in het midden, ~0,55 A worst case per arm, op 18 AWG. De pinrating van
+  de connector: VERIFY.
+- **RS-485:** terminatie alleen aan de twee verre uiteinden (JP301), niet op de main.
 
 ## 3. Hoogtebudget (70 mm binnenhoogte)
 | Laag | mm | Tag |
@@ -131,6 +150,8 @@ reserve-I/O.
   MCU-zone (O-35).
 - 39,6 A piek: alleen voor toekomstige AC-configuraties, als puls.
 - De primaire toepassing blijft kortstondige startmotorbelasting.
+- **Heartbeat-foutproef** (§2a): bron los met maximaal RS-485-verkeer, en HEARTBEAT kortgesloten naar A en naar B.
+  HB_OK moet in alle gevallen afvallen.
 - Pas na de meting: eventuele gap pad (CA-33), en daarna een koellichaam aan CHASSIS.
 
 ## 8. Kosten: 15 vermogensprints + 15 controllerprints
