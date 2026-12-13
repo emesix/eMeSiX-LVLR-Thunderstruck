@@ -171,3 +171,10 @@ def primary_ldo_dissipation(i: float, rev: RevA = REV_A, v_out: float = 3.3) -> 
     """(LDO, each series resistor) dissipation in W at primary current i."""
     v_in = rev.v_aux - i * rev.r_drop
     return (v_in - v_out) * i, i**2 * rev.r_drop / rev.n_drop
+
+
+def primary_ldo_worst_case(rev: RevA = REV_A, v_out: float = 3.3) -> tuple[float, float]:
+    """(current, LDO dissipation) at the maximum: P = (V_aux - V_out - i R) i peaks at i = (V_aux - V_out) / 2R.
+    RA-001 R4: a single operating point (i_tx) underestimates the LDO when the load current lies below i_tx."""
+    i = (rev.v_aux - v_out) / (2 * rev.r_drop)
+    return i, primary_ldo_dissipation(i, rev, v_out)[0]

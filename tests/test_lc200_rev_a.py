@@ -256,3 +256,15 @@ def test_primary_ldo_thermal_rise_with_datasheet_theta_ja():  # HDA2-03 confirme
     assert p4 * four.theta_ja_ldo == pytest.approx(40, abs=1)
     assert p_each == pytest.approx(0.16, abs=0.001)
     assert four.v_aux - four.i_tx * four.r_drop - 3.3 > 0  # still in regulation at 40 mA (dropout VERIFY)
+
+
+def test_primary_ldo_worst_case_is_below_the_tx_current():  # RA-001 R4 (independent review 13-12-2026)
+    i, p = L.primary_ldo_worst_case()
+    assert i == pytest.approx(25.9e-3, abs=0.1e-3)  # inside the idle..TX range, so it really occurs
+    assert p == pytest.approx(0.268, abs=0.002)
+    assert p > L.primary_ldo_dissipation(L.REV_A.i_tx)[0]  # 0.188 W at i_tx was not the worst case
+    assert p * L.REV_A.theta_ja_ldo == pytest.approx(56.8, abs=0.3)  # K, not the 40 K in HW-002 §3 #12
+    hi = L.RevA(v_aux=24.0 * 1.1)
+    assert L.primary_ldo_worst_case(hi)[1] * hi.theta_ja_ldo == pytest.approx(70.8, abs=0.3)
+    i_short = L.REV_A.v_aux / L.REV_A.r_drop  # LDO output shorted: chain alone limits the current
+    assert i_short**2 * L.REV_A.r_drop / L.REV_A.n_drop == pytest.approx(0.36)  # W per 1206 resistor (0.25 W)

@@ -1,5 +1,9 @@
 # HW-007 — LC200 rev. A prototype, release candidate 1 (13-12-2026)
 
+> **RA-001 (13-12-2026):** de risicoanalyse vond drie ontwerpfouten en één rekenfout die vóór de bestelling opgelost
+> moeten worden: R1 montagegaten/isolatie, R2 J103/J105, R3 MCU-pinnen op veiligheidsnodes, R4 LDO-dissipatie. Deze RC1
+> wordt daarom **niet besteld**; voorstel RC2 in `docs/reviews/RA-001.md`.
+
 Status: **release candidate ter review** (ChatGPT via de PR, Vincent beslist). **Geen bestelling** zonder
 expliciete opdracht van Vincent. Doel: twee prototypes. Geen serieproductie, geen HiCap-hoogstroomtests vóór de
 criteria van §5.3.
@@ -104,6 +108,8 @@ Gecontroleerd tegen de genoemde documenten. De bronnen staan in de PR-beschrijvi
 
 ## 5. Blokkades, gescheiden naar stap
 Fysieke validatie die pas met een prototype kan, blokkeert de bestelling **niet**.
+
+Blokkerend vóór de bestelling, alle stappen: RA-001 R1, R2, R3, R4, R6, R8 en de controle R19.
 
 ### 5.1 PCB-fabricage
 | # | Punt | Status |

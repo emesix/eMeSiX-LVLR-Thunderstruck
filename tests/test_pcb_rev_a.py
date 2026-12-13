@@ -127,7 +127,7 @@ def test_barrier_is_a_rule_area_on_all_copper_layers(pcb):
     assert set(_get(zones[0], "layers")[1:]) >= {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"}
 
 
-def test_holes_in_the_barrier_band_add_creepage(pcb):
+def test_mounting_holes_are_at_the_proposed_positions(pcb):
     for i, (x, y) in enumerate(G.HOLES, 1):
         fp = _footprint(pcb, f"H{i}")
         assert _at(fp) == pytest.approx((x, y))
@@ -250,3 +250,12 @@ def test_cost_per_board_from_the_price_snapshot():
     assert [round(c.parts_per_board(parts, n), 2) for n in (2, 10, 20)] == [15.01, 12.91, 12.35]
     assert [tuple(round(x) for x in c.order_estimate(parts, n)) for n in (2, 10, 20)] == [(71, 94), (26, 31), (20, 23)]
     assert all(p["Stock"] >= 20 * p["QtyPerBoard"] for p in parts)  # 20 boards in stock on the snapshot date
+
+
+@pytest.mark.xfail(
+    strict=True, reason="RA-001 R1: H1/H2 sit in the barrier band; a metal M3 screw bridges SYS and cell"
+)
+def test_no_mounting_hole_in_the_barrier_band():
+    lo, hi = G.BARRIER_Y - G.BARRIER_GAP / 2, G.BARRIER_Y + G.BARRIER_GAP / 2
+    washer_r = 3.5  # M3 washer / pan head reach (PROPOSED keep-out radius)
+    assert all(y + washer_r < lo or y - washer_r > hi for _, y in G.HOLES)

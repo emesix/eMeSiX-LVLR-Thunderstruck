@@ -50,5 +50,10 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-42 | HDA-002 register | CLOSED alleen na fysiek bewijs | was al de regel | — | IMPLEMENTED |
 | CA-43 | SYNC-001 C-05 | "263 A" als ontwerpmaximum | 263 A nominaal; 278 A DC / 393 A piek dimensionerend | `test_263_a_is_the_nominal…` | IMPLEMENTED (model) |
 | CA-44 | SYNC-001 fase 3 | "max. 26,7 A / 37,7 A per cel" is nominaal | 28,0 A DC / 39,6 A piek, over alle configuraties en maskers | `test_no_mask_or_transition…`, `test_cell_bound…` | IMPLEMENTED (model) |
+| CA-45 | RA-001 R1 | montagegaten: koper 0,3–0,8 mm van de gatwand, H1/H2 in de barrière | koperloze ring Ø 8 mm op alle lagen; H1/H2 uit de band | `test_no_mounting_hole_in_the_barrier_band` (strikte xfail) | OPEN |
+| CA-46 | RA-001 R2 | J103/J105 boven het weerstandslichaam | voorstel B (HW-007 §8) na de proefpas | `test_resistor_wire_pads_are_reachable_beside_the_body` (strikte xfail) | OPEN |
+| CA-47 | RA-001 R3 | MCU-pinnen direct op FAULT/UV_DIV/VREF/HB_ISO/HB_OK/UVLO_OK | 10 kΩ in serie | — | OPEN |
+| CA-48 | RA-001 R4 | LDO-dissipatie op één werkpunt gerekend | maximum gerekend; grotere weerstanden | `test_primary_ldo_worst_case_is_below_the_tx_current` | IMPLEMENTED (model); schema OPEN |
+| CA-49 | RA-001 R6/R8 | RS-485-failsafe 139 mV; RX zweeft tijdens zenden | bias 390 Ω; pull-up RX_SYS | — | OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.
