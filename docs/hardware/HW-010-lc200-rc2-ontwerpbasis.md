@@ -35,26 +35,37 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
   - kabels kant-en-klaar kopen of met één mal persen;
   - een doorgangstest van elke kabel bij de ingangscontrole.
 
-## 2a. Systeemkabel: één buskabel in plaats van een daisy-chain (Vincent 13-12)
-- **Eén lange 10-aderige flatcable met een IDC-stekker per module**, net als een oude IDE-kabel. Per controller komt
-  er dan **één** 2 × 5-header (J301). J302 vervalt.
-- **Wat dat oplevert:**
-  - ~214 mm² en een connector minder op de krappe controller;
-  - een slecht contact bij één module treft alleen die module. Bij een daisy-chain valt alles erachter uit;
-  - AUX loopt door een ononderbroken ader in plaats van via twee contacten en printbanen per module.
-    De daisy-berekening (§10) is daardoor de pessimistische grens.
-- **RS-485:**
-  - de aftakking is alleen de printbaan naar U302, dus de stub blijft kort;
-  - terminatie alleen aan de twee **uiteinden** van de kabel (JP301 op de laatste module, of op de MSP/main);
-  - twee armen vanuit de main mogen, mits de main dan **midden** in één bus zit, zonder eigen terminatie.
-    Anders worden het twee afzonderlijke RS-485-poorten.
-- **Pinout ongewijzigd** (ADR-0007): 1–2 AUX24, 3–4 SYS_GND, 5 A, 6 B, 7 HEARTBEAT, 8 SYNC, 9–10 reserve.
-  - Een verkeerd geperste stekker legt pin n op 11 − n. AUX komt dan op de lege pinnen 9–10 en de module blijft
-    spanningsloos.
-  - In het slechtste geval verstoort hij de heartbeat-ader, en dan gaan alle modules uit: de veilige kant.
-  - De doorgangstest van elke kabel blijft verplicht.
-- De aderdoorsnede van de flatcable (meestal 28 AWG) en de stroom per ader: **VERIFY** bij de kabelkeuze.
-  De eerste meter voert worst case ~1,1 A over twee aders. Met twee armen is dat per arm de helft.
+## 2a. Systeemkabel: SATA-voedingssplitter als buskabel (Vincent 13-12)
+**Besluit:**
+- SYNC vervalt, net als RSV1/RSV2. Synchronisatie gaat via RS-485 (ADR-0003 optie A + C), zonder eigen ader.
+- Er blijven **5 aders** over: AUX24, SYS_GND, RS485_A, RS485_B en HEARTBEAT.
+- Dat zijn precies de 5 aders van een **SATA-voedingssplitter**: 18 AWG, 1-in-5 of 1-in-6, kant-en-klaar, gecodeerd.
+  Twee armen van 1-in-5 vanuit de main bedienen 10 modules.
+- Per controller komt er **één** SATA-voedingsconnector (apparaatzijde, male). J301/J302 (2 × 5 IDC) vervallen.
+
+**Pin-indeling (SATA power: elke ader bedient een groep van drie pinnen):**
+
+| SATA-pinnen | PC-functie | LC200 | Waarom |
+|---|---|---|---|
+| 1–3 | 3,3 V | RS485_A | |
+| 4–6 | GND (pin 4 lang) | HEARTBEAT | een PC-voeding legt hier GND op: een statisch niveau, dus de gate blijft uit (AC-koppeling, ADR-0004) |
+| 7–9 | 5 V | RS485_B | 5 V en 3,3 V liggen binnen het common-mode-bereik van RS-485 |
+| 10–12 | GND (pin 12 lang) | SYS_GND | massa maakt als eerste contact |
+| 13–15 | 12 V | AUX24 | een PC-voeding geeft 12 V: onder het bereik van PS401 (21,6 V), dus geen start en geen schade (VERIFY) |
+
+**Te controleren vóór gebruik:**
+- **Aantal aders in de gekochte kabel.** Goedkope splitters hebben soms maar 4 aders, zonder de 3,3 V-ader. Met een
+  doorgangstest per pingroep vaststellen dat er 5 aparte aders zijn.
+- **Printconnector:** JLCPCB heeft op 13-12 geen losse 15-polige SATA-voedingsconnector op voorraad. Hij wordt dus
+  apart gekocht en met de hand gesoldeerd. Footprint uit de tekening van het gekochte onderdeel (VERIFY). De KiCad-
+  bibliotheek heeft alleen de combinatie 7 + 15 (Amphenol 10029364), die ook bruikbaar is als de datapinnen vrij blijven.
+- **Stroom:** 18 AWG is ruim voor ~1,1 A per arm. De pinrating van de connector: VERIFY.
+
+**Restrisico:**
+- Een Thunderstruck-kabel in een pc-apparaat zet 24 V op de 12 V-ingang. De kabels daarom labelen ("24 V,
+  niet voor pc").
+- RS-485 over niet-getwiste aders is aanvaardbaar bij korte kabels binnen de behuizing.
+- RS-485-terminatie alleen aan de twee verre uiteinden (JP301), niet op de main als die midden in de bus zit.
 
 ## 3. Hoogtebudget (70 mm binnenhoogte)
 | Laag | mm | Tag |

@@ -46,8 +46,9 @@ Opschaling (20/40 modules) kan per module. Voeding, koeling, busbars en vooral d
 ## 4. Daisy-chain-bus
 Twee identieke connectoren bovenop, 1:1 doorgelust. Voorlopige signaallijst:
 
-> **Wijziging 13-12-2026 (Vincent, HW-010 §2a):** in RC2 wordt de daisy een buskabel: één flatcable met een
-> IDC-stekker per module en één header per print. De signaallijst blijft gelijk.
+> **Wijziging 13-12-2026 (Vincent, HW-010 §2a):** in RC2 wordt de daisy een buskabel: een SATA-voedingssplitter
+> (18 AWG, 5 aders) met één connector per print. SYNC, RSV1 en RSV2 vervallen. Er blijven AUX24, SYS_GND, A, B en
+> HEARTBEAT over. De tabel hieronder is de RC1-stand.
 
 | Signaal | Pinnen | Opmerking |
 |---|---|---|

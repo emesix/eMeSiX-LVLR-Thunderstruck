@@ -27,6 +27,8 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **ADR-0015 aanvaard (Vincent, 13-12): variant B.** Ontwerpbasis RC2 in HW-010: 70 mm behuizing (stack 60,4 mm, marge
   9,6 mm), +10 mm tussen de prints, gecodeerde box header 2 × 13 met flatcable, SWD alleen via een USB-isolator, 15 + 15
   prints $363–481 (ESTIMATE). Open: proefpas, audit. Generator gesplitst (stap 1a, `generate.py --rc2` → `hardware/lc200/kicad-rc2/`); volgende stap: RA-001-correcties + DfR (1b).
+- **Systeemkabel (Vincent 13-12):** SATA-voedingssplitter (18 AWG, 5 aders: AUX24/SYS_GND/A/B/HEARTBEAT), één
+  connector per controller; SYNC/RSV vervallen (HW-010 §2a). Printconnector niet bij JLCPCB: handsoldeerdeel.
 - **R21 opgelost (Vincent 13-12):** AUX = aparte gestabiliseerde 24 V/5 A (120 W) voor het hele systeem; de Arrinew-lader
   is een testobject (~€30), geen AUX. PS401 blijft. Begroting 60,8 W worst case (10 × LC200 + 35 W reserveringen), HW-010 §10.
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
