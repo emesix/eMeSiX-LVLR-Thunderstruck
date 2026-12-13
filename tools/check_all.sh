@@ -11,7 +11,8 @@ trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
 status=0
 
-echo "== commit: $(git rev-parse --short HEAD) $(git diff --quiet && echo clean || echo DIRTY)" | tee "$OUT/summary.txt"
+tree="$(git diff --quiet -- . ":(exclude)docs/sync/results" && echo clean || echo DIRTY)"  # before tee truncates summary.txt
+echo "== commit: $(git rev-parse --short HEAD) $tree" | tee "$OUT/summary.txt"
 
 if uv run pytest -q -rsx --junitxml="$OUT/pytest-junit.xml" >"$OUT/pytest.txt" 2>&1; then
   echo "[OK]   pytest: $(tail -1 "$OUT/pytest.txt")" | tee -a "$OUT/summary.txt"
