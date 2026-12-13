@@ -136,7 +136,7 @@ def respin_cost(variant: str, board: str) -> tuple[float, float]:
 HOUSING_INNER = 70.0  # REQ Vincent 13-12: inner height of the housing
 HEIGHT = {  # mm, bottom to top; (value, tag)
     "pair_profile": (15.0, "MEASURED"),  # PR #2 addendum (mech_rev_a.PROFILE)
-    "gap_under_power_board": (12.7, "PROPOSED"),  # bracket_rc2 v3: platform top at 27.7 mm = profile 15 + 12.7
+    "gap_under_power_board": (12.3, "PROPOSED"),  # bracket_rc2 v5: platform top at 27.3 mm = profile 15 + 12.3
     "power_pcb": (1.6, "REQ"),
     "board_gap": (11.0 + 10.0, "REQ"),  # HW-009 proposal ~11 mm + 10 mm extra (Vincent 13-12)
     "controller_pcb": (1.6, "REQ"),

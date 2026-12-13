@@ -62,8 +62,8 @@ def test_cost_order_and_respin_saving():
 
 def test_rc2_stack_fits_the_70_mm_housing():
     h, margin = S.stack_height()
-    assert h == pytest.approx(61.9) and margin == pytest.approx(8.1)  # bracket v3, SATA connector (ASSUME)
-    assert S.free_above_fets() == pytest.approx(38.4)  # heatsink room if the controller stays off the FETs
+    assert h == pytest.approx(61.5) and margin == pytest.approx(8.5)  # bracket v5, SATA connector (ASSUME)
+    assert S.free_above_fets() == pytest.approx(38.8)  # heatsink room if the controller stays off the FETs
 
 
 def test_rc2_cost_for_15_plus_15_boards():

@@ -18,20 +18,30 @@ def test_pair_geometry_from_the_measurements():
     assert at_lips == pytest.approx(41.7)  # side walls press the outer lip edges inward: the pair becomes one
 
 
-def test_bracket_is_never_in_the_clamping_path():
-    """Metal screw heads sit on the metal lips: the frame stays clear of the heads and of the heatsink plane."""
-    assert B.sleeve_clear_of_screw_heads() == pytest.approx(0.9)
-    assert B.LIFT > 0 and B.LIP_T + B.LIFT > B.LIP_T  # side walls hover over the lips, never press on them
-    assert all(B.Y_OUT <= -B.GAP_END and y > B.SLEEVE + B.SCREW_HEAD_D / 2 for _, y in B.lip_holes()[::2])
+def test_flanges_are_screwed_down_with_the_resistors():
+    """Vincent 13-12: the rail turns 5 mm inward over the lip; the lip screws clamp frame + lip onto the heatsink."""
+    assert B.sleeve_clear_of_screw_heads() == pytest.approx(0.9)  # clamp sleeve stays clear of the heads
+    margin = B.M.LIP_W - B.FLANGE_W
+    assert margin == pytest.approx(1.0)  # flange ends 1 mm before the resistor body
+    assert all(x < B.FLANGE_W or x > B.M.PAIR_W - B.FLANGE_W for x, _ in B.lip_holes())  # holes in the flange
+    assert all(B.SLEEVE < y < B.M.BODY_L - B.SLEEVE for _, y in B.lip_holes())  # and within the rail length
+    assert B.FLANGE_HOLE_D < B.M.LIP_HOLE_D  # flange hole is no larger than the lip hole: centres the frame
+    assert B.LIFT > 0  # nothing printed touches the heatsink: the heat path stays metal-to-metal
+
+
+def test_ceiling_is_preloaded_onto_the_bodies():
+    """Ceiling sits 0.2 mm low: tightening the flange screws presses both bodies down at the seam."""
+    gap = B.Z_TOP - B.M.PROFILE
+    assert gap == pytest.approx(-0.2)
 
 
 def test_lug_slots_and_inserts():
     assert B.M.PROFILE_CENTRES == (13.5, 28.5)  # slots on the lug axis
     arch_top = B.LUG_Z + B.LUG_SLOT / 2
     insert_bottom = B.Z_PCB - B.INSERT_DEPTH
-    assert insert_bottom - arch_top == pytest.approx(13.2)  # inserts sit above the slot arches, in solid material
+    assert insert_bottom - arch_top == pytest.approx(12.8)  # inserts sit above the slot arches, in solid material
     board_z = B.Z_PCB
-    assert board_z == pytest.approx(27.7)  # underside of the power board above the heatsink
+    assert board_z == pytest.approx(27.3)  # underside of the power board above the heatsink
 
 
 def test_drill_jig_matches_the_pair_template():
@@ -57,10 +67,11 @@ def test_power_board_length_follows_the_measured_leads():
 
 
 def test_neck_decouples_the_pcb_platform():
-    """Clamp -> narrow neck -> platform: ~12x less heat path, and the neck bends along the pair."""
-    assert B.neck_ratio() == pytest.approx(30 / 354, abs=1e-3)  # 12 x 2.5 against 35.4 x 10 mm
-    assert B.NECK_T < B.NECK_W / 4  # flexible along y, stiff across x
-    assert 0 < B.SQUEEZE < B.CLR  # light interference at the bottom presses the two bodies together
+    """Clamp -> square neck in the middle -> platform: ~10x less heat path than the full ceiling."""
+    assert B.neck_ratio() == pytest.approx(36 / 354, abs=1e-3)  # 6 x 6 against 35.4 x 10 mm
+    centre = B.PLAT_Y
+    assert centre == pytest.approx(B.INSERT_Y)  # neck under the middle of the platform, between the inserts
+    assert 0 < B.SQUEEZE < B.CLR  # light interference on the lip edges presses the two bodies together
 
 
 def test_one_frame_rails_clear_the_lip_screws():
