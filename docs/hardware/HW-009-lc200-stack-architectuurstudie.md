@@ -140,6 +140,35 @@ Alleen waar ze aantoonbaar passen:
   - daisy J301/J302 bovenop, goed bereikbaar.
 - **Hoogte:** B vraagt ~33 mm boven de vermogensprint (met de IDC-stekker). **Nog door Vincent te bevestigen.**
 
+## 9a. FET-koellichamen tussen vermogensprint en controller (vraag Vincent, 13-12)
+Idee: lange pinnen tussen de prints, zodat er kleine koellichamen op Q101/Q102 passen.
+
+**Uitgangspunt:**
+- maximaal 28,0 A DC en 39,6 A piek per cel (CA-44);
+- beide FET's staan in serie (back-to-back), dus elke FET voert de volle stroom;
+- 28² × 2 mΩ = **1,57 W per FET**, ~3,1 W samen;
+- op het referentiebord van de datasheet geeft dat ~63 K (`test_continuous_worst_case_fet_loss…`).
+
+**Bevindingen:**
+1. **De TOLL is een behuizing die naar onderen koelt.** R_thJC = 0,4 K/W geldt voor de draintab aan de onderkant. De
+   bovenkant is moldmassa; de datasheet geeft daarvoor geen R_th. Een koellichaam bovenop helpt dus weinig, en hoeveel
+   is onbekend. Voor bovenkoeling zou een andere behuizing nodig zijn (top-side cooled, bijvoorbeeld TOLT). Daar ligt
+   de drain bovenop, op celpotentiaal. Dat vraagt een nieuwe componentselectie en een isolerende pad.
+2. **TS-SAFE-12:** elk metaal in thermisch contact met een FET hoort aan CHASSIS en valt onder de isolatiebewaking.
+   Een zwevend koellichaampje is dus niet toegestaan. Een koellichaam met een CHASSIS-draad in de stack staat met
+   kruip- en luchtwegen tegenover celkoper op beide prints. Dat is hetzelfde probleem als RA-001 R1, maar dan in de
+   Z-as.
+3. **Warmte onder de controller** brengt het MCU-temperatuurprobleem (R5) terug, dat B juist wegnam.
+4. **De beste route bestaat al:** CA-33, de B.Mask-vensters onder Q101/Q102 met een isolerende gap pad naar de
+   klembehuizing (CHASSIS). Dat is het pad met de laagste R_th, en het is de enige route die TS-SAFE-12 al volgt.
+
+**Voorstel:**
+- geen koellichamen in de stack ontwerpen;
+- de hoogte tussen de prints wel vrij houden (≥ ~10 mm boven Q101/Q102, geen controller boven de FET's; §9);
+- eerst O-35 meten (IR, 28 A continu op het prototype);
+- als de FET's dan te warm worden: eerst de CA-33-gap-pad, en pas daarna een koellichaam aan CHASSIS of een TOLT;
+- lange pinnen (stacking header) zijn voor de trage interface geen probleem.
+
 ## 10. Aanbeveling
 1. **C niet.** De middelste print is vrijwel leeg ($0,06 aan onderdelen). Alles van waarde zit vast aan VREF/I_FAST en
    hoort op de vermogensprint. C zou de Kelvin-spanningsmeting en hoogohmige knooppunten over headers voeren.
