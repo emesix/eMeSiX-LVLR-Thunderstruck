@@ -210,3 +210,35 @@ De klembehuizing heeft daar openingen nodig (V-6). Wat er uitsteekt:
 | Draadpads | keep-out 4 mm | voorstel |
 | M6-moer | keep-out 6 mm | voorstel |
 | NTC-kolommen | keep-out 6 mm | voorstel |
+
+## 9. Kosten per print (indicatie, 13-12-2026)
+**Bron:**
+- `hardware/lc200/kicad/bom/lc200_prices_jlcpcb.csv`: momentopname van de JLCPCB-API (USD, staffelprijzen) voor de 46
+  JLCPCB-posten.
+- Berekening: `tools/bom_cost.py`, opnieuw ophalen met `--fetch`.
+- Test: `test_cost_per_board_from_the_price_snapshot`.
+
+De onderdelenprijzen komen uit de API. De bestelkosten zijn een **schatting** en moeten in de offerte van JLCPCB worden
+gecontroleerd voordat er besteld wordt.
+
+| Aantal | Onderdelen per print (API) | Totaal per print (schatting) |
+|---|---|---|
+| 2 | $15,01 | $71–94 |
+| 10 | $12,91 | $26–31 |
+| 20 | $12,35 | $20–23 |
+
+**Schatting per bestelling** (vaste posten zijn onafhankelijk van het aantal):
+- laadtoeslag voor 20 extended parts × ~$3 = ~$60, vast;
+- opstart en stencil ~$10–25, vast;
+- print met 4 lagen ~$20–70, afhankelijk van het aantal;
+- soldeerpunten ~$0,5–1 per print;
+- verzending inclusief btw ~$20–40.
+
+**Niet inbegrepen:** onderdelen voor handmontage (NTC's, draad, M6) en invoerkosten boven de kleine-pakketgrens.
+
+**Overwegingen:**
+- Bij 2 prints is de helft van de prijs vaste kosten.
+- Ongeveer 6 extended passieve onderdelen (LED's, BZT52, BAT54, SMAJ15A, polyfuse, 74LVC1G11) vervangen door basic parts
+  scheelt ~$18 per bestelling.
+- Advies: rev. A met **2** prints (§8: J103/J105). Het staffelvoordeel van 10–20 stuks pas bij rev. B, na kwalificatie.
+- Geen bestelling zonder opdracht van Vincent.

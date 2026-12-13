@@ -239,3 +239,14 @@ def test_continuous_worst_case_fet_loss_is_not_yet_shown_thermally():  # O-35, H
     p_fet = I_CELL_DC_MAX**2 * 2e-3
     assert p_fet == pytest.approx(1.57, abs=0.01)
     assert p_fet * 40.0 == pytest.approx(62.7, abs=0.2)  # K rise at the datasheet reference board
+
+
+# --------------------------------------------------------------------------- cost (HW-007 §9, offline snapshot)
+def test_cost_per_board_from_the_price_snapshot():
+    c = importlib.import_module("bom_cost")
+    parts = c.load()
+    assert {p["LCSC"] for p in parts} == {r["LCSC"] for r in c.jlc_rows()}  # snapshot covers the JLCPCB BOM
+    assert c.extended_count(parts) == 20
+    assert [round(c.parts_per_board(parts, n), 2) for n in (2, 10, 20)] == [15.01, 12.91, 12.35]
+    assert [tuple(round(x) for x in c.order_estimate(parts, n)) for n in (2, 10, 20)] == [(71, 94), (26, 31), (20, 23)]
+    assert all(p["Stock"] >= 20 * p["QtyPerBoard"] for p in parts)  # 20 boards in stock on the snapshot date
