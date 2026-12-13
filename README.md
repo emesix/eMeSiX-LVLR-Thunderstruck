@@ -23,6 +23,7 @@ Geen productieorder vóór de ontwerpreview en de kwalificatie van twee prototyp
 | Pad | Inhoud |
 |---|---|
 | `docs/scope.md` | **intended use**: primaire en secundaire scope, wat niet vereist is |
+| `AGENTS.md`, `HANDOVER.md` | samenwerkingsafspraken Vincent/Claude/ChatGPT en actuele overdracht |
 | `docs/safety/` | Single Fault Analysis (SFA-001), FMEA-001 (centrale vermogensketen, voorstel) |
 | `docs/verification/capabilities.md` | beschikbare testmiddelen en proportionele verificatie |
 | `docs/design-freeze-criteria.md` | voorwaarden voor de design freeze van hardware rev. A |
