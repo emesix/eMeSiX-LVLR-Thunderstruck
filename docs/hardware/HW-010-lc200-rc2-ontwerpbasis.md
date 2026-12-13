@@ -90,20 +90,20 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
 | Laag | mm | Tag |
 |---|---|---|
 | Profiel weerstandspaar | 15,0 | MEASURED |
-| Vrije ruimte onder de vermogensprint (bracket, §11) | 6,2 | PROPOSED |
+| Vrije ruimte onder de vermogensprint (bracket v3, §11) | 12,7 | PROPOSED |
 | Vermogensprint | 1,6 | REQ |
 | Tussen de prints (~11 + 10 extra) | 21,0 | REQ |
 | Controllerprint | 1,6 | REQ |
-| Daisy-header met stekker | 19,2 | ASSUME |
-| **Totaal / marge tot het deksel** | **64,6 / 5,4** | `test_rc2_stack_fits_the_70_mm_housing` |
+| SATA-systeemconnector met stekker (§2a) | 10,0 | ASSUME |
+| **Totaal / marge tot het deksel** | **61,9 / 8,1** | `test_rc2_stack_fits_the_70_mm_housing` |
 
 **Gevolgen:**
-- Boven Q101/Q102 blijft ~45 mm vrij (met bracket, §11), mits de controller niet boven de FET's ligt. Dat is ruim genoeg voor een eventueel
+- Boven Q101/Q102 blijft ~38 mm vrij (met bracket v3, §11), mits de controller niet boven de FET's ligt. Dat is ruim genoeg voor een eventueel
   koellichaam aan CHASSIS en voor luchtstroming.
 - (Vervallen door §2a: de daisy wordt een SATA-connector.) Een flatcable die recht omhoog uit de daisy komt, paste niet goed in de marge. **Haakse daisy-headers** waren de
   KISS-oplossing (componentkeuze in RC2).
 - De ventilator komt naast de stack, niet erboven.
-- **De 64,6 mm is een rekenwaarde.** Hij moet inclusief kabelbochten en connectoren fysiek worden bevestigd. Dat gebeurt
+- **De 61,9 mm is een rekenwaarde.** Hij moet inclusief kabelbochten en connectoren fysiek worden bevestigd. Dat gebeurt
   met de STL-stack en de proefpas.
 
 ## 4. Koeling (geen nieuwe constructies)
@@ -194,6 +194,12 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 - **Generator:** `bracket_rc2.py`. Bestanden in `hardware/lc200/mech/lc200-rc2-bracket/`: README, STL, tests in
   `tests/test_bracket_rc2.py`.
 - **Onderdelen:** twee geprinte kopbeugels (ASA) met M3-smeltinserts, een boormal en een insert-proefblokje.
+- **Kopbeugel v3 (Vincent 13-12):**
+  - het klemdeel omsluit beide weerstanden over de volle breedte; schuine zijwanden drukken ze tegen elkaar, zodat de
+    binnenkanten niet omhoog kunnen;
+  - daarboven een **vernauwing** van 12 × 2,5 × 4 mm: een ~12× kleinere warmteweg, die in de lengte meebuigt;
+  - daarboven weer een breed printplatform;
+  - met soepele aansluitdraden is de print daarmee zo goed als ontkoppeld (`test_neck_decouples_the_pcb_platform`).
 - **Regel:** de bracket zit nooit in het klempad. De lipschroeven klemmen metaal op metaal in het getapte koellichaam.
 - **Montage:** alle schroeven van bovenaf.
   - De vermogensprint krijgt **vier toeganggaten** boven de lipschroeven, met een CHASSIS-keep-out (R1).
@@ -207,10 +213,10 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
   gesoldeerd en loopt recht omhoog.
 - **Contour van de vermogensprint: 42 × 87,5 mm** (`test_power_board_length_follows_the_measured_leads`). RC1 was
   50 × 107. De eerdere aanname van 12,5 mm voor de draadlengte is nu gemeten.
-- **Hoogte:** de onderkant van de vermogensprint ligt op 21,2 mm (6,2 mm boven de ribben).
-  - Het hoogtebudget (§3) is daarmee 64,6 mm, met 5,4 mm marge. Daarin telt de vervallen IDC-daisy nog mee; de
-    SATA-connector is lager.
-  - Boven de FET's blijft 44,9 mm vrij.
+- **Hoogte:** de onderkant van de vermogensprint ligt op 27,7 mm (12,7 mm boven de ribben).
+  - Het hoogtebudget (§3) is daarmee 61,9 mm, met 8,1 mm marge, gerekend met een haakse SATA-connector plus stekker van
+    ≤ 10 mm (ASSUME, VERIFY op het gekozen onderdeel).
+  - Boven de FET's blijft 38,4 mm vrij.
 
 ## 9. Volgorde en status
 1. Generator splitsen in twee KiCad-projecten (power/controller), met de correcties uit §6 en de DfR-onderdelen.

@@ -28,10 +28,10 @@ def test_bracket_is_never_in_the_clamping_path():
 def test_lug_slots_and_inserts():
     assert B.M.PROFILE_CENTRES == (13.5, 28.5)  # slots on the lug axis
     arch_top = B.LUG_Z + B.LUG_SLOT / 2
-    insert_bottom = B.Z_TOP + B.TOP_T - B.INSERT_DEPTH
-    assert insert_bottom - arch_top == pytest.approx(6.7)  # inserts sit above the slot arches, in solid material
-    board_z = B.Z_TOP + B.TOP_T
-    assert board_z == pytest.approx(21.2)  # underside of the power board above the heatsink
+    insert_bottom = B.Z_PCB - B.INSERT_DEPTH
+    assert insert_bottom - arch_top == pytest.approx(13.2)  # inserts sit above the slot arches, in solid material
+    board_z = B.Z_PCB
+    assert board_z == pytest.approx(27.7)  # underside of the power board above the heatsink
 
 
 def test_drill_jig_matches_the_pair_template():
@@ -54,3 +54,10 @@ def test_power_board_length_follows_the_measured_leads():
     assert slot == pytest.approx(3.0)
     assert B.power_board_length() == pytest.approx(87.5)  # 42 x 87.5, RC1 was 50 x 107
     assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # flat part and pad lie outside the yoke
+
+
+def test_neck_decouples_the_pcb_platform():
+    """Clamp -> narrow neck -> platform: ~12x less heat path, and the neck bends along the pair."""
+    assert B.neck_ratio() == pytest.approx(30 / 354, abs=1e-3)  # 12 x 2.5 against 35.4 x 10 mm
+    assert B.NECK_T < B.NECK_W / 4  # flexible along y, stiff across x
+    assert 0 < B.SQUEEZE < B.CLR  # light interference at the bottom presses the two bodies together

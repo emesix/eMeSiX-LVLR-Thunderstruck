@@ -7,11 +7,17 @@ script aan. Ontwerpbasis: HW-010 §11. Tests: `tests/test_bracket_rc2.py`.
 
 | Bestand | Aantal | Wat |
 |---|---|---|
-| `lc200-rc2_yoke.stl` | **2** per LC200 | kopbeugel: houdt beide weerstanden samen, sleuven voor de soldeerlippen, 2 × M3-smeltinsert voor de vermogensprint |
+| `lc200-rc2_yoke.stl` | **2** per LC200 | kopbeugel v3. **Klemdeel** omsluit beide weerstanden over de volle breedte, met licht schuine zijwanden (0,15 mm klem onderaan) die ze tegen elkaar drukken, en sleuven voor de draden. Daarboven een **vernauwing** (12 × 2,5 × 4 mm), en daarboven weer een breed **printplatform** met 2 × M3-smeltinsert |
 | `lc200-rc2_drill-jig.stl` | 1 | boormal 42 × 60 op het koellichaam: de vier lipgaten |
 | `lc200-rc2_insert-coupon.stl` | 1 | proefblokje met gaten van 3,8 / 4,0 / 4,2 mm, om de juiste maat voor jouw inserts te kiezen |
 
 ## Regel
+**Ontkoppeling (Vincent 13-12):** het klemdeel zit vast op de hete weerstanden. Het printplatform hangt daar via een
+smalle hals aan:
+- de warmteweg is ~12× kleiner dan bij een volle plaat;
+- de hals buigt in de lengte mee met het uitzettingsverschil;
+- samen met soepele aansluitdraden is de print zo goed als mechanisch ontkoppeld.
+
 **De bracket zit nooit in het klempad.** De vier M3-schroeven gaan met de kop direct op de metalen lip, en de
 schroefdraad zit getapt in het koellichaam. Kunststof onder schroefdruk kruipt als het warm wordt, en dan is het
 thermische contact weg. De beugels lijnen alleen uit en dragen de print. Ze blijven 0,5 mm boven het koellichaam en
@@ -19,8 +25,9 @@ de lippen.
 
 ## Printen
 - **Materiaal:** ASA, of minimaal PETG. Laaghoogte 0,2 mm, 4 wanden, 30 % infill.
-- **Beugel:** met de **bovenkant (met de insertgaten) op het bed**. De lipsleuven staan dan als een U open naar boven.
-  Geen supports nodig.
+- **Beugel:** **staand op de buitenste kopse kant** (de kant met de draadsleuven op het bed). Zo is alles zonder supports
+  te printen, en loopt de vernauwing in de laagrichting. De insertgaten liggen dan horizontaal: dat is prima voor
+  smeltinserts.
 - **Eerst het proefblokje.** Zet een insert in elk gat en kies de maat die strak vastzit zonder te scheuren. Is dat
   niet 4,0 mm, dan pas ik `INSERT_D` aan en genereer ik opnieuw.
 
@@ -36,7 +43,7 @@ de lippen.
 3. **Vermogensprint erop:**
    - met 4 nylon M3-afstandhouders male-female;
    - het male-eind gaat door de print in de inserts en klemt de print vast.
-4. **Aansluitdraden solderen:** kort stukje 2,5 mm² (~14 mm) **plat tegen het verticale lipje** solderen (door het gat Ø 1,8 voor de mechanische vastheid). Daarna recht omhoog naar het pad, dat precies boven het gat ligt.
+4. **Aansluitdraden solderen:** stukje **soepele** 2,5 mm²-litze (~20 mm, kleine bocht) **plat tegen het verticale lipje** solderen (door het gat Ø 1,8 voor de mechanische vastheid). Daarna recht omhoog naar het pad, dat precies boven het gat ligt.
 5. **Unit op het koellichaam:**
    - koelpasta onder beide weerstandsvoeten;
    - 4 × M3 door de **toeganggaten in de vermogensprint**, recht op de lippen.
@@ -55,4 +62,4 @@ lipschroeven.
 | Draadhoogte | midden van de eindkant, z = 7,5 mm; sleuf 3 mm (Ø 2 + 2 × 0,5), aan de onderkant open | z ASSUME |
 | Schroefkop | ≤ Ø 6 mm. Vrije ruimte tot de beugel: 0,9 mm | ASSUME |
 | Insertgat | Ø 4,0 × 5,5 mm | ASSUME (proefblokje) |
-| Onderkant vermogensprint | 21,2 mm boven het koellichaam (6,2 mm boven de ribben: lucht voor de ventilator) | PROPOSED |
+| Onderkant vermogensprint | 27,7 mm boven het koellichaam (12,7 mm boven de ribben: luchtkanaal voor de ventilator) | PROPOSED |
