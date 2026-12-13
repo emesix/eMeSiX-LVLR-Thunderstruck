@@ -257,7 +257,28 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
        de spleet in, x 24,7–34,7 mm. J701 op de vermogensprint komt zijdelings verschoven, zodat de stekkers niet botsen.
      - Open: J303-footprint (placeholder, VERIFY op het gekochte onderdeel); positie J701 bij de layout van de
        vermogensprint.
-   - **Vermogensprint:** contour 42 × 87,5 mm, R1-keep-outs, toeganggaten boven de lipschroeven, staandergaten x 4/38.
+   - **Vermogensprint (in uitvoering, 13-12, nog niet gerouteerd):** `layout_rc2_power.py`, 4 lagen, 42 × 87,5 mm
+     (`tests/test_pcb_rc2_power.py` slaat over zolang er geen print is). Plaatsing past; routing nog niet (zie onder).
+     Keuzes zijn PROPOSED en ter review:
+     - J103/J105 (PWR_A) en J104/J106 (RES_LO) recht boven de draadgaten (x 13,5/28,5; y 4,0/83,5).
+     - Vier staandergaten (x 4/38) plus vier **toeganggaten Ø 4,3** boven de lipschroeven (CHASSIS). Rond alle acht
+       gaten een koperloze ring van Ø 8 mm op alle lagen (RA-001 R1).
+     - Onder de print liggen de frameplatforms (y 7,75–17,75 en 69,75–79,75). Daar staan geen moeren, pinstaarten of
+       onderdelen op de onderkant. J101/J102 (M6) zitten daarom boven het weerstandslichaam (y 27 en 42,5); de moer
+       komt in de spleet van 12,3 mm.
+     - Vermogenstrap aan het RES_LO-einde. Een RES_LO-strook en een pocket voor de drain van Q101 aan de linkerkant,
+       een PWR_B-pocket met de drain van Q102 aan de rechterkant. D101 overbrugt beide pockets. De sources gaan omhoog
+       naar ISO_GND en SRC_B, met RS101 ertussen. PWR_A loopt over L3/L4 naar J101 en PWR_B over L3/L4 naar J102.
+       Stitching-via's (0,8/0,4) verbinden de pockets met alle lagen. L2 is het ISO_AGND-vlak.
+     - J701 (box header 2 × 13) staat verticaal links. De pinstaarten blijven vrij van het platform.
+     - **De 26 testpads zitten op de onderkant**, in het lichaamsgebied: de werkbankzijde (HW-011 §2). Op de bovenkant
+       is geen ruimte meer: de 121 andere footprints passen alleen als de testpads onderop staan.
+     - **Routing loopt vast:** na twee runs freerouting (40 en 60 passes, met ISO_AGND-fanout en via's 0,45/0,2)
+       blijven 14 verbindingen open, waaronder de Kelvin-lijnen en een paar netties naar de vermogensvlakken. Het
+       ISO_AGND-vlak op L2 raakt versnipperd. Besluit nodig: meer lagen of onderdelen op de onderkant (zie het verslag
+       in de PR).
+     - Open: stroombelasting PWR_A/PWR_B op de binnenlagen (koperdikte binnenlagen kiezen bij de bestelling, nog niet
+       gerekend), de Kelvin-route (door freerouting, niet met de hand) en de thermiek van de FET-pockets.
 4. STL: beide prints en de complete stack in de behuizing van 70 mm.
 5. Fab-pakketten per print, kostenherberekening, review in PR.
 

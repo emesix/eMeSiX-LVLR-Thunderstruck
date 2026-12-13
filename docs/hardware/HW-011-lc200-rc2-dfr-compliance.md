@@ -1,6 +1,7 @@
 # HW-011 — LC200 RC2: Design for Rework, implementatie en compliancematrix (13-12-2026)
 
-Status: **geïmplementeerd in schema (beide prints) en in de controllerlayout**. Vermogensprintlayout volgt.
+Status: **geïmplementeerd in het schema van beide prints en in de controllerlayout.** De layout van de vermogensprint
+is in uitvoering (plaatsing past, routing nog niet; HW-010 §9).
 Geen claim over compliance of productierijpheid: deze matrix koppelt HW-008 aan de netlijst, niet aan een meting.
 
 Basis: HW-008 (voorstel), besluit Vincent 13-12: *"Design for Rework is een harde ontwerpvoorwaarde voor RC2."*
@@ -39,6 +40,11 @@ met dezelfde faalwijze; dat bestond al in RC1. Het is als R22 aan RA-001 toegevo
 volledig op de print en werkt zonder MCU. Zonder kabel geldt: `GATE_CMD` laag (R512), geen heartbeat (`HB_OK`
 laag), `/CLR` hoog (R511). De gate blijft dus uit tot TP510 (`GATE_CMD`) en TP511 (`HB_ISO`) bewust worden
 aangestuurd. Getest in `test_power_board_can_be_tested_alone_with_its_protection_active`.
+
+Alle 26 testpads van de vermogensprint zitten op de **onderkant**, in het lichaamsgebied (tussen de
+frameplatforms). Op de werkbank ligt de print los van het frame en is die kant vrij bereikbaar. In de stack zijn ze
+niet bereikbaar, maar de bovenkant is dat ook niet, want daar zit de controller. Getest in
+`tests/test_pcb_rc2_power.py::test_test_pads_on_the_bench_side`.
 
 **Controller alleen:** 24 V AUX via J303 voedt PS401 (`12V_ISO`, TP414) en de LDO-keten (TP410/TP411, TP402).
 `3V3_ISO` komt normaal van U401 op de vermogensprint. Op de bank gaat er een zwevende 3,3 V op TP413 met TP415
@@ -87,7 +93,7 @@ bestaat en dat elk testpad op een genoemd net zit.
 | D17 | DNP SIP-3 78xx-module, AUX24_MOD → LDOP_IN-zijde, met 0 Ω-keuze | ctrl | U403 R403 R408 | — | `AUX24_MOD` `3V3_SYS_REG` | gedaan (DNP); de module voedt 3V3_SYS_REG direct, de keuze is R403 eruit |
 | D18 | testpads AUX24_MOD, LDOP_IN, 3V3A, scoopmassa per massanet | beide | — | TP410 TP411 TP412 TP415 TP404 TP405 TP406 | `AUX24_MOD` `LDOP_IN` `3V3A` `SYS_GND` `ISO_AGND` `ISO_DGND` | gedaan |
 | D19 | DNP 0603-NTC met deler onder de MCU naar reserve-ADC | ctrl | TH601 R603 C604 | — | `IO_PB2` | gedaan (DNP, C13564) |
-| D20 | injectiepunten met silkwaarschuwing (regel 6) | beide | — | TP413 TP403 TP401 | `3V3_ISO` `12V_ISO` | controller gedaan (TP413); vermogensprint bij de layout |
+| D20 | injectiepunten met silkwaarschuwing (regel 6) | beide | — | TP413 TP403 TP401 | `3V3_ISO` `12V_ISO` | gedaan: TP413 (silk bovenkant controller), TP401 (silk onderkant vermogensprint) |
 | D21 | testpads en reserve-I/O fysiek bereikbaar | ctrl | J601 J603 R408 U403 | TP301 TP413 | `3V3_ISO` | gedaan: bovenkant, buiten barrière en staanders (`test_rework_items_are_reachable_from_the_top`) |
 | D22 | massaretour driver naar het sterpunt (R9) | power | NT401 NT104 NT201 | TP106 | `ISO_GND` `ISO_DGND` | gedaan |
 | D23 | DNP power-on-preset van de latch (R17) | power | D502 R529 C509 | TP501 | `POR_N` `OC_N` | gedaan (DNP); alleen bestukken na meting van de tripvertraging |

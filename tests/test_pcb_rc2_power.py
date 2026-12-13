@@ -1,0 +1,141 @@
+"""LC200 RC2 power board layout claims (HW-010 §11, HW-011, RA-001 R1): read from the committed lc200_power.kicad_pcb.
+
+DRC with schematic parity runs in tools/check_all.sh; these tests pin the mechanical and isolation decisions.
+"""
+
+import importlib
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1] / "hardware" / "lc200"
+sys.path.insert(0, str(ROOT / "kicad" / "tools"))
+parse = importlib.import_module("check_netlist").parse
+BR = importlib.import_module("bracket_rc2")
+PCB = ROOT / "kicad-rc2" / "power" / "lc200_power.kicad_pcb"
+L = BR.power_board_length()
+Y0 = (L - BR.M.BODY_L) / 2  # board y of the resistor body end (13.75)
+PLATFORMS = ((Y0 - 6.0, Y0 + 4.0), (L - Y0 - 4.0, L - Y0 + 6.0))  # frame platforms under the board
+RING_R = 4.0  # RA-001 R1: copper-free 8 mm on all layers
+
+
+@pytest.fixture(scope="module")
+def pcb():
+    if not PCB.exists():
+        pytest.skip("power board layout not generated yet")
+    return parse(PCB.read_text())
+
+
+def _items(tree, kind):
+    return [x for x in tree if isinstance(x, list) and x and x[0] == kind]
+
+
+def _get(node, key):
+    return next((x for x in node if isinstance(x, list) and x and x[0] == key), None)
+
+
+def _ref(fp):
+    return next(x[2] for x in fp if isinstance(x, list) and x[:2] == ["property", "Reference"])
+
+
+def _fps(tree):
+    return {_ref(f): f for f in _items(tree, "footprint")}
+
+
+def _xy(fp):
+    a = _get(fp, "at")
+    return float(a[1]), float(a[2])
+
+
+def _side(fp):
+    return _get(fp, "layer")[1]
+
+
+def _pads(fp):
+    """Absolute pad centres (rotation of the footprint applied)."""
+    x0, y0 = _xy(fp)
+    a = _get(fp, "at")
+    rot = math.radians(float(a[3])) if len(a) > 3 else 0.0
+    out = []
+    for p in _items(fp, "pad"):
+        px, py = float(_get(p, "at")[1]), float(_get(p, "at")[2])
+        out.append((x0 + px * math.cos(rot) + py * math.sin(rot), y0 - px * math.sin(rot) + py * math.cos(rot)))
+    return out
+
+
+def test_outline_is_the_bracket_platform(pcb):
+    xs, ys = [], []
+    for s in _items(pcb, "gr_line"):
+        if _get(s, "layer")[1] == "Edge.Cuts":
+            for k in ("start", "end"):
+                xs.append(float(_get(s, k)[1]))
+                ys.append(float(_get(s, k)[2]))
+    assert (max(xs) - min(xs), max(ys) - min(ys)) == (42.0, pytest.approx(L))
+
+
+def test_wire_pads_sit_over_the_lead_holes(pcb):  # HW-010 §11
+    fps = _fps(pcb)
+    lug = BR.M.LUG_HOLE_FROM_BODY_END
+    expected = {
+        "J103": (13.5, Y0 - lug),
+        "J105": (28.5, Y0 - lug),
+        "J104": (13.5, L - Y0 + lug),
+        "J106": (28.5, L - Y0 + lug),
+    }
+    for ref, (x, y) in expected.items():
+        assert _xy(fps[ref]) == (pytest.approx(x), pytest.approx(y)), ref
+
+
+def test_holes_and_r1_rings(pcb):  # standoffs on the inserts, access holes over the lip screws, 8 mm copper-free
+    fps = _fps(pcb)
+    standoffs = sorted(_xy(f) for r, f in fps.items() if r in ("H1", "H2", "H3", "H4"))
+    access = sorted(_xy(f) for r, f in fps.items() if r in ("H11", "H12", "H13", "H14"))
+    assert standoffs == sorted((x, Y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
+    flat = [v for xy in sorted((x, Y0 + y) for x, y in BR.lip_holes()) for v in xy]
+    assert [v for xy in access for v in xy] == pytest.approx(flat)
+    rings = [z for z in _items(pcb, "zone") if _get(z, "name") and _get(z, "name")[1] == "R1_RING"]
+    assert len(rings) == 8
+    for z in rings:
+        layers = _get(z, "layers")[1:]
+        assert {"F.Cu", "In1.Cu", "In2.Cu", "B.Cu"} <= set(layers) or layers == ["*.Cu"]
+        k = _get(z, "keepout")
+        assert all(_get(k, w)[1] == "not_allowed" for w in ("tracks", "vias", "copperpour"))
+        pts = [(float(p[1]), float(p[2])) for p in _get(_get(z, "polygon"), "pts")[1:]]
+        cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+        assert min(math.hypot(x - cx, y - cy) for x, y in pts) == pytest.approx(RING_R, abs=0.01)
+
+
+def test_nothing_hits_the_frame_platforms(pcb):  # no bottom parts, pin tails or bolt nuts on the platforms
+    fps = _fps(pcb)
+    for ref, f in fps.items():
+        if ref.startswith("H") or ref in ("J103", "J104", "J105", "J106"):  # holes; wire pads go through the slots
+            continue
+        tht = any(_get(p, "drill") for p in _items(f, "pad"))
+        if _side(f) == "B.Cu" or tht:
+            for _, y in _pads(f):
+                assert not any(lo - 0.5 < y < hi + 0.5 for lo, hi in PLATFORMS), ref
+    for ref in ("J101", "J102"):  # M6 nut + washer (r 8) below the board, in the 12.3 mm gap
+        _, y = _xy(fps[ref])
+        assert PLATFORMS[0][1] <= y - 8.0 and y + 8.0 <= PLATFORMS[1][0], ref
+
+
+def test_test_pads_on_the_bench_side(pcb):  # HW-011 §2: 26 test pads, bottom, body zone
+    fps = _fps(pcb)
+    tps = {r: f for r, f in fps.items() if r.startswith("TP")}
+    assert len(tps) == 26
+    for ref, f in tps.items():
+        assert _side(f) == "B.Cu", ref
+        _, y = _xy(f)
+        assert PLATFORMS[0][1] < y < PLATFORMS[1][0], ref
+
+
+def test_power_stage_order(pcb):  # sources up into ISO_GND/SRC_B, drains down into RES_LO / PWR_B
+    fps = _fps(pcb)
+    for q in ("Q101", "Q102"):
+        _, yq = _xy(fps[q])
+        _, yrs = _xy(fps["RS101"])
+        _, yd = _xy(fps["D101"])
+        assert yrs < yq < yd
+    assert _xy(fps["Q101"])[0] < _xy(fps["D101"])[0] < _xy(fps["Q102"])[0]
