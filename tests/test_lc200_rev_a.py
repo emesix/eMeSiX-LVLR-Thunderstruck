@@ -197,3 +197,46 @@ def test_committed_schematic_matches_design(tmp_path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.diff(net) == []
+
+
+# ------------------------------------------------------------ HDA-002 dispositions (docs/reviews/HDA-002.md)
+def test_trip_window_tolerance_corners():  # HDA2-05 / CA-37
+    lo_pos, hi_pos, lo_neg, hi_neg = L.trip_current_bounds()
+    assert lo_pos == pytest.approx(48.98, abs=0.02)
+    assert hi_pos == pytest.approx(53.83, abs=0.02)
+    assert (lo_neg, hi_neg) == pytest.approx((-hi_pos, -lo_pos), abs=0.02)
+    assert lo_pos < L.trip_currents()[0] < hi_pos
+
+
+def test_lowest_trip_corner_clears_the_largest_normal_cell_peak():  # no nuisance trip at 16 V RMS, -5 % resistors
+    from thunderstruck.branch_currents import V_PEAK_MAX, max_cell_current_bound
+
+    assert L.trip_current_bounds()[0] > max_cell_current_bound(V_PEAK_MAX) + 9.0
+
+
+def test_survivability_uses_the_highest_trip_corner():  # HDA2-05: peak from 53.8 A, not 51.4 A
+    from thunderstruck.params import WORST_CASE_FAULT
+    from thunderstruck.protection import peak_current
+
+    hi = L.trip_current_bounds()[1]
+    assert peak_current(hi, fc=WORST_CASE_FAULT, cold=True) > peak_current(51.4, fc=WORST_CASE_FAULT, cold=True)
+    assert peak_current(hi, fc=WORST_CASE_FAULT, cold=True) == pytest.approx(225, abs=1)
+
+
+def test_node_divider_overdrive_is_current_limited_within_tlv9064_rating():  # HDA2-02 disposition
+    # SBOS839N abs. max: inputs beyond the rails +-0.5 V are allowed when current-limited to <= 10 mA (footnote 2)
+    assert L.divider_pin(46.0) > 3.3 + 0.5  # the clamp diodes do conduct at +46 V ...
+    i_80 = (80.0 - (3.3 + 0.5)) / L.REV_A.r_div_top
+    assert i_80 < 100e-6  # ... but 1 MOhm limits it to ~76 uA, two decades below 10 mA
+    assert i_80 < 10e-3 / 100
+
+
+def test_primary_ldo_thermal_rise_with_datasheet_theta_ja():  # HDA2-03 confirmed (SBVS186H)
+    p_ldo, _ = L.primary_ldo_dissipation(L.REV_A.i_tx)
+    assert p_ldo * L.REV_A.theta_ja_ldo == pytest.approx(108, abs=1)  # K rise at continuous TX: not acceptable
+    four = L.RevA(r_drop=400.0, n_drop=4)  # HDA-002 proposal, accepted but NOT yet in the schematic (CA-35)
+    p4, p_each = L.primary_ldo_dissipation(four.i_tx, four)
+    assert p4 == pytest.approx(0.188, abs=0.001)
+    assert p4 * four.theta_ja_ldo == pytest.approx(40, abs=1)
+    assert p_each == pytest.approx(0.16, abs=0.001)
+    assert four.v_aux - four.i_tx * four.r_drop - 3.3 > 0  # still in regulation at 40 mA (dropout VERIFY)

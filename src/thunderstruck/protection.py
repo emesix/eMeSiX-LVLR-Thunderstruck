@@ -90,6 +90,29 @@ def peak_current(
     return current_at(t0 + chain.total, fc, sw, cold)
 
 
+@dataclass(frozen=True)
+class ClampPoint:
+    """A TVS clamp voltage together with the current at which it is known (HDA-002 HDA2-04).
+
+    A bare number such as 42 V must not silently become 'the clamp at 100 A': the datasheet gives V_C only at I_PP.
+    validated=True means the value is a datasheet or measured point valid up to i_valid; anything else is an
+    assumption for arithmetic only.
+    """
+
+    v_clamp: float
+    i_valid: float
+    validated: bool
+    source: str
+
+
+SMCJ26CA_DATASHEET = ClampPoint(42.1, 35.7, True, "SMCJ26CA datasheet V_C at I_PP (research-2026-12-09)")
+
+
+def clamp_point_covers(point: ClampPoint, i_peak: float) -> bool:
+    """True only if the clamp voltage is a validated value at (at least) this current."""
+    return point.validated and i_peak <= point.i_valid
+
+
 def clamp_energy(i_peak: float, v_clamp: float, fc: FaultCase = FaultCase()) -> float:
     """Energy (J) into the TVS/avalanche while the loop inductance discharges against the source."""
     if v_clamp <= fc.v_src:

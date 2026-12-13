@@ -24,7 +24,7 @@
 | O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
 | O-21 | Banaanbus op de PCB | rev. A heeft een M6-padplaatshouder (OPEN). Concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
 | O-22 | Shunt | echte 4-polige 0,5 mΩ niet op voorraad; voorkeur Isabellenhütte BVS-M (2-polig, Kelvin-layout volgens fabrikant, 20 ± 50 ppm/K); **gekozen in rev. A** (C466580, footprint met Kelvin-taps volgens de datasheet); tolerantie verifiëren | proto |
-| O-23 | INA181 bij 3,3 V | datasheet specificeert bij 5 V; uitgangsswing en settling bij 3,3 V meten, of de INA op 5 V voeden. Rev. A voedt op 3,3 V (3V3A); trip-window ligt 0,37 V binnen beide rails | proto |
+| O-23 | INA181 bij 3,3 V | **gecorrigeerd (HDA2-08, CA-39):** 3,3 V valt binnen het gespecificeerde voedingsbereik 2,7–5,5 V (SBOS793H); de karakterisatietabel is bij 5 V. Open is alleen de prestatie: uitgangsswing, settling en offset in de 3,3 V/VREF-configuratie op het prototype bevestigen | proto |
 | O-24 | CHASSIS aan PE of zwevend | **besloten 09-12-2026: CHASSIS zwevend met isolatiebewaking** (SFA-001: enkelfoutveilig in alle topologieën) | — |
 | O-25 | Donormateriaal oude energiemeter en GoodWe | GoodWe-lastscheider **GHX5-32P**: I_e 25 A, I_th 32 A, DC-21B → niet als hoofdscheider bij 263 A (HW-001 §6). **Vraag aan de gebruiker:** moet de scheider na HDA-04 nog onder last schakelen (TS-SAFE-06), of volstaat stroomloos bedienen met voldoende I_cw? Energiemeter nog inventariseren: Santon-schakelaar (DC-rating, afschakelvermogen, kortsluitvastheid), latching relais (DC-geschikt? behoudt zijn toestand bij spanningsverlies), shunt, koper, klemmen. Pas daarna de centrale beveiliging begroten | systeem-BOM |
 | O-26 | Datasheet van de weerstanden | typenummer van de bestelde 1,2 Ω / 100 W: spanningsvastheid wikkeling↔behuizing (grens voor de acceptatietest), referentiekoellichaam voor 100 W, TCR, interne thermische weerstand | acceptatietest |
@@ -32,16 +32,32 @@
 | O-28 | Plaats van de hoofdzekering bij AC en beide polariteiten | DUT+ bij DC; bij AC of wisselende polariteit beide leidingen of tweepolig (REVIEW-002 C2b) | schematic |
 | O-29 | Coördinatie modulezekering ↔ hoofdzekering | back-up-bescherming alleen met een geverifieerde combinatie (fabrikantgegevens, REVIEW-002 M4) | schematic |
 | O-30 | Isolatorkanaal voor SYNC | CA-IS3742 (2/2) is vol met TX, DE, RX en HB; SYNC vraagt een vijfde kanaal of een andere aanpak (capability, F-14). **Voorstel rev. A:** SYNC niet over de barrière, trigger via een broadcast-frame (ADR-0003 optie A); de SYNC-lijn blijft doorgelust in de daisy. Veto mogelijk | ADR-0003-aanvulling |
-| O-31 | Bereik en resolutie van CH11 | maximum 10P1S bij 16 V = 267 A (±400 A niet afgeleid); moet ook de 3 A van de topologietest oplossen (TS-VER-07) | CH11-keuze |
+| O-31 | Bereik en resolutie van CH11 | maximum 10P1S bij 16 V = 267 A; **±400 A is nu afgeleid**: 16 V RMS met −5 % weerstanden geeft 393 A piek (`test_ch11_400_a_target…`); CH11 mogelijk in de MSP (C-06); moet ook de 3 A van de topologietest oplossen (TS-VER-07) | CH11-keuze |
 | O-32 | ESR en capaciteit van de HiCap | DC-ESR van beide modules parallel meten met een stroomstap bij beperkte stroom (bijv. één 0,6 Ω-paar via een handschakelaar, eerst bij verlaagde spanning; spanning Kelvin op de modulepolen met de scoop, stroom met de stroomtang; ESR ≈ ΔV/ΔI direct na de stap). C uit dV/dt bij bekende stroom. Fabrikantgegevens als die er zijn. Bepaalt het dimensionerende afschakelvermogen (≥ 2,8 mΩ → accu) | O-06, TS-PROT-08 |
 | O-34 | Bruikbaar montagevlak en layout | vlakke maat binnen groef, bevestigingspunten en randen (HW-05); werkelijke maten en lipbreedte van de weerstanden (HW-01). **10 cartridges passen fysiek** (indeling 3 + 2 × 2 + 3, foto's 12-12-2026; TS-MECH-06). Nog: definitieve posities, bevestiging en lipposities via de 3D-scan | zagen/boren, layout |
-| O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting. Rev. A: PCB-koper, geen beugel | layout, proto |
+| O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting. Rev. A: PCB-koper, geen beugel; **na HDA2-01: DNP-thermische interface reserveren** (CA-33, HW-004 §4 optie B) | layout, proto |
 | O-33 | HiCap in 10P1S na een vastgelopen FET | route (a) pulsenergie van één cel ≥ ½CV² (O-26, TS-THERM-05) of route (b) softwarereactie "alle gezonde cellen aan"; **keuze van de gebruiker** (HDA-04) | TS-SAFE-11 |
 | O-36 | Geïsoleerde NTC op de weerstand | de NTC ligt op CHASSIS-potentiaal (TS-SAFE-12): type met isolatie en spanningsvastheid kiezen; telt mee in de isolatiebewaking | layout, proto |
 | O-37 | 3D-scan van de assemblage | contour, montagegaten, bus- en lipposities, mechanische steun en de printlengte (rev. A heeft 92 mm nodig, HW-002 §6) | layout |
-| O-38 | Primaire 3,3 V tijdens RS-485-zenden | LDO 0,51 W bij 40 mA (aanname); zend-duty bepalen of een kleine buck overwegen; meten op het prototype | proto |
+| O-38 | Primaire 3,3 V tijdens RS-485-zenden | LDO 0,51 W bij 40 mA (aanname) × θJA 212,1 °C/W (SBVS186H) = **108 K**: niet acceptabel bij continu zenden (HDA2-03). Aanvaard: 4 × 100 Ω (≈ 40 K), schema na de sync (CA-35, D-12); daarna O-42 | proto |
+| O-39 | TVS-clamp bij foutstroom | SMCJ26CA (cel) en de MSP-TVS: V_C boven 35,7 A onbekend. Pulscurve + meting bij beperkte stroom, dan extrapolatie met marge (HDA2-04). **Prototypeblocker** | TS-PWR-05, freeze #3 |
+| O-40 | Besluiten architectuursynchronisatie | D-01…D-15 en conflicten C-01…C-17 (`docs/sync/SYNC-001-architectuursynchronisatie.md` §4–5) | MSP, D-12 |
+| O-41 | Spanningsvastheid 0603-1 MΩ | transiënten tot ~80 V over de topweerstand van de knooppuntdeler (HDA2-02; de stroom is wel begrensd) | schematic review |
+| O-42 | 3V3_SYS-stroom | meten bij RS-485-TX, dubbele terminatie, bias en DE vast hoog; bij te weinig marge: kleine buck | proto |
+| O-43 | R102 als tuningpart | 2,2 / 4,7 / 10 Ω op de prototypes; de laagste waarde met aantoonbare V_DS-marge (HDA2-01) | proto |
+| O-44 | MSP-FET: SOA en body-diode | SOA bij ~70 A/FET voor µs aan de clampspanning; V_F van de body-diode (venster TS-MSP-06) | D-03 |
+| O-45 | Isolatieschakelaar | part met I_th ≥ 278 A, I_cw, DC-geschiktheid, hulpcontact (D-06, TS-ISW-01) | MSP-interlock |
+| O-46 | RCM-haalbaarheid | positiefout en DC-verzadiging van een sommatiekern bij 280 A (ADR-0012) | D-05 |
+| O-47 | Donorkarakterisering | M-DON-1…11 (HW-006); **LCR-meter ontbreekt** in `capabilities.md` (ook nodig voor TS-EMC-01) | ADR-0014 |
+| O-48 | Koperdikte LC200 | 1 oz ↔ 2 oz: kosten via offerte (O-07); 1 oz geeft 2 W koperverlies per cel (HW-004 §3) | layout |
+| O-49 | Volledige elektrische build | **lokaal geïmplementeerd**: `tools/check_all.sh` (pytest incl. netlijstvergelijking, ruff, generator-determinisme, KiCad-ERC; zonder kicad-cli [WARN] + exitcode ≠ 0). Open: een CI-runner op Gitea | — |
+| O-50 | Modusbewuste balanscontrole | C·dV/dt-term in TS-MEAS-05 voor CAPACITIVE/FILTER (TS-RLC-02) | firmware |
+| O-51 | Grenzen meetbrug isolatieschakelaar | i_lek en V_down bij één fout (D-08, TS-ISW-03) | HW-005 |
+| O-52 | Budget | herbeoordelen met de MSP, de isolatieschakelaar en de optionele RCM (C-03, D-14) | systeem-BOM |
 
-## Eerstvolgende stap (prioriteit volgens HDA-001)
+## Eerstvolgende stap (prioriteit volgens HDA-001; aangevuld na SYNC-001)
+**13-12-2026:** eerst de besluiten van de gebruiker over de architectuursynchronisatie (O-40). Geen LC200-schemawijziging en geen MSP-schema vóór die besluiten (D-12).
+
 Geen nieuwe functionaliteit. Eerst metingen aan wat er is of binnenkomt:
 1. donormateriaal inventariseren (O-25);
 2. weerstanden karakteriseren (O-26, O-20, design-freeze #4), met als eerste de maten (HW-01) en het bruikbare vlak (O-34);

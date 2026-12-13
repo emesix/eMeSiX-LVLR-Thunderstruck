@@ -8,6 +8,7 @@ prototype where marked.
 
 import math
 from dataclasses import dataclass
+from itertools import product
 
 from .params import CurrentSense, Switch
 from .protection import gate_turnoff_time
@@ -51,6 +52,8 @@ class RevA:
     # primary 3.3 V for isolator side A + RS-485
     v_aux: float = 24.0  # REQ O-13
     r_drop: float = 200.0  # REQ schematic R403 + R404 in series
+    n_drop: int = 2  # REQ schematic: number of equal series resistors in r_drop
+    theta_ja_ldo: float = 212.1  # VERIFY checked: TPS709 DBV R_thetaJA, JEDEC board (SBVS186H); real board differs
     i_tx: float = 40e-3  # ASSUME SP3485 driving a bus terminated at both ends, plus isolator side A
 
 
@@ -71,6 +74,43 @@ def trip_currents(rev: RevA = REV_A, cs: CurrentSense = CurrentSense(), sw: Swit
     k = cs.gain * sw.r_shunt
     hi, lo = trip_voltages(rev)
     return (hi - vref(rev)) / k, (lo - vref(rev)) / k
+
+
+@dataclass(frozen=True)
+class TripTolerance:
+    """Component tolerances of the overcurrent window (HDA-002 HDA2-05)."""
+
+    resistor: float = 0.01  # VERIFY 0603WAF... series = 1 % (LISTING, HW-002); ladder R501-R503 and VREF R204/R205
+    shunt: float = 0.01  # VERIFY BVS-M-R0005-1.0 tolerance (O-22)
+    ina_gain: float = 0.01  # VERIFY checked: INA181 gain error max +-1 % (SBOS793H)
+    ina_vos: float = 150e-6  # VERIFY checked: INA181 V_OS max, V_IN+ = 0 V (SBOS793H); shunt sits on ISO_GND
+    comparator_vos: float = 2.5e-3  # VERIFY checked: TLV1704 V_OS max at 25 °C (SBOS589D; +-20 uV/°C drift extra)
+    vref_buffer_vos: float = 2.0e-3  # VERIFY checked: TLV9064 V_OS max -40..125 °C at VS = 5 V (SBOS839N)
+
+
+def trip_current_bounds(
+    rev: RevA = REV_A, tol: TripTolerance = TripTolerance(), cs: CurrentSense = CurrentSense(), sw: Switch = Switch()
+) -> tuple[float, float, float, float]:
+    """(lowest +trip, highest +trip, most negative -trip, least negative -trip) over all tolerance corners.
+
+    Corner enumeration (2^10). The rail cancels (ladder and VREF are ratiometric); the offsets do not.
+    """
+    pos, neg = [], []
+    for s in product((-1, 1), repeat=10):
+        top, mid, bot = (
+            r * (1 + si * tol.resistor) for r, si in zip((rev.r_th_top, rev.r_th_mid, rev.r_th_bot), s[:3], strict=True)
+        )
+        r204, r205 = (1 + s[3] * tol.resistor), (1 + s[4] * tol.resistor)
+        v_ref = rev.v_rail * r205 / (r204 + r205) + s[5] * tol.vref_buffer_vos
+        total = top + mid + bot
+        v_hi = rev.v_rail * (mid + bot) / total + s[6] * tol.comparator_vos
+        v_lo = rev.v_rail * bot / total + s[6] * tol.comparator_vos
+        k = cs.gain * (1 + s[7] * tol.ina_gain)
+        r_sh = sw.r_shunt * (1 + s[8] * tol.shunt)
+        vos = s[9] * tol.ina_vos
+        pos.append(((v_hi - v_ref) / k - vos) / r_sh)
+        neg.append(((v_lo - v_ref) / k - vos) / r_sh)
+    return min(pos), max(pos), min(neg), max(neg)
 
 
 def uvlo_thresholds(rev: RevA = REV_A) -> tuple[float, float]:
@@ -130,4 +170,4 @@ def bleed_current(v_rail: float, rev: RevA = REV_A) -> float:
 def primary_ldo_dissipation(i: float, rev: RevA = REV_A, v_out: float = 3.3) -> tuple[float, float]:
     """(LDO, each series resistor) dissipation in W at primary current i."""
     v_in = rev.v_aux - i * rev.r_drop
-    return (v_in - v_out) * i, i**2 * rev.r_drop / 2
+    return (v_in - v_out) * i, i**2 * rev.r_drop / rev.n_drop

@@ -15,6 +15,9 @@ zekerheid is dat de hardware die ideeën aankan.** De firmwarefunctionaliteit ma
 | 7 | Systeem-BOM binnen €500 met donormateriaal gekwalificeerd of vervangen | `docs/components/system-bom.md` | OPEN |
 | 8 | Besluiten AUX 12/24 V (O-13) en CHASSIS/PE (O-24) | — | **besloten**: CHASSIS zwevend en bewaakt; AUX 24 V (12 V als alternatieve BOM-configuratie) |
 | 9 | Afschakelvermogen centrale beveiliging tegen de zwaarste toegelaten bron, na de ESR-meting van de HiCap | HDA-05, O-32 | OPEN |
-| 10 | Toelating HiCap in 10P1S na een vastgelopen FET | HDA-04, O-33 | OPEN |
+| 10 | Toelating HiCap in 10P1S na een vastgelopen FET | HDA-04, O-33 | OPEN (MSP zou dit sluiten, ADR-0011 voorstel) |
+| 12 | Besluiten van de architectuursynchronisatie (D-01…D-15), in het bijzonder MSP ja/nee en de definitie van de RSP | SYNC-001, O-40 | OPEN |
+| 13 | HDA-002-schemacorrecties in LC200 rev. A doorgevoerd (CA-33 reservering koelvlak, CA-35 LDO, CA-40 DNP-footprints) + ERC/netlijst opnieuw groen | HDA-002, D-12 | OPEN |
+| 14 | TVS-clamp bij werkelijke foutstroom bekend (cel en MSP) | O-39 | OPEN (prototypeblocker) |
 
 Na de freeze: 2 prototypes → elektrische, thermische en metrologische kwalificatie → pas dan een batch.
