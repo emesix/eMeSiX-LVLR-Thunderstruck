@@ -14,12 +14,12 @@ M = importlib.import_module("mech_rev_a")
 def test_pair_geometry_from_the_measurements():
     width = 2 * B.M.LIP_W + 2 * B.BODY_W
     assert width == pytest.approx(B.M.PAIR_W)  # 6 + 15 + 15 + 6 = 42 (MEASURED 41.99)
-    inner = (B.M.PAIR_W - B.M.LIP_W + B.CLR) - (B.M.LIP_W - B.CLR)
-    assert inner == pytest.approx(2 * B.BODY_W + 2 * B.CLR)  # side walls grip both bodies together
+    at_lips = (B.M.PAIR_W - B.SQUEEZE) - B.SQUEEZE
+    assert at_lips == pytest.approx(41.7)  # side walls press the outer lip edges inward: the pair becomes one
 
 
 def test_bracket_is_never_in_the_clamping_path():
-    """Metal screw heads sit on the metal lips: the yoke stays clear of the heads and of the heatsink plane."""
+    """Metal screw heads sit on the metal lips: the frame stays clear of the heads and of the heatsink plane."""
     assert B.sleeve_clear_of_screw_heads() == pytest.approx(0.9)
     assert B.LIFT > 0 and B.LIP_T + B.LIFT > B.LIP_T  # side walls hover over the lips, never press on them
     assert all(B.Y_OUT <= -B.GAP_END and y > B.SLEEVE + B.SCREW_HEAD_D / 2 for _, y in B.lip_holes()[::2])
@@ -53,7 +53,7 @@ def test_power_board_length_follows_the_measured_leads():
     assert hole_y == pytest.approx(9.75)  # 12.5 lead, hole in the middle of the 5.5 flat
     assert slot == pytest.approx(3.0)
     assert B.power_board_length() == pytest.approx(87.5)  # 42 x 87.5, RC1 was 50 x 107
-    assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # flat part and pad lie outside the yoke
+    assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # flat part and pad lie outside the frame
 
 
 def test_neck_decouples_the_pcb_platform():
@@ -61,3 +61,13 @@ def test_neck_decouples_the_pcb_platform():
     assert B.neck_ratio() == pytest.approx(30 / 354, abs=1e-3)  # 12 x 2.5 against 35.4 x 10 mm
     assert B.NECK_T < B.NECK_W / 4  # flexible along y, stiff across x
     assert 0 < B.SQUEEZE < B.CLR  # light interference at the bottom presses the two bodies together
+
+
+def test_one_frame_rails_clear_the_lip_screws():
+    """Vincent 13-12: the bracket itself joins both ends, not the PCB. Rails run outside the lip edges."""
+    rail_inner = -B.CLR
+    nearest_head = B.M.HOLE_FROM_LIP_EDGE - B.SCREW_HEAD_D / 2
+    assert nearest_head - rail_inner == pytest.approx(0.35)  # screw heads clear of the rails
+    width = B.X1 - B.X0
+    assert width == pytest.approx(47.4)  # 42 + 2 x 2.7: rails stay within the heatsink width (VERIFY)
+    assert "mirror([0, 1, 0]) clamp()" in B.frame_scad()  # both clamps and the rails are one solid

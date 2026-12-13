@@ -194,7 +194,8 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 - **Generator:** `bracket_rc2.py`. Bestanden in `hardware/lc200/mech/lc200-rc2-bracket/`: README, STL, tests in
   `tests/test_bracket_rc2.py`.
 - **Onderdelen:** twee geprinte kopbeugels (ASA) met M3-smeltinserts, een boormal en een insert-proefblokje.
-- **Kopbeugel v3 (Vincent 13-12):**
+- **Frame v4 (Vincent 13-12): één stuk.** Twee langsrails buiten de lippen verbinden beide klemdelen. Het frame is
+  het koppelstuk, niet de print (`test_one_frame_rails_clear_the_lip_screws`). Per klemdeel:
   - het klemdeel omsluit beide weerstanden over de volle breedte; schuine zijwanden drukken ze tegen elkaar, zodat de
     binnenkanten niet omhoog kunnen;
   - daarboven een **vernauwing** van 12 × 2,5 × 4 mm: een ~12× kleinere warmteweg, die in de lengte meebuigt;
