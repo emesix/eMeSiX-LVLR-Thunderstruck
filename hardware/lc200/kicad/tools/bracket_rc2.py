@@ -22,7 +22,7 @@ OUT = M.KICAD.parent / "mech" / "lc200-rc2-bracket"
 LIP_T = 1.75  # MEASURED (Vincent 13-12)
 BODY_W = M.PROFILE  # MEASURED 15 x 15 per resistor; 6 + 15 + 15 + 6 = 42
 LUG_Z = M.PROFILE / 2  # ASSUME lug leaves the middle of the end face (photos 13-12)
-LUG_SLOT = 7.0  # ASSUME lug width + clearance; slot is open at the bottom
+LUG_SLOT = M.LUG_D + 2 * 0.5  # round 2 mm lead (MEASURED) + 0.5 per side; slot is open at the bottom
 SCREW_HEAD_D = 6.0  # ASSUME M3 pan/cheese head <= 6 mm
 
 CLR = 0.2  # PROPOSED fit clearance per side
@@ -44,6 +44,15 @@ X0 = M.LIP_W - SIDE_T - CLR  # outer face of the side walls
 X1 = M.PAIR_W - X0
 Y_OUT = -(GAP_END + WALL_END)  # outer face of the end wall
 Z_TOP = M.PROFILE + CLR  # underside of the top plate (rests on the bodies)
+
+
+PAD_D = 6.0  # J103-J106 wire pad (generate.py SolderWire footprint)
+EDGE = 1.0  # PROPOSED copper-to-edge margin beyond the wire pad
+
+
+def power_board_length() -> float:
+    """RC2 power board length: wire pads straight above the lead holes at both ends (HW-010 §11)."""
+    return M.BODY_L + 2 * (M.LUG_HOLE_FROM_BODY_END + PAD_D / 2 + EDGE)
 
 
 def lip_holes():

@@ -29,7 +29,7 @@ def test_lug_slots_and_inserts():
     assert B.M.PROFILE_CENTRES == (13.5, 28.5)  # slots on the lug axis
     arch_top = B.LUG_Z + B.LUG_SLOT / 2
     insert_bottom = B.Z_TOP + B.TOP_T - B.INSERT_DEPTH
-    assert insert_bottom - arch_top == pytest.approx(4.7)  # inserts sit above the slot arches, in solid material
+    assert insert_bottom - arch_top == pytest.approx(6.7)  # inserts sit above the slot arches, in solid material
     board_z = B.Z_TOP + B.TOP_T
     assert board_z == pytest.approx(21.2)  # underside of the power board above the heatsink
 
@@ -46,3 +46,11 @@ def test_drill_jig_matches_the_pair_template():
 def test_committed_scad_matches_the_generator():
     for name, fn in B.SOURCES.items():
         assert (B.OUT / name).read_text() == fn()
+
+
+def test_power_board_length_follows_the_measured_leads():
+    hole_y, slot = B.M.LUG_HOLE_FROM_BODY_END, B.LUG_SLOT
+    assert hole_y == pytest.approx(9.75)  # 12.5 lead, hole in the middle of the 5.5 flat
+    assert slot == pytest.approx(3.0)
+    assert B.power_board_length() == pytest.approx(87.5)  # 42 x 87.5, RC1 was 50 x 107
+    assert B.Y_OUT > -(B.M.LUG_HOLE_FROM_BODY_END - B.M.LUG_FLAT_L / 2)  # flat part and pad lie outside the yoke

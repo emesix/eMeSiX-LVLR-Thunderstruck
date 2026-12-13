@@ -41,6 +41,14 @@ HOLE_FROM_LIP_EDGE = LIP_EDGE_TO_HOLE_EDGE + LIP_HOLE_D / 2  # DERIVED 3.15
 HOLE_PITCH_TRANS = PAIR_W - 2 * HOLE_FROM_LIP_EDGE  # DERIVED 35.7
 HOLE_FROM_BODY_END = (BODY_L - HOLE_PITCH_LONG) / 2  # DERIVED 7.9, ASSUME symmetric along the body
 WIRE_STUB = (TOTAL_L - BODY_L) / 2  # ASSUME one wire per body end, equal length: 12.5
+# resistor lead (Vincent 13-12): round 2 mm, ~12.5 mm long, last 5.5 mm flattened to 0.85 x 3.75, flat face
+# VERTICAL, hole 1.8 in the middle of the flat part
+LUG_D = 2.0  # MEASURED
+LUG_FLAT_L = 5.5  # MEASURED
+LUG_FLAT_T = 0.85  # MEASURED
+LUG_FLAT_W = 3.75  # MEASURED, vertical
+LUG_HOLE_D = 1.8  # MEASURED
+LUG_HOLE_FROM_BODY_END = WIRE_STUB - LUG_FLAT_L / 2  # DERIVED 9.75
 PROFILE_CENTRES = (LIP_W + PROFILE / 2, PAIR_W - LIP_W - PROFILE / 2)  # DERIVED 13.5, 28.5 (wire exit ASSUME)
 TEMPLATE_T = 2.0  # PROPOSED template thickness
 

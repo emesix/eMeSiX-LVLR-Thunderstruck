@@ -9,10 +9,10 @@ difference() {
     translate([3.3, -6.0, 2.25]) cube([2.5, 10.0, 12.95]);
     translate([36.2, -6.0, 2.25]) cube([2.5, 10.0, 12.95]);
   }
-  translate([10.0, -7.0, -1]) cube([7.0, 6.5, 8.5]);
-  translate([13.5, -7.0, 7.5]) rotate([-90, 0, 0]) cylinder(d=7.0, h=6.5, $fn=48);
-  translate([25.0, -7.0, -1]) cube([7.0, 6.5, 8.5]);
-  translate([28.5, -7.0, 7.5]) rotate([-90, 0, 0]) cylinder(d=7.0, h=6.5, $fn=48);
+  translate([12.0, -7.0, -1]) cube([3.0, 6.5, 8.5]);
+  translate([13.5, -7.0, 7.5]) rotate([-90, 0, 0]) cylinder(d=3.0, h=6.5, $fn=48);
+  translate([27.0, -7.0, -1]) cube([3.0, 6.5, 8.5]);
+  translate([28.5, -7.0, 7.5]) rotate([-90, 0, 0]) cylinder(d=3.0, h=6.5, $fn=48);
   translate([8.0, -3.5, 15.7]) cylinder(d=4.0, h=6.5, $fn=48);
   translate([34.0, -3.5, 15.7]) cylinder(d=4.0, h=6.5, $fn=48);
   translate([21.000, 2.000, T - E]) linear_extrude(E + 1) text("LC200 RC2", size=2.0, font="Liberation Sans:style=Bold", halign="center", valign="center");

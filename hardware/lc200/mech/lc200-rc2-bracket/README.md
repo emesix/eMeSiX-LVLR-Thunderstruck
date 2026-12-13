@@ -36,7 +36,7 @@ de lippen.
 3. **Vermogensprint erop:**
    - met 4 nylon M3-afstandhouders male-female;
    - het male-eind gaat door de print in de inserts en klemt de print vast.
-4. **Lippen solderen:** kort stukje 2,5 mm² van elke lip recht omhoog naar zijn pad.
+4. **Aansluitdraden solderen:** kort stukje 2,5 mm² (~14 mm) **plat tegen het verticale lipje** solderen (door het gat Ø 1,8 voor de mechanische vastheid). Daarna recht omhoog naar het pad, dat precies boven het gat ligt.
 5. **Unit op het koellichaam:**
    - koelpasta onder beide weerstandsvoeten;
    - 4 × M3 door de **toeganggaten in de vermogensprint**, recht op de lippen.
@@ -51,7 +51,8 @@ lipschroeven.
 |---|---|---|
 | Paar | 6 + 15 + 15 + 6 = 42 mm, lichaam 15 × 15 × 60, lip 6 × 1,75 | MEASURED |
 | Lipgaten | 44,2 × 35,7 mm (mal past) | MEASURED / afgeleid |
-| Soldeerlip | midden van de eindkant, z = 7,5 mm; sleuf 7 mm breed | ASSUME (foto's) |
+| Aansluitdraad | rond Ø 2 mm, ~12,5 mm lang; laatste 5,5 mm plat 0,85 × 3,75, **plat vlak verticaal**, gat Ø 1,8 in het midden (9,75 mm van het lichaam) | MEASURED |
+| Draadhoogte | midden van de eindkant, z = 7,5 mm; sleuf 3 mm (Ø 2 + 2 × 0,5), aan de onderkant open | z ASSUME |
 | Schroefkop | ≤ Ø 6 mm. Vrije ruimte tot de beugel: 0,9 mm | ASSUME |
 | Insertgat | Ø 4,0 × 5,5 mm | ASSUME (proefblokje) |
 | Onderkant vermogensprint | 21,2 mm boven het koellichaam (6,2 mm boven de ribben: lucht voor de ventilator) | PROPOSED |

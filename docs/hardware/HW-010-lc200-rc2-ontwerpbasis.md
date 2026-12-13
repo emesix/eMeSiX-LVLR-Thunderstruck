@@ -198,6 +198,15 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 - **Montage:** alle schroeven van bovenaf.
   - De vermogensprint krijgt **vier toeganggaten** boven de lipschroeven, met een CHASSIS-keep-out (R1).
   - De controller zit op nylon afstandhouders, male-female, die tegelijk de vermogensprint op de inserts klemmen.
+- **Aansluitdraden (Vincent 13-12, gemeten):**
+  - rond Ø 2 mm, ~12,5 mm lang;
+  - de laatste 5,5 mm plat, 0,85 × 3,75, met het platte vlak **verticaal** en een gat Ø 1,8 op 9,75 mm van het
+    lichaam;
+  - elke draad voert de helft van de celstroom (twee weerstanden parallel).
+- **Aansluiting:** J103–J106 komen recht boven de lipgaten. Een kort stukje 2,5 mm² wordt plat tegen het lipje
+  gesoldeerd en loopt recht omhoog.
+- **Contour van de vermogensprint: 42 × 87,5 mm** (`test_power_board_length_follows_the_measured_leads`). RC1 was
+  50 × 107. De eerdere aanname van 12,5 mm voor de draadlengte is nu gemeten.
 - **Hoogte:** de onderkant van de vermogensprint ligt op 21,2 mm (6,2 mm boven de ribben).
   - Het hoogtebudget (§3) is daarmee 64,6 mm, met 5,4 mm marge. Daarin telt de vervallen IDC-daisy nog mee; de
     SATA-connector is lager.
