@@ -132,6 +132,41 @@ def respin_cost(variant: str, board: str) -> tuple[float, float]:
             base + ASSEMBLY_FIXED[1] + PCB_15[stack][1] + SHIPPING[1] * 0.7)  # fmt: skip
 
 
+# ---------------------------------------------------------------- RC2 (ADR-0015 accepted 13-12): height budget, cost
+HOUSING_INNER = 70.0  # REQ Vincent 13-12: inner height of the housing
+HEIGHT = {  # mm, bottom to top; (value, tag)
+    "pair_profile": (15.0, "MEASURED"),  # PR #2 addendum (mech_rev_a.PROFILE)
+    "gap_under_power_board": (2.0, "ASSUME"),  # 1-2 mm over the profiles (HW-007 §8)
+    "power_pcb": (1.6, "REQ"),
+    "board_gap": (11.0 + 10.0, "REQ"),  # HW-009 proposal ~11 mm + 10 mm extra (Vincent 13-12)
+    "controller_pcb": (1.6, "REQ"),
+    "daisy_header_and_plug": (9.2 + 10.0, "ASSUME"),  # vertical IDC 2x5: KiCad model 9.2 mm + plug ~10 mm
+}
+
+
+def stack_height() -> tuple[float, float]:
+    """(stack height, margin to the housing lid) in mm."""
+    h = sum(v for v, _ in HEIGHT.values())
+    return h, HOUSING_INNER - h
+
+
+def free_above_fets(fet_height: float = 2.3) -> float:
+    """Room above Q101/Q102 with the controller off the FETs (HW-009 §9). TOLL body 2.3 mm (ASSUME)."""
+    under = sum(HEIGHT[k][0] for k in ("pair_profile", "gap_under_power_board", "power_pcb"))
+    return HOUSING_INNER - under - fet_height
+
+
+# DfR additions per board (HW-008 §4, basic parts) and THT hand-solder fee for the two box headers (ESTIMATE)
+DFR_PER_SET = (0.09, 0.14)
+THT_PER_SET = (0.5, 1.5)
+
+
+def rc2_cost() -> tuple[float, float]:
+    """(low, high) USD for 15 power boards + 15 controller boards incl. DfR and box headers."""
+    lo, hi = variant_cost("B")
+    return lo + (DFR_PER_SET[0] + THT_PER_SET[0]) * SETS, hi + (DFR_PER_SET[1] + THT_PER_SET[1]) * SETS
+
+
 def main():
     for v in "ABC":
         print(f"== variant {v}")
@@ -143,6 +178,8 @@ def main():
             print(f"  {b}: parts {c:.2f} USD/board, {n} extended; respin 15x {r[0]:.0f}-{r[1]:.0f} USD")
         lo, hi = variant_cost(v)
         print(f"  15 sets: {lo:.0f}-{hi:.0f} USD = {lo / SETS:.1f}-{hi / SETS:.1f} USD/set")
+    h, m = stack_height()
+    print(f"RC2 stack {h:.1f} mm, margin {m:.1f} mm; above FETs {free_above_fets():.1f} mm; cost {rc2_cost()}")
 
 
 if __name__ == "__main__":

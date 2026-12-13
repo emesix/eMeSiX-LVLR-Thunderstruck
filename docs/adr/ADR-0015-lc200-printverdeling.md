@@ -1,6 +1,6 @@
 # ADR-0015 — Printverdeling LC200: autonome vermogensprint met vervangbare controller
 
-Status: **Voorgesteld** (13-12-2026). Studie: HW-009. Model: `hardware/lc200/kicad/tools/stack_study.py`, tests
+Status: **Aanvaard** door Vincent (13-12-2026, besluitenlijst "LC200 RC2 — Ontwerpbeslissingen"). Uitwerking: HW-010. Studie: HW-009. Model: `hardware/lc200/kicad/tools/stack_study.py`, tests
 `tests/test_stack_study.py`. Beslissing: Vincent.
 
 ## Context
@@ -46,3 +46,13 @@ varianten onderzoeken:
   Beide pas bijwerken na het besluit.
 - Hoogte, koperdikte van de vermogensprint (1 oz volstaat volgens HW-007; 2 oz optioneel) en de connectorkeuze moeten
   vóór implementatie worden vastgelegd.
+
+## Besluit Vincent (13-12-2026)
+- Variant B; C vervalt. Design for Rework (HW-008) op beide prints, waar relevant. Autonome hardwarebeveiliging volledig
+  op de vermogensprint.
+- Binnenhoogte behuizing 70 mm; 10 mm extra tussen vermogens- en controllerprint; langere board-to-boardverbinding met
+  mechanische afstandhouders; ruimte houden voor eventuele kleine FET-koellichamen (aan CHASSIS, TS-SAFE-12).
+- Geforceerde luchtcirculatie met een ventilator in de behuizing (geen eigen ADR).
+- TOLL-MOSFET's blijven. Geen nieuwe koelconstructies: eerst meten (O-35).
+- 15 complete sets: 10 operationeel, 5 reserve/ontwikkeling, 2 daarvan voor kwalificatie.
+- Geen bestelling of merge zonder Vincent.

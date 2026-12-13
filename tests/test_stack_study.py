@@ -4,6 +4,8 @@ import importlib
 import sys
 from pathlib import Path
 
+import pytest
+
 KICAD = Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad"
 sys.path.insert(0, str(KICAD / "tools"))
 S = importlib.import_module("stack_study")
@@ -56,3 +58,13 @@ def test_cost_order_and_respin_saving():
     assert [round(x) for x in rb_pow] == [236, 291]  # a power-side fault: still ~75 % of it
     n_ext = sum(n for _, n in S.board_parts_cost("B").values())
     assert n_ext == S.board_parts_cost("A")[S.POWER][1] + 1  # TPS70933 on both boards
+
+
+def test_rc2_stack_fits_the_70_mm_housing():
+    h, margin = S.stack_height()
+    assert h == pytest.approx(60.4) and margin == pytest.approx(9.6)
+    assert S.free_above_fets() == pytest.approx(49.1)  # heatsink room if the controller stays off the FETs
+
+
+def test_rc2_cost_for_15_plus_15_boards():
+    assert [round(x) for x in S.rc2_cost()] == [363, 481]

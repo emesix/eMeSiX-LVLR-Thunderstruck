@@ -24,6 +24,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **HW-009 + ADR-0015 (13-12), studie/voorstel:** A monolithisch+DfR / B vermogen+controller / C drie lagen. Advies: B als
   de hoogte ≥ ~35 mm boven de vermogensprint is (hele trip-keten op de vermogensprint, 19 netten over 2 × 13, SYS-domein
   naar de controller), anders A; C afgewezen. Wacht op Vincent (hoogte, keuze).
+- **ADR-0015 aanvaard (Vincent, 13-12): variant B.** Ontwerpbasis RC2 in HW-010: 70 mm behuizing (stack 60,4 mm, marge
+  9,6 mm), +10 mm tussen de prints, gecodeerde box header 2 × 13 met flatcable, SWD alleen via een USB-isolator, 15 + 15
+  prints $363–481 (ESTIMATE). Open: AUX-bron (R21), proefpas, audit. Volgende stap: generator splitsen.
 - **De stand hieronder (architectuursync) blijft geldig**; het LC200-schema en de layout zijn op uitdrukkelijk verzoek van
   Vincent wél gewijzigd (vervangt de bevriezing D-12 voor rev. A).
 
