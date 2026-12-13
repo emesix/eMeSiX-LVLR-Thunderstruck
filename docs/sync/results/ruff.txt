@@ -1,12 +1,2 @@
-E501 Line too long (122 > 120)
-   --> src/thunderstruck/params.py:121:121
-    |
-119 | PS401_VIN_MAX = 26.4
-120 | PS401_VIN_SURGE = 30.0
-121 | AUX_FEED_TOL = 0.10  # REQ RA-001 R21: AUX feed regulated 24 V +-10 % separate regulated PSU (HW-010 §10); never a charger
-    |                                                                                                                         ^^
-122 |
-123 | AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)
-    |
-
-Found 1 error.
+All checks passed!
+115 files already formatted
