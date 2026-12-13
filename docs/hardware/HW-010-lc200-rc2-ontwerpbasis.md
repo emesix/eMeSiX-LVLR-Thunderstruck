@@ -219,7 +219,9 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
   - elke draad voert de helft van de celstroom (twee weerstanden parallel).
 - **Aansluiting:** J103–J106 komen recht boven de lipgaten. Een kort stukje 2,5 mm² wordt plat tegen het lipje
   gesoldeerd en loopt recht omhoog.
-- **Contour van de vermogensprint: 42 × 87,5 mm** (`test_power_board_length_follows_the_measured_leads`). RC1 was
+- **Contour van de vermogensprint: 50 × 87,5 mm**, gecentreerd boven het weerstandspaar van 42 mm (4 mm overstek per
+  kant). Eerst 42 mm; verbreed op besluit van de gebruiker (13-12) omdat 42 mm op 4 lagen niet te routeren was.
+  Lengte: `test_power_board_length_follows_the_measured_leads`. RC1 was
   50 × 107. De eerdere aanname van 12,5 mm voor de draadlengte is nu gemeten.
 - **Hoogte:** de onderkant van de vermogensprint ligt op 27,3 mm (12,3 mm boven de ribben).
   - Het hoogtebudget (§3) is daarmee 61,5 mm, met 8,5 mm marge, gerekend met een haakse SATA-connector plus stekker van
@@ -249,19 +251,19 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 3. Layout:
    - **Controller (eerste layout, 13-12):** `layout_rc2_ctrl.py` → `kicad-rc2/controller/lc200_ctrl.kicad_pcb`, 2 lagen,
      gerouteerd met freerouting, DRC + schematic parity 0/0/0 (`tests/test_pcb_rc2_ctrl.py`).
-     - **Zelfde omtrek als de vermogensprint, 42 × 87,5 mm** (Vincent 13-12: "alles dezelfde maat"), doorgestapeld op
-       dezelfde vier nylon M3-staanders boven de frame-inserts (x 4/38 mm, `bracket_rc2.INSERT_X`).
+     - **Zelfde omtrek als de vermogensprint, 50 × 87,5 mm** (Vincent 13-12: "alles dezelfde maat"; 50 mm sinds 13-12), doorgestapeld op
+       dezelfde vier nylon M3-staanders boven de frame-inserts (x 4/38 mm in paarcoördinaten = 8/42 op de print, `bracket_rc2.INSERT_X`).
      - SYS bovenaan: J303 SATA aan de korte kant, RS-485, LDO-keten (4 × 2512), PS401-ingang. Barrière van 4 mm op
        y = 41 mm (was 37; verschoven voor de DfR-onderdelen); alleen U301 en PS401 overbruggen hem.
      - Cel eronder: MCU, SWD (linkerrand), LED's (linkerrand). **J702 op de onderkant** (Vincent 13-12), stekker omlaag
        de spleet in, x 24,7–34,7 mm. J701 op de vermogensprint komt zijdelings verschoven, zodat de stekkers niet botsen.
      - Open: J303-footprint (placeholder, VERIFY op het gekochte onderdeel); positie J701 bij de layout van de
        vermogensprint.
-   - **Vermogensprint (in uitvoering, 13-12, nog niet gerouteerd):** `layout_rc2_power.py`, 4 lagen, 42 × 87,5 mm
+   - **Vermogensprint (in uitvoering, 13-12, nog niet gerouteerd):** `layout_rc2_power.py`, 4 lagen, 50 × 87,5 mm
      (`tests/test_pcb_rc2_power.py` slaat over zolang er geen print is). Plaatsing past; routing nog niet (zie onder).
      Keuzes zijn PROPOSED en ter review:
-     - J103/J105 (PWR_A) en J104/J106 (RES_LO) recht boven de draadgaten (x 13,5/28,5; y 4,0/83,5).
-     - Vier staandergaten (x 4/38) plus vier **toeganggaten Ø 4,3** boven de lipschroeven (CHASSIS). Rond alle acht
+     - J103/J105 (PWR_A) en J104/J106 (RES_LO) recht boven de draadgaten (x 17,5/32,5 op de print; y 4,0/83,5).
+     - Vier staandergaten (x 8/42 op de print) plus vier **toeganggaten Ø 4,3** boven de lipschroeven (CHASSIS). Rond alle acht
        gaten een koperloze ring van Ø 8 mm op alle lagen (RA-001 R1).
      - Onder de print liggen de frameplatforms (y 7,75–17,75 en 69,75–79,75). Daar staan geen moeren, pinstaarten of
        onderdelen op de onderkant. J101/J102 (M6) zitten daarom boven het weerstandslichaam (y 27 en 42,5); de moer
@@ -273,10 +275,14 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
      - J701 (box header 2 × 13) staat verticaal links. De pinstaarten blijven vrij van het platform.
      - **De 26 testpads zitten op de onderkant**, in het lichaamsgebied: de werkbankzijde (HW-011 §2). Op de bovenkant
        is geen ruimte meer: de 121 andere footprints passen alleen als de testpads onderop staan.
-     - **Routing loopt vast:** na twee runs freerouting (40 en 60 passes, met ISO_AGND-fanout en via's 0,45/0,2)
-       blijven 14 verbindingen open, waaronder de Kelvin-lijnen en een paar netties naar de vermogensvlakken. Het
-       ISO_AGND-vlak op L2 raakt versnipperd. Besluit nodig: meer lagen of onderdelen op de onderkant (zie het verslag
-       in de PR).
+     - **Breedte:** op 42 mm bleven na twee runs freerouting 14 verbindingen open, waaronder de Kelvin-lijnen. Het
+       ISO_AGND-vlak op L2 raakte versnipperd. **Besluit gebruiker 13-12: bredere print, 50 mm** (de RC1-breedte),
+       gecentreerd boven het paar. De gaten blijven op dezelfde plek ten opzichte van het paar. Open: past 50 mm in de
+       behuizing (binnenmaat nog niet bekend).
+     - **Routing op 50 mm (13-12): nog niet rond.** Freerouting laat 25 verbindingen open. Het gaat vooral om netten die via
+       vlakken moeten aansluiten (ISO_GND, ISO_AGND), om 3V3_ISO en om het Kelvin-paar. Volgende stap: vlaknetten uit de
+       autorouter halen (aansluiten via fanout en vlakken), Kelvin en de netties met de hand zoals RC1, daarna de
+       signalen routen.
      - Open: stroombelasting PWR_A/PWR_B op de binnenlagen (koperdikte binnenlagen kiezen bij de bestelling, nog niet
        gerekend), de Kelvin-route (door freerouting, niet met de hand) en de thermiek van de FET-pockets.
 4. STL: beide prints en de complete stack in de behuizing van 70 mm.

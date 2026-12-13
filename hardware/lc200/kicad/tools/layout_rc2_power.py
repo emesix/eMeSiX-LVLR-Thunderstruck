@@ -2,7 +2,8 @@
 """LC200 RC2 power board (4 layers): placement, R1 keep-outs, power pours, routing (system python, pcbnew).
 
 Geometry (HW-010 §11, bracket_rc2; PROPOSED where not measured):
-- 42 x 87.5 mm, resistor body under y 13.75..73.75; wire pads J103/J105 (PWR_A) and J104/J106 (RES_LO) straight above
+- 50 x 87.5 mm (user 13-12: 42 mm did not route on 4 layers), centred over the 42 mm pair; body under
+  y 13.75..73.75; wire pads J103/J105 (PWR_A) and J104/J106 (RES_LO) straight above
   the lead holes at x 13.5 / 28.5
 - frame platforms under y 7.75..17.75 and 69.75..79.75: no bolt nuts, pin tails or bottom parts there; the M6 bus
   bolts J101/J102 sit over the body zone (nut in the 12.3 mm gap)
@@ -36,25 +37,27 @@ PROJECT = "lc200_power"
 PCB = OUT / f"{PROJECT}.kicad_pcb"
 LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
 
-W, L, EDGE = C.W, C.L, C.EDGE
+W = 50.0  # user 13-12: wider board (4 layers at 42 mm did not route); RC1 width, centred over the pair
+PX = (W - BR.M.PAIR_W) / 2  # board x of the pair's x = 0 (4 mm overhang each side)
+L, EDGE = C.L, C.EDGE
 Y_BODY0 = C.Y_BODY0
-HOLES = C.HOLES  # standoff columns (nylon), same as the controller
-ACCESS = tuple((x, Y_BODY0 + y) for x, y in BR.lip_holes())  # over the lip screws (CHASSIS)
+HOLES = tuple((x + PX, y) for x, y in C.PAIR_HOLES)  # standoff columns on the bracket inserts
+ACCESS = tuple((x + PX, Y_BODY0 + y) for x, y in BR.lip_holes())  # over the lip screws (CHASSIS)
 RING_R = 4.0  # RA-001 R1: copper-free ring 8 mm on all layers
 BODY_ZONE = (Y_BODY0 + 4.0 + 0.75, L - Y_BODY0 - 4.0 - 0.75)  # bottom side free of the frame platforms (18.5..69)
 WIRE_Y = (Y_BODY0 - BR.M.LUG_HOLE_FROM_BODY_END, L - Y_BODY0 + BR.M.LUG_HOLE_FROM_BODY_END)  # 4.0, 83.5
-WIRE_X = BR.M.PROFILE_CENTRES  # 13.5, 28.5
+WIRE_X = tuple(x + PX for x in BR.M.PROFILE_CENTRES)  # 17.5, 32.5
 NUT_R = 8.0  # PROPOSED M6 nut + washer under J101/J102 (bottom side keep-out)
 
 # power copper (PROPOSED): name -> (net, rect, layers)
 POWER = {
-    "RES_LO_POCKET": ("RES_LO", (8.6, 63.6, 20.0, L - 0.4), LAYERS),
+    "RES_LO_POCKET": ("RES_LO", (PX + 8.6, 63.6, PX + 20.0, L - 0.4), LAYERS),
     "RES_LO_STRIP": ("RES_LO", (0.4, 79.6, W - 0.4, L - 0.4), LAYERS),
-    "PWR_B_POCKET": ("PWR_B", (22.0, 63.6, 34.0, 78.8), LAYERS),
-    "PWR_B_CHANNEL": ("PWR_B", (22.0, 35.6, W - 0.4, 63.6), (pcbnew.In2_Cu, pcbnew.B_Cu)),
-    "ISO_GND": ("ISO_GND", (9.6, 57.0, 20.6, 62.6), LAYERS),  # Q101 sources
-    "ISO_GND_RS": ("ISO_GND", (15.8, 49.4, 20.6, 57.0), LAYERS),  # up to RS101 pin 1
-    "SRC_B": ("SRC_B", (22.4, 48.6, 33.4, 62.6), (pcbnew.F_Cu, pcbnew.In1_Cu)),
+    "PWR_B_POCKET": ("PWR_B", (PX + 22.0, 63.6, PX + 34.0, 78.8), LAYERS),
+    "PWR_B_CHANNEL": ("PWR_B", (PX + 22.0, 35.6, W - 0.4, 63.6), (pcbnew.In2_Cu, pcbnew.B_Cu)),
+    "ISO_GND": ("ISO_GND", (PX + 9.6, 57.0, PX + 20.6, 62.6), LAYERS),  # Q101 sources
+    "ISO_GND_RS": ("ISO_GND", (PX + 15.8, 49.4, PX + 20.6, 57.0), LAYERS),  # up to RS101 pin 1
+    "SRC_B": ("SRC_B", (PX + 22.4, 48.6, PX + 33.4, 62.6), (pcbnew.F_Cu, pcbnew.In1_Cu)),
     "PWR_A": ("PWR_A", (0.4, 0.4, W - 0.4, 34.6), (pcbnew.In2_Cu, pcbnew.B_Cu)),
 }
 TOP_BLOCKS = [r for n, r, ly in POWER.values() if pcbnew.F_Cu in ly]
@@ -105,8 +108,8 @@ def place_all(design, fps):
     nets = design.nets()
     near = NEAR | stack_near(design)
 
-    def fix(ref, x, y, rot=0, bottom=False):
-        LY.at(fps[ref], x, y, rot, bottom)
+    def fix(ref, x, y, rot=0, bottom=False):  # x in pair coordinates (0..42)
+        LY.at(fps[ref], x + PX, y, rot, bottom)
         if bottom:
             box = LY.crt_box(fps[ref])
             pk.block(box, bottom=True)
@@ -115,10 +118,10 @@ def place_all(design, fps):
             pk.add_fixed(fps[ref])
         placed.add(ref)
 
-    fix("J103", WIRE_X[0], WIRE_Y[0])
-    fix("J105", WIRE_X[1], WIRE_Y[0])
-    fix("J104", WIRE_X[0], WIRE_Y[1])
-    fix("J106", WIRE_X[1], WIRE_Y[1])
+    fix("J103", WIRE_X[0] - PX, WIRE_Y[0])
+    fix("J105", WIRE_X[1] - PX, WIRE_Y[0])
+    fix("J104", WIRE_X[0] - PX, WIRE_Y[1])
+    fix("J106", WIRE_X[1] - PX, WIRE_Y[1])
     fix("J701", 11.2, 20.0)  # pins y 20..50.5: tails clear of the frame platform; the shroud may overhang it
     fix("J101", 28.5, 27.0)
     fix("J102", 33.0, 42.5)
@@ -359,6 +362,7 @@ def main(passes: int = 60):
     fps = C.load_parts(board, design)
     place_all(design, fps)
     holes(board)
+    C.W = W
     C.outline(board)
     labels(board)
     C.NETCLASSES = NETCLASSES

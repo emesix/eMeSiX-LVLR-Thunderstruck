@@ -18,7 +18,9 @@ BR = importlib.import_module("bracket_rc2")
 PCB = ROOT / "kicad-rc2" / "controller" / "lc200_ctrl.kicad_pcb"
 BARRIER_Y = 41.0  # PROPOSED, layout_rc2_ctrl.py
 BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
-PS401_NOTCH = (9.0 - 1.9, 9.0 + 1.9)  # PS401 pins 2/3 sit in the band; the module's own pin pitch rules there
+W = 50.0  # user 13-12: wider board, same as the power board
+PX = (W - BR.M.PAIR_W) / 2
+PS401_NOTCH = (PX + 9.0 - 1.9, PX + 9.0 + 1.9)  # PS401 pins 2/3 sit in the band; the module's own pin pitch rules there
 
 
 @pytest.fixture(scope="module")
@@ -50,16 +52,16 @@ def test_same_outline_as_the_power_board(pcb):  # Vincent 13-12: everything the 
                 xs.append(float(_get(s, k)[1]))
                 ys.append(float(_get(s, k)[2]))
     width, length = max(xs) - min(xs), max(ys) - min(ys)
-    assert (width, length) == (42.0, pytest.approx(BR.power_board_length()))
+    assert (width, length) == (W, pytest.approx(BR.power_board_length()))
 
 
 def test_standoff_holes_sit_on_the_bracket_inserts(pcb):  # stacked on the same four columns
     y0 = (BR.power_board_length() - BR.M.BODY_L) / 2  # board y of the resistor body end
-    expected = sorted((x, y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
+    expected = sorted((PX + x, y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
     fps = _footprints(pcb)
     holes = sorted((float(_get(f, "at")[1]), float(_get(f, "at")[2])) for r, f in fps.items() if r.startswith("H"))
     assert [h for xy in holes for h in xy] == pytest.approx([e for xy in expected for e in xy])
-    assert expected[0] == (4.0, 12.75)
+    assert expected[0] == (8.0, 12.75)  # pair x 4 + 4 mm overhang
 
 
 def test_connectors_sides_and_positions(pcb):

@@ -18,7 +18,9 @@ PCB = ROOT / "kicad-rc2" / "power" / "lc200_power.kicad_pcb"
 L = BR.power_board_length()
 Y0 = (L - BR.M.BODY_L) / 2  # board y of the resistor body end (13.75)
 PLATFORMS = ((Y0 - 6.0, Y0 + 4.0), (L - Y0 - 4.0, L - Y0 + 6.0))  # frame platforms under the board
-RING_R = 4.0  # RA-001 R1: copper-free 8 mm on all layers
+RING_R = 4.0
+W = 50.0  # user 13-12: wider board, centred over the 42 mm pair
+PX = (W - BR.M.PAIR_W) / 2  # RA-001 R1: copper-free 8 mm on all layers
 
 
 @pytest.fixture(scope="module")
@@ -72,17 +74,17 @@ def test_outline_is_the_bracket_platform(pcb):
             for k in ("start", "end"):
                 xs.append(float(_get(s, k)[1]))
                 ys.append(float(_get(s, k)[2]))
-    assert (max(xs) - min(xs), max(ys) - min(ys)) == (42.0, pytest.approx(L))
+    assert (max(xs) - min(xs), max(ys) - min(ys)) == (W, pytest.approx(L))
 
 
 def test_wire_pads_sit_over_the_lead_holes(pcb):  # HW-010 §11
     fps = _fps(pcb)
     lug = BR.M.LUG_HOLE_FROM_BODY_END
     expected = {
-        "J103": (13.5, Y0 - lug),
-        "J105": (28.5, Y0 - lug),
-        "J104": (13.5, L - Y0 + lug),
-        "J106": (28.5, L - Y0 + lug),
+        "J103": (PX + 13.5, Y0 - lug),
+        "J105": (PX + 28.5, Y0 - lug),
+        "J104": (PX + 13.5, L - Y0 + lug),
+        "J106": (PX + 28.5, L - Y0 + lug),
     }
     for ref, (x, y) in expected.items():
         assert _xy(fps[ref]) == (pytest.approx(x), pytest.approx(y)), ref
@@ -92,8 +94,8 @@ def test_holes_and_r1_rings(pcb):  # standoffs on the inserts, access holes over
     fps = _fps(pcb)
     standoffs = sorted(_xy(f) for r, f in fps.items() if r in ("H1", "H2", "H3", "H4"))
     access = sorted(_xy(f) for r, f in fps.items() if r in ("H11", "H12", "H13", "H14"))
-    assert standoffs == sorted((x, Y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
-    flat = [v for xy in sorted((x, Y0 + y) for x, y in BR.lip_holes()) for v in xy]
+    assert standoffs == sorted((PX + x, Y0 + y) for x in BR.INSERT_X for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y))
+    flat = [v for xy in sorted((PX + x, Y0 + y) for x, y in BR.lip_holes()) for v in xy]
     assert [v for xy in access for v in xy] == pytest.approx(flat)
     rings = [z for z in _items(pcb, "zone") if _get(z, "name") and _get(z, "name")[1] == "R1_RING"]
     assert len(rings) == 8
