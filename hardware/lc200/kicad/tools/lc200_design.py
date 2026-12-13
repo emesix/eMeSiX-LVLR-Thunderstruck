@@ -525,7 +525,7 @@ add(
     "C5369469",
     "B2412S-1WR3",
     "DS",
-    note="YLPTEC; 1500 VDC, min. last 10 %, +-15 %, max C_load 560 uF; pin 1 -Vin 2 +Vin 3 -Vo 4 +Vo",
+    note="YLPTEC A2.1: Vin 21,6-26,4 V (surge 30 V), min. last 10%, Vo +-15%, C_load 560uF; 1 -Vin 2 +Vin 3 -Vo 4 +Vo",
 )
 passive("C402", "C0805", "10u", "12V_ISO", "ISO_DGND", S)
 passive(

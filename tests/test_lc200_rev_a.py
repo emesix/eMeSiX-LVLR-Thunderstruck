@@ -268,3 +268,13 @@ def test_primary_ldo_worst_case_is_below_the_tx_current():  # RA-001 R4 (indepen
     assert L.primary_ldo_worst_case(hi)[1] * hi.theta_ja_ldo == pytest.approx(70.8, abs=0.3)
     i_short = L.REV_A.v_aux / L.REV_A.r_drop  # LDO output shorted: chain alone limits the current
     assert i_short**2 * L.REV_A.r_drop / L.REV_A.n_drop == pytest.approx(0.36)  # W per 1206 resistor (0.25 W)
+
+
+def test_aux_feed_stays_inside_the_ps401_input_range():  # RA-001 R21 (ChatGPT audit 13-12-2026, datasheet checked)
+    from thunderstruck import params as P
+
+    v = P.AUX_SELECTED.v_feed
+    assert v * (1 + P.AUX_FEED_TOL) <= P.PS401_VIN_MAX + 1e-9  # 26.4 V
+    assert P.AUX_SELECTED.v_min_module >= P.PS401_VIN_MIN  # 21.6 V at the far end of the daisy chain
+    assert P.PS401_VIN_MAX < 28.8  # a 24 V lead-acid charger (2 x 14.4 V) is outside the converter range
+    assert P.PS401_VIN_SURGE == 30.0  # D402 cannot clamp a 26.4 V-standoff surge below 30 V: requirement on the feed

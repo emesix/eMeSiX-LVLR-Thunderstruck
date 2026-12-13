@@ -55,5 +55,6 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-47 | RA-001 R3 | MCU-pinnen direct op FAULT/UV_DIV/VREF/HB_ISO/HB_OK/UVLO_OK | 10 kΩ in serie | — | OPEN |
 | CA-48 | RA-001 R4 | LDO-dissipatie op één werkpunt gerekend | maximum gerekend; grotere weerstanden | `test_primary_ldo_worst_case_is_below_the_tx_current` | IMPLEMENTED (model); schema OPEN |
 | CA-49 | RA-001 R6/R8 | RS-485-failsafe 139 mV; RX zweeft tijdens zenden | bias 390 Ω; pull-up RX_SYS | — | OPEN |
+| CA-50 | RA-001 R21 (audit ChatGPT) | AUX-maximum niet vastgelegd; PS401 21,6–26,4 V | REQ AUX gereguleerd 24 V ± 10 %; bevestiging Vincent | `test_aux_feed_stays_inside_the_ps401_input_range` | IMPLEMENTED (eis); bevestiging OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.

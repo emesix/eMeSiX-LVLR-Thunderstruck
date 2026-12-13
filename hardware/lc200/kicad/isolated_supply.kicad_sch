@@ -149,7 +149,7 @@
 (property "LCSC" "C5369469" (at 139.70 38.10 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "MPN" "B2412S-1WR3" (at 139.70 38.10 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Status" "DS" (at 139.70 38.10 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Note" "YLPTEC; 1500 VDC, min. last 10 %, +-15 %, max C_load 560 uF; pin 1 -Vin 2 +Vin 3 -Vo 4 +Vo" (at 139.70 38.10 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Note" "YLPTEC A2.1: Vin 21,6-26,4 V (surge 30 V), min. last 10%, Vo +-15%, C_load 560uF; 1 -Vin 2 +Vin 3 -Vo 4 +Vo" (at 139.70 38.10 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (pin "2" (uuid "e640cc86-ae36-5d41-a16f-b88f3a9c884e"))
 (pin "1" (uuid "0e1c0b73-de99-539a-948f-5f8bce757117"))
 (pin "4" (uuid "4393ddee-e979-5dbf-b2eb-7898683e872e"))

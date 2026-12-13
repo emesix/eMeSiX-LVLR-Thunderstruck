@@ -175,7 +175,7 @@
 				)
 			)
 		)
-		(property "Note" "YLPTEC; 1500 VDC, min. last 10 %, +-15 %, max C_load 560 uF; pin 1 -Vin 2 +Vin 3 -Vo 4 +Vo"
+		(property "Note" "YLPTEC A2.1: Vin 21,6-26,4 V (surge 30 V), min. last 10%, Vo +-15%, C_load 560uF; 1 -Vin 2 +Vin 3 -Vo 4 +Vo"
 			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
