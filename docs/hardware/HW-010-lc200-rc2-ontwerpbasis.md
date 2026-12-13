@@ -277,8 +277,10 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
        is geen ruimte meer: de 121 andere footprints passen alleen als de testpads onderop staan.
      - **Breedte:** op 42 mm bleven na twee runs freerouting 14 verbindingen open, waaronder de Kelvin-lijnen. Het
        ISO_AGND-vlak op L2 raakte versnipperd. **Besluit gebruiker 13-12: bredere print, 50 mm** (de RC1-breedte),
-       gecentreerd boven het paar. De gaten blijven op dezelfde plek ten opzichte van het paar. Open: past 50 mm in de
-       behuizing (binnenmaat nog niet bekend).
+       gecentreerd boven het paar. De gaten blijven op dezelfde plek ten opzichte van het paar. **Gebruiker 13-12: 4 mm extra per kant is geen
+       probleem; de lengte wel.** Op het koellichaam liggen de tien paren dicht op elkaar, met de draadeinden naar elkaar
+       toe (foto's [1](img/hw010-koellichaam-10-paren-1.jpg), [2](img/hw010-koellichaam-10-paren-2.jpg)). De
+       lengte van 87,5 mm (draadpads recht boven de draadgaten) blijft dus vast; breder mag, langer niet.
      - **Routing op 50 mm (13-12): nog niet rond.** Freerouting laat 25 verbindingen open. Het gaat vooral om netten die via
        vlakken moeten aansluiten (ISO_GND, ISO_AGND), om 3V3_ISO en om het Kelvin-paar. Volgende stap: vlaknetten uit de
        autorouter halen (aansluiten via fanout en vlakken), Kelvin en de netties met de hand zoals RC1, daarna de
