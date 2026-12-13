@@ -1,6 +1,6 @@
-== commit: 8dde1c0 clean
-[OK]   pytest: 323 passed, 3 xfailed in 4.88s
-[OK]   ruff check + format
+== commit: b1fa7ef clean
+[OK]   pytest: 324 passed, 3 xfailed in 4.81s
+[FAIL] ruff (see ruff.txt)
 [OK]   generator reproduces the committed KiCad files
 [OK]   KiCad ERC (10.0.8):  ** ERC messages: 0  Errors 0  Warnings 0
 [OK]   KiCad DRC + schematic parity: 0 DRC violations,0 unconnected pads,0 Footprint errors
