@@ -42,3 +42,7 @@ bewerken. ADR-0015 variant B, ontwerpbasis HW-010.
 
 **Waarom pin 26 vrij is:** een verkeerd geperste stekker legt pin n op 27 − n. 12V_ISO komt dan op de vrije pin 26.
 De vermogensprint krijgt in dat geval geen 12V_ISO, en de gate driver blijft in UVLO.
+
+## Stap 1b — controller (13-12)
+RA-001 R4/R6/R8/R19 en de SATA-systeembus zijn verwerkt (HW-010 §9). J303 (SATA-voeding, haaks, handgesoldeerd)
+gebruikt een placeholder-footprint; die wordt vervangen door de footprint van het gekochte onderdeel.

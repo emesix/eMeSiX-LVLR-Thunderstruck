@@ -21,6 +21,6 @@
  (property "Sheetname" "Printverbinding" (at 30 109.3 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
  (property "Sheetfile" "stack.kicad_sch" (at 30 155.6 0) (effects (font (size 1.27 1.27)) (justify left top)))
  (instances (project "lc200_ctrl" (path "/65a3da79-a541-58f9-9bab-9f00975cf6c8" (page "5")))))
-(text "LC200 RC2 - controllerprint (ADR-0015 variant B, HW-010).\\nSYS-domein (daisy, RS-485, PS401) en celdomein (MCU, SWD) met de barriere.\\nBarriere SYS_GND <-> cel: alleen U301 en PS401. SWD alleen via USB-isolator.\\nJ702 naar de vermogensprint (flatcable 2x13). Nog geen productieorder." (exclude_from_sim no) (at 30 190 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "a8f66099-2864-5623-b99a-1eee47036c91"))
+(text "LC200 RC2 - controllerprint (ADR-0015 variant B, HW-010).\\nSYS-domein (SATA-bus, RS-485, PS401) en celdomein (MCU, SWD) met de barriere.\\nBarriere SYS_GND <-> cel: alleen U301 en PS401. SWD alleen via USB-isolator.\\nJ702 naar de vermogensprint (flatcable 2x13). Nog geen productieorder." (exclude_from_sim no) (at 30 190 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "a8f66099-2864-5623-b99a-1eee47036c91"))
 (sheet_instances (path "/" (page "1")))
 )

@@ -23,7 +23,8 @@ def test_every_rc1_part_is_on_exactly_one_board():
     pw = {p.ref for p in POWER.PARTS} - {"J701"}
     ct = {p.ref for p in CTRL.PARTS} - {"J702"}
     assert not pw & ct
-    assert pw | ct == {p.ref for p in D.PARTS}
+    rc1 = {p.ref for p in D.PARTS}
+    assert pw | ct == rc1 - {"J301", "J302"} | {"J303", "C304", "R307"}  # step 1b: SATA bus, RA-001 R8, DNP C
 
 
 def test_the_only_shared_nets_go_through_the_stack_connector():
