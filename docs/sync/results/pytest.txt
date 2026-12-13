@@ -7,4 +7,4 @@
 XFAIL tests/test_mech_rev_a.py::test_resistor_wire_pads_are_reachable_beside_the_body - V-1 finding 13-12: J103/J105 sit above the resistor body (HW-007 §8)
 XFAIL tests/test_pcb_rev_a.py::test_no_mounting_hole_in_the_barrier_band - RA-001 R1: H1/H2 sit in the barrier band; a metal M3 screw bridges SYS and cell
 XFAIL tests/test_protection.py::test_selected_tvs_clamp_is_known_at_the_worst_trip_peak - O-39: SMCJ26CA clamp above 35.7 A not characterised (prototype blocker)
-324 passed, 3 xfailed in 4.93s
+324 passed, 3 xfailed in 4.83s
