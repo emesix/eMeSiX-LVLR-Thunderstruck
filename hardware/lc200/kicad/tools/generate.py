@@ -157,8 +157,9 @@ def write_footprints():
  (pad "4" thru_hole circle (at 7.62 0) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask"))
 )
 """)
-    # HW-013 tower foot: brass M6 hex standoff 10 AF (corner r 5.77) on a 11 mm pad; M6 bolt from below
-    (pretty / "Tower_M6_Pad11.kicad_mod").write_text("""(footprint "Tower_M6_Pad11"
+    if PROJECT != "lc200":  # RC2 only; RC1 keeps its M6 pads
+        # HW-013 tower foot: brass M6 hex standoff 10 AF (corner r 5.77) on a 11 mm pad; M6 bolt from below
+        (pretty / "Tower_M6_Pad11.kicad_mod").write_text("""(footprint "Tower_M6_Pad11"
  (version 20240108) (generator "lc200_gen") (layer "F.Cu")
  (descr "HW-013 power tower: M6 hex standoff 10 AF on top, M6 bolt from below; plated hole 6.4, pad 11 mm")
  (attr through_hole)
