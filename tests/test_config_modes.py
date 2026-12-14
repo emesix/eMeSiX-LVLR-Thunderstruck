@@ -56,6 +56,14 @@ def test_one_inserted_resistor_is_not_exactly_28_a():  # audit 2 (14-12): the pr
     assert M.steady_power_in_r() == pytest.approx(449.1, abs=0.1)  # steady state, voltage-limited source only
 
 
+def test_precheck_bound_includes_uncertainty_and_tcr():  # Vincent 14-12: no false certainty around 28.0 A
+    exact = M.precheck_current_bound(16.0, 0.6, 0.0, 0.0, 0.0, 0.0)
+    assert exact == pytest.approx(16.0 / 0.6)
+    worse = M.precheck_current_bound(16.0, 0.6, 0.01, 200e-6, 100.0, 0.005)  # illustrative inputs, not part data
+    assert worse == pytest.approx(16.0 * 1.005 / (0.6 * 0.99 * 0.98))
+    assert worse > exact
+
+
 def test_a_and_b_need_a_cell_island_on_the_controller_sys_side():  # audit 14-12, open for the re-placement
     assert M.sys_side_terminals() == {"A", "B"}
 

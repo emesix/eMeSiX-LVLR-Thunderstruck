@@ -74,6 +74,13 @@ def max_current_with_one_resistor(v_src: float = Bank().v_dc_max) -> float:
     return v_src / (Bank().r_bank * (1 - R_TOL))
 
 
+def precheck_current_bound(v_src_max: float, r_cal: float, u_r: float, tcr: float, dt_max: float, u_v: float) -> float:
+    """Worst-case chain current the precheck must assume (Vincent 14-12): highest source voltage during the run plus its
+    measurement uncertainty, over the lowest R that calibration uncertainty and temperature allow. All inputs come from
+    calibration and datasheets (VERIFY); |tcr| is used because the sign is not yet known."""
+    return v_src_max * (1 + u_v) / (r_cal * (1 - u_r) * (1 - abs(tcr) * dt_max))
+
+
 def steady_power_in_r(v_src: float = Bank().v_dc_max) -> float:
     """Steady-state dissipation in one inserted pair at the -5 % limit; NOT the fault energy of an inductive source."""
     return v_src**2 / (Bank().r_bank * (1 - R_TOL))

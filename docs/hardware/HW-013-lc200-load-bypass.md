@@ -1,6 +1,6 @@
 # HW-013 — LC200: LOAD/BYPASS met één print (brainstorm, 14-12-2026)
 
-Status: **J107 en de modecontrole zijn ingevoerd (14-12)**. De plaatsing volgt bij de herplaatsing van de vermogensprint. Er zijn nog besluiten van Vincent nodig. Aanleiding: overleg tussen Vincent en
+Status: **architectuur vastgesteld (besluit Vincent 14-12, §8).** J107 en de modecontrole zijn ingevoerd. De plaatsing volgt bij de herplaatsing. Geen architectuurwijzigingen meer, alleen nog componentselectie, plaatsing, routing, mechanische verificatie en kwalificatie. Aanleiding: overleg tussen Vincent en
 ChatGPT ("Universal LOAD/BYPASS Configuration"). De modus wordt spanningsloos gekozen, met mechanische aansluitingen.
 Geen relais, geen extra FET's.
 
@@ -304,6 +304,7 @@ Mijn opmerking bij de audit: het testaantal klopt.
 | Isolatie en keepout | In 3D: ≥ projectmarge van geleidend metaal tot alle SYS-koper en -componenten, op alle lagen |
 | Vermogenskoper | Vastgelegde stack-up en koperdikte; thermische meting van elke vernauwing bij 28 A; shunt-Kelvin niet geraakt |
 | DfR | GATE, V_DS, OC_N, I_FAST en scopereferentie bereikbaar in de gemonteerde stack |
+| Volledige stroomverbinding | Spanningsval pad–toren–bus–stekker–brug, inclusief de **stapelstekker**, bij 28 A en na insteekcycli; los van de Kelvin-meting aan de voet van de toren (ADR-0009 #4) |
 | Regressie | Vermogensprint gegenereerd en zonder skips door dezelfde controles; geen onverwachte xfails |
 
 ## 7. Advies
@@ -333,3 +334,28 @@ Mijn opmerking bij de audit: het testaantal klopt.
    - "15 identieke sets, de eerste 2 kwalificeren, de overige 13 pas vrijgeven na de kwalificatie".
 
 Daarna verwerk ik dit in de herplaatsing.
+
+## 8. Besluiten Vincent (14-12-2026)
+| # | Besluit |
+|---|---|
+| 1 | **Optie (a)**: een 3D-keepout voor geleiders rond toren en kraag A/B op de controller, vanaf het werkelijke metaal, **inclusief montagetoleranties**. |
+| 2 | **De controller wordt nu herplaatst**, met een ruime parametrische envelop. De definitieve uitsparingen en footprints volgen pas na de selectie van bus en brug. |
+| 3 | **ADR-0007 en ADR-0009 zijn bijgewerkt:** drie torens; Kelvin-meting aan de voet van de toren; de contactweerstand wordt apart gekwalificeerd. |
+| 4 | **15 printsets, vrijgave in drie stappen** (ADR-0007 §10): fabricage (15), kwalificatie (2), serie (13, pas na een geslaagde kwalificatie). Het risico dat alle vijftien een modificatie nodig hebben is bewust geaccepteerd. |
+
+Technische punten bij de besluiten:
+- **De 28 A-grens:**
+  - de precheck rekent met de hoogste bronspanning tijdens bedrijf plus de meetonzekerheid;
+  - en met de laagste R die de kalibratieonzekerheid en de TCR toelaten (`precheck_current_bound`);
+  - de invoer komt uit de kalibratie en de datasheets (VERIFY).
+- **Volledige stroomverbinding:** gemeten tijdens de kwalificatie, met de stapelstekker apart (§6).
+
+**Vrijgavestatus:**
+
+| Stap | Status |
+|---|---|
+| Controller herplaatsen | GO |
+| Vermogensprint verder ontwikkelen | GO |
+| ADR's bijwerken | gedaan |
+| Definitieve mechanische vrijgave | wacht op de selectie van bus en brug |
+| PCB-bestelling | NO-GO |

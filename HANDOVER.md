@@ -17,7 +17,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - Het deksel wordt een patchpaneel.
   - `config_modes.py` met tests; conceptmodel `hardware/lc200/mech/concepts/`.
   - Twee audits verwerkt (§4b, §5). Kwalificatiematrix in §6.
-- **Wacht op Vincent:**
+- **Besloten door Vincent (14-12, HW-013 §8):** optie (a), ADR-0007/0009 bijgewerkt, vrijgave in drie stappen (15 → 2 → 13). Architectuur vastgesteld.
+- **Volgende werk:** controller herplaatsen (GO), vermogensprint verder (GO); daarna partselectie bus en brug.
+- **Was open (nu besloten):**
   - optie (a)/(b)/(c) voor de torens in de SYS-kant van de controller (beide audits adviseren (a));
   - de partkeuze voor banaanbus en brug (orderstop);
   - de update van ADR-0007 en ADR-0009 #4;

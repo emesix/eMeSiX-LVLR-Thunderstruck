@@ -1,7 +1,8 @@
 # ADR-0007 — LC200: modulaire mechanische en elektrische architectuur
 
 Status: **Aanvaard** (gebruikersbesluit 09-12-2026). Breidt ADR-0001 uit en vervangt daar "extern aangesloten
-weerstanden + twee bouten". §5 bijgewerkt (5 V vervalt), §6 vervangen door ADR-0008.
+weerstanden + twee bouten". §5 bijgewerkt (5 V vervalt), §6 vervangen door ADR-0008. §2, §3 en §10 gewijzigd
+op 14-12-2026 (besluit Vincent, HW-013: drie torens, LOAD/BYPASS, vrijgavestrategie).
 
 ## Context
 Thunderstruck wordt niet ontworpen als één loadbank met tien interne kanalen, maar als **tien zelfstandige,
@@ -25,12 +26,14 @@ open-source hardware, onafhankelijk van de GoodWe-behuizing.
 
 ## 2. Mechaniek
 - **De weerstanden worden rechtstreeks op het aluminium gemonteerd.** Het kunststof frame heeft alleen een positionerende, beschermende en ondersteunende functie en ligt **nooit** in het thermische pad.
-- De **banaanbussen (2 × 4 mm) bovenop worden gedragen door het frame**, met koperverbindingen naar de PCB. Er komen geen insteekkrachten op soldeerverbindingen.
+- **Drie 4 mm-banaanaansluitingen per module** (A = PWR_A, B = PWR_B, L = RES_LO; HW-013), elk op een **messing M6-toren** van 20 mm op de vermogensprint. De toren draagt de bus en neemt de insteekkracht op naar de vermogensprint en de beugel. Er komen geen insteekkrachten op soldeerverbindingen. De controller rust niet op de torens. *(Was tot 14-12: twee bussen, gedragen door het frame.)*
+- **LOAD/BYPASS is een statische configuratie**, spanningsloos gekozen met een standaard 4 mm-dubbelstekker op A–B. Geen relais, geen extra FET's, geen automatische topologieschakeling. De centrale precheck is verplicht (HW-013 §4, §5).
+- Rond de torens op de controller komt een **3D-keepout voor geleiders**, gemeten vanaf het werkelijke metaal, inclusief montagetoleranties (optie (a), HW-013 controle 4).
 - PCB en frame worden **samen parametrisch** ontworpen (zelfde aanpak als de GPU-cassette: één parameterbestand voor KiCad-maten en OpenSCAD). De definitieve maten volgen na ontvangst van de weerstanden (O-08).
 - Kunststof en thermische afstand: wordt later bepaald. PETG/ABS/ASA naast een weerstand van 100 W vraagt een berekening of meting van de afstand.
 
 ## 3. Hoofdstroom
-- **Een banaanbus voert alleen de stroom van zijn eigen module** (nominaal 26,7 A DC / 37,7 A piek; **maximaal 28,0 A DC / 39,6 A piek** met de weerstandstolerantie van −5 % en een koude switch, in elke configuratie en elk masker; `test_per_module_current…`, `test_cell_bound_dc_and_ac_peak`, HW-004; correctie CA-44). Eis: een geverifieerde rating van ≥ 30 A continu en geschikt voor pulsen.
+- **Een banaanbus voert alleen de stroom van zijn eigen module** (nominaal 26,7 A DC / 37,7 A piek; **maximaal 28,0 A DC / 39,6 A piek** met de weerstandstolerantie van −5 % en een koude switch, in elke configuratie en elk masker; `test_per_module_current…`, `test_cell_bound_dc_and_ac_peak`, HW-004; correctie CA-44). Eis: een geverifieerde rating van ≥ 30 A continu en geschikt voor pulsen. **Dit geldt ook voor de brug en de stapelstekker.** Beide moeten bovendien de foutpuls tot de lokale trip (±51,4 A) doorstaan (HW-013 §5).
 - **De gezamenlijke hoofdstroom wordt nooit doorgelust via 4 mm-banaanverbindingen.** In 10P1S loopt 200 A via **busbars** of aparte verzamelrails naar DUT en CH11. Patchkabels alleen met een aantoonbare stroomcapaciteit.
 
 | Configuratie (nPmS, ADR-0010) | R | I bij 12 V | Per module |
@@ -100,5 +103,11 @@ footprint (DNP) (TS-DIAG-03).
 `docs/calibration/`, `docs/verification/`.
 
 ## 10. Budget en publicatie
-Compleet Thunderstruck-instrument **≤ €500**. Licenties: zie `LICENSING.md` (CERN-OHL-W-2.0 / MIT / CC BY 4.0). Geen productieorder voordat twee prototypes
-elektrisch, thermisch en metrologisch gekwalificeerd zijn.
+Compleet Thunderstruck-instrument **≤ €500**. Licenties: zie `LICENSING.md` (CERN-OHL-W-2.0 / MIT / CC BY 4.0). Vrijgave in drie stappen
+(besluit Vincent 14-12-2026, Design for Rework):
+1. **Fabricagevrijgave:** 15 printsets laten produceren. Het financiële risico dat alle vijftien een modificatie nodig
+   hebben wordt bewust geaccepteerd.
+2. **Kwalificatievrijgave:** twee sets opbouwen en elektrisch, thermisch en metrologisch kwalificeren (HW-013 §6).
+3. **Serievrijgave:** de overige dertien sets pas opbouwen na een geslaagde kwalificatie.
+
+Elke stap vraagt een expliciete opdracht.
