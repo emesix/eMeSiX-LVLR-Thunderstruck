@@ -12,6 +12,8 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - De eerder gerouteerde controller is vervangen.
 - **STL-set 1:1 (HW-013 §10):** `hardware/lc200/mech/lc200-rc2-stl/`. Bevat de printen, het frame, de assemblage en een
   mal voor tien modules. Voor de fysieke controle en de scan van het koellichaam, vóór de routing.
+  Printbare losse delen in `print/` en revisiegegevens in `MANIFEST.json` (HW-013 §11). De definitieve mechanische
+  vrijgave volgt na de proefpassing.
 - **RA-002 (13/14-12):** sanity-audit. E1/E2/R22 opgelost, de bevindingen zijn ingedeeld volgens de scopecorrectie van
   Vincent (geen hardwarematige temperatuurtrip, de software-reset blijft).
 - **HW-012:** print-op-print via Samtec BCS (bottom-entry) + TSW-20, opgesplitst in 2 × 7 + 2 × 6.

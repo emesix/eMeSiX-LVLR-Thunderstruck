@@ -90,3 +90,47 @@ def test_numbers_in_hw013_section_10():
     BR = importlib.import_module("bracket_rc2")
     _, _, r, depth = BR.tower_pocket()
     assert (r, depth, BR.TOP_T - depth) == (5.75, 4.0, 2.0)
+
+
+def _manifest():
+    import json
+
+    return json.loads((OUT / "MANIFEST.json").read_text())
+
+
+def test_stl_set_is_generated_from_the_current_sources():
+    """Revision check: regenerate (stl_rc2.py) when a source changes; the manifest hashes say which version."""
+    import hashlib
+
+    root = Path(__file__).resolve().parents[1]
+    m = _manifest()
+    assert m["sources"], "no sources in the manifest"
+    for rel, sha in m["sources"].items():
+        assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == sha, f"{rel} changed: run stl_rc2.py"
+    for rel, info in m["outputs"].items():
+        assert hashlib.sha256((OUT / rel).read_bytes()).hexdigest() == info["sha256"], rel
+
+
+def test_print_parts_lie_flat_and_keep_their_lengths():
+    m = _manifest()["outputs"]
+    gap = S.HEIGHT["board_gap"][0]
+    for rel, info in m.items():
+        if rel.startswith("print/") and rel.endswith(".stl"):
+            assert info["bbox_mm"][2][0] == pytest.approx(0, abs=1e-3), rel  # on the bed
+    assert m["print/print_towers-3x_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(gap)  # 20 mm, REQ
+    assert m["print/print_standoffs-4x_ASSUME.stl"]["bbox_mm"][2][1] == pytest.approx(gap)
+    assert m["print/print_b2b-bodies_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(S.BCS_BODY)
+    for board in ("power", "controller"):
+        (x0, x1), (y0, y1), _ = m[f"print/print_{board}-board.stl"]["bbox_mm"]
+        assert (x1 - x0, y1 - y0) == (pytest.approx(ST.W), pytest.approx(ST.L))
+
+
+def test_standoffs_sit_on_the_mount_holes_of_both_boards():
+    assert ST.mount_holes("power") == ST.mount_holes("controller")
+    assert ST.mount_holes("power") == [(8.0, 10.25), (8.0, 72.25), (42.0, 10.25), (42.0, 72.25)]
+
+
+def test_unchosen_parts_are_marked_voorlopig():
+    names = set(_manifest()["outputs"])
+    for part in ("towers-3x", "banana-bridge-set", "b2b-bodies", "lid"):
+        assert f"print/print_{part}_VOORLOPIG.stl" in names

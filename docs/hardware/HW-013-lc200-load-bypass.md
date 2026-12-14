@@ -424,3 +424,47 @@ bus, brug en Samtec-delen gekozen zijn.
   - de volgorde van in- en uitbouw;
   - de luchtstroom over de FET's;
   - ruimte voor extra koeling: 38,8 mm boven de FET's, met de controller als grens.
+
+## 11. Proefpassing: printbare modellen en revisie (Vincent 14-12: GO controller, STL-proefmodellen)
+Opdracht 14-12: een complete STL-set 1:1 vanuit de actuele PCB- en CAD-bestanden, voor een fysieke proefpassing. De
+definitieve mechanische vrijgave volgt pas daarna. Geen architectuurwijziging, geen bestelling.
+
+**Wat er bij §10 is bijgekomen:**
+- **Afstandhouders** M3 × 20 tussen de printen op H1–H4 (8/42 ; 10,25/72,25). De posities komen uit de `.kicad_pcb`
+  en zijn op beide printen gelijk (getest). Ze zitten in de assemblage (`lc200-rc2_standoffs_ASSUME.stl`).
+- **Printbare losse delen** in `lc200-rc2-stl/print/`, met printadvies en een checklist in `print/README.md`:
+  - printplaten met de exacte omtrek en gaten uit KiCad (`--board-only`), 1,6 mm dik;
+  - componentenveloppen: courtyard × de hoogste modelpunt uit het KiCad-model, alleen voor onderdelen ≥ 1,5 mm;
+  - torens 20 mm, afstandhouders 20 mm, buskragen, brug en stapelstift, Samtec-lichamen, deksel.
+- **Snel en zuinig printen zonder maatverlies:**
+  - enveloppen in plaats van de gedetailleerde SMD-modellen;
+  - kleine onderdelen weggelaten;
+  - alles plat en zonder support;
+  - lage infill (§ print/README).
+
+  Buitenmaten, dikte, lengtes en gatposities blijven nominaal. Gaten naboren in plaats van het model te corrigeren.
+- **Voorlopig gemarkeerd** (naam `_VOORLOPIG`, op de brug ook ingegraveerd): torens, banaanbussen en brug,
+  stapelstekkers (TSW/BCS), deksel. De maten zijn ASSUME of VERIFY en worden vervangen na de selectie (O-21, HW-012).
+- **Revisiegegevens** in `lc200-rc2-stl/MANIFEST.json`:
+  - de broncommit en of er niet-gecommitte bronnen waren;
+  - versies van kicad-cli en OpenSCAD;
+  - sha256 van elk bronbestand en elk uitvoerbestand;
+  - per STL het aantal driehoeken en de buitenmaten.
+
+  `test_stl_rc2.py` faalt zodra een bron verandert zonder dat de STL's opnieuw gemaakt zijn. De set kan dus niet
+  ongemerkt verouderen.
+
+**Fysiek te controleren** (de uitkomst graag terug in deze sectie):
+
+| Controle | Waarmee |
+|---|---|
+| Montagevolgorde en bereikbaarheid (schroeven, banaan, brug) | proefmodel van één module, volgorde in print/README |
+| Afstand tussen de tien modules | mal (twee helften) op het koellichaam; 7,0 mm in x, 1,7 mm in het middenblok (§10) |
+| Ruimte voor busbars en bedrading | mal + `lc200-rc2_10x-envelope.stl` in de scan |
+| LOAD/BYPASS | brug op A–B; L blijft vrij; geen brug naar een buurmodule mogelijk (getest, §10) |
+| Ruimte voor extra koeling van de FET's | 38,8 mm boven de FET's tot de controller (stack_study) |
+| Luchtstroom en bouwhoogte | assemblage 60,5 mm onder het deksel van 70 mm; alleen de stapelstift steekt erdoor |
+| Eén module vervangen | brug, controller en vermogensprint los zonder de buren aan te raken |
+
+**Voorlopige routing** mag parallel lopen (Vincent 14-12). Die verandert de omtrek, gaten en onderdeelposities niet.
+Wel verandert de `.kicad_pcb`, en dan vraagt de revisietest om de STL's opnieuw te maken.
