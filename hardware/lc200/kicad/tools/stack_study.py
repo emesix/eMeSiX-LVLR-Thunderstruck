@@ -7,6 +7,7 @@ The partition is applied to the real RC1 netlist (lc200_design.py); interface ne
 Part prices: JLCPCB snapshot (bom_cost.py). Fabrication/setup/connector/shipping figures are ESTIMATES.
 """
 
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -154,6 +155,25 @@ def free_above_fets(fet_height: float = 2.3) -> float:
     """Room above Q101/Q102 with the controller off the FETs (HW-009 §9). TOLL body 2.3 mm (ASSUME)."""
     under = sum(HEIGHT[k][0] for k in ("pair_profile", "gap_under_power_board", "power_pcb"))
     return HOUSING_INNER - under - fet_height
+
+
+# Board-to-board option (HW-012, Vincent 14-12): long male pins from the power board up through the controller into a
+# bottom-entry pass-through socket on the controller top. Values from the Samtec prints (VERIFY on the ordered part).
+TSW_BODY = 2.54  # VERIFY Samtec TSW print: plastic body .100"
+TSW_POST = {"-19": 20.83, "-20": 25.91, "-21": 30.99}  # VERIFY TSW print table 1, "C" post length (straight)
+TSW_SWAY_DEG = 2.0  # VERIFY TSW print: "2 max sway (either direction)"
+BCS_BODY = 7.37  # VERIFY Samtec BCS print: body height -PE/-TE/-DE
+
+
+def b2b_engagement(post: float, gap: float | None = None) -> float:
+    """Length of the male post inside the socket body above the controller (negative: does not reach)."""
+    gap = HEIGHT["board_gap"][0] if gap is None else gap
+    return TSW_BODY + post - gap - HEIGHT["controller_pcb"][0]
+
+
+def b2b_tip_offset(post: float = TSW_POST["-20"]) -> float:
+    """Worst-case lateral offset of the post tip from the print's sway tolerance, in mm."""
+    return post * math.tan(math.radians(TSW_SWAY_DEG))
 
 
 # DfR additions per board (HW-008 §4, basic parts) and THT hand-solder fee for the two box headers (ESTIMATE)

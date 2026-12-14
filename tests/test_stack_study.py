@@ -66,5 +66,15 @@ def test_rc2_stack_fits_the_70_mm_housing():
     assert S.free_above_fets() == pytest.approx(38.8)  # heatsink room if the controller stays off the FETs
 
 
+def test_bottom_entry_pins_reach_into_the_socket():  # HW-012
+    e = {k: S.b2b_engagement(v) for k, v in S.TSW_POST.items()}
+    assert e["-19"] == pytest.approx(0.77)  # barely reaches the controller top: too short
+    assert e["-20"] == pytest.approx(5.85)  # inside the 7.37 mm socket body, tip 1.52 mm below its top
+    assert S.BCS_BODY - e["-20"] == pytest.approx(1.52)
+    assert e["-21"] > S.BCS_BODY  # would stick out of the top of the socket
+    assert S.b2b_engagement(S.TSW_POST["-20"], gap=21.5) == pytest.approx(5.35)  # +0.5 mm stack tolerance
+    assert S.b2b_tip_offset() == pytest.approx(0.905, abs=0.001)  # 2 deg sway on a 25.9 mm post: needs a guide
+
+
 def test_rc2_cost_for_15_plus_15_boards():
     assert [round(x) for x in S.rc2_cost()] == [363, 481]
