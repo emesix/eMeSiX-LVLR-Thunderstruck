@@ -275,32 +275,17 @@ def outline(board, notch=None):
 
 
 def tower_cutouts(board):
-    """HW-013 §8/§9: NPTH collar holes at A/B, edge notch at L (in outline()); copper keep-outs from the metal."""
+    """HW-013 §8/§9: collar holes at A/B as Edge.Cuts circles (board cut-outs, like the notch at L in outline());
+    conductor keep-outs from the metal. No footprint: freerouting's SES import cannot place an unnamed one."""
     for t, (tx, ty) in CM.TERMINALS.items():
         if ty + COLLAR_HOLE / 2 < L - EDGE:
-            fp = pcbnew.FOOTPRINT(board)
-            fp.SetReference(f"TWR_{t}")
-            fp.SetValue("tower collar VOORLOPIG")
-            fp.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
-            fp.Reference().SetLayer(pcbnew.F_Fab)
-            fp.Value().SetLayer(pcbnew.F_Fab)
-            pad = pcbnew.PAD(fp)
-            pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
-            pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
-            pad.SetSize(pcbnew.VECTOR2I_MM(COLLAR_HOLE, COLLAR_HOLE))
-            pad.SetDrillSize(pcbnew.VECTOR2I_MM(COLLAR_HOLE, COLLAR_HOLE))
-            pad.SetLayerSet(pad.UnplatedHoleMask())
-            fp.Add(pad)
-            for ly in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
-                c = pcbnew.PCB_SHAPE(fp)
-                c.SetShape(pcbnew.SHAPE_T_CIRCLE)
-                c.SetCenter(pcbnew.VECTOR2I_MM(0, 0))
-                c.SetEnd(pcbnew.VECTOR2I_MM(COLLAR_HOLE / 2 + 0.25, 0))
-                c.SetLayer(ly)
-                c.SetWidth(pcbnew.FromMM(0.05))
-                fp.Add(c)
-            fp.SetPosition(pcbnew.VECTOR2I_MM(tx, ty))
-            board.Add(fp)
+            c = pcbnew.PCB_SHAPE(board)
+            c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+            c.SetCenter(pcbnew.VECTOR2I_MM(tx, ty))
+            c.SetEnd(pcbnew.VECTOR2I_MM(tx + COLLAR_HOLE / 2, ty))
+            c.SetLayer(pcbnew.Edge_Cuts)
+            c.SetWidth(pcbnew.FromMM(0.05))
+            board.Add(c)
         k = KEEPOUT_SYS if t in CM.sys_side_terminals() else KEEPOUT_CELL
         pts = [(tx + k * math.cos(a * math.pi / 18), ty + k * math.sin(a * math.pi / 18)) for a in range(36)]
         z = CU.zone(board, None, pts, TWO, 0, name=f"TOWER_{t}")

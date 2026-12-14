@@ -6,10 +6,10 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 ## Stand 14-12-2026 (RC2, PR #3)
 - **RC2 = vermogensprint (4 lagen) + controller (2 lagen), elk 50 × 82,5 mm** (HW-010; 82,5 is het minimum met dit
   frame). Stack 60,5 mm in de behuizing van 70 mm, tussenruimte 20 mm (standaard M6-toren).
-- **Beide printen herplaatst (HW-013 §9), nog niet gerouteerd.**
-  - DRC: 0 overtredingen, 0 footprintfouten.
-  - Ontbrekende verbindingen zijn een WARN zolang `PLACEMENT_ONLY` in de printmap staat.
-  - De eerder gerouteerde controller is vervangen.
+- **Beide printen herplaatst (HW-013 §9).**
+  - Controller voorlopig gerouteerd: DRC + pariteit 0/0/0 (HW-013 §11).
+  - Vermogensprint alleen geplaatst (DRC 0 overtredingen; ontbrekende verbindingen zijn een WARN zolang
+    `PLACEMENT_ONLY` in de printmap staat).
 - **STL-set 1:1 (HW-013 §10):** `hardware/lc200/mech/lc200-rc2-stl/`. Bevat de printen, het frame, de assemblage en een
   mal voor tien modules. Voor de fysieke controle en de scan van het koellichaam, vóór de routing.
   Printbare losse delen in `print/` en revisiegegevens in `MANIFEST.json` (HW-013 §11). De definitieve mechanische

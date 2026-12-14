@@ -468,3 +468,16 @@ definitieve mechanische vrijgave volgt pas daarna. Geen architectuurwijziging, g
 
 **Voorlopige routing** mag parallel lopen (Vincent 14-12). Die verandert de omtrek, gaten en onderdeelposities niet.
 Wel verandert de `.kicad_pcb`, en dan vraagt de revisietest om de STL's opnieuw te maken.
+
+**Stand van de voorlopige routing (14-12):**
+- **Controller: gerouteerd, DRC 0 overtredingen / 0 open / 0 footprintfouten, inclusief schemapariteit.**
+  - De barrièretest TS-ISO-02 draait weer mee. De uitzonderingsstrook voor PS401 wordt nu uit de padposities in de
+    print gelezen (pinkolom x 17,35), niet uit een vaste constante.
+  - De kraaggaten A/B zijn nu cirkels op Edge.Cuts, net als de randuitsparing bij L. Een naamloze NPTH-footprint
+    brak de SES-import van freerouting.
+  - Freerouting is niet deterministisch. Van zes pogingen was de vierde schoon (eerder 10/12, 1/9, 0/2
+    overtredingen/open), en die is vastgelegd. Een nieuwe run van `layout_rc2_ctrl.py` geeft dus een andere routing.
+- **Vermogensprint: nog alleen geplaatst** (`PLACEMENT_ONLY`).
+  - Eén freerouting-run gaf 30 open verbindingen en 69 overtredingen, waarvan 40 ringbreedte van vias
+    (0,075 < 0,1 mm) en de rest gatafstanden.
+  - Dit vraagt gericht werk aan de viadefinitie en de drukke FET-/shuntzone. Het volgt na de proefpassing.

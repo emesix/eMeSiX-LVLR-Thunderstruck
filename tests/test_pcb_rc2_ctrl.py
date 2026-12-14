@@ -21,7 +21,6 @@ BARRIER_Y = 37.0  # PROPOSED, layout_rc2_ctrl.py (41 at 87.5 mm; -2.5 with the b
 BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
 W = 50.0  # user 13-12: wider board, same as the power board
 PX = (W - BR.M.PAIR_W) / 2
-PS401_NOTCH = (PX + 9.0 - 1.9, PX + 9.0 + 1.9)  # PS401 pins 2/3 sit in the band; the module's own pin pitch rules there
 
 
 @pytest.fixture(scope="module")
@@ -75,13 +74,20 @@ def test_connectors_sides_and_positions(pcb):
     assert float(_get(fps["J303"], "at")[2]) < 15  # SATA at the short edge, SYS end
 
 
-def _band_part_in_notch(pts, lo, hi, n=50):
+def _ps401_notch(pcb):
+    """PS401 pins 2/3 sit in the band; the module's own pin pitch rules there. Pin column x +- 1.9, from the board."""
+    f = _footprints(pcb)["PS401"]
+    x = float(_get(f, "at")[1]) + float(_get(_items(f, "pad")[0], "at")[1])  # SIP4: one pin column (rotation 0/180)
+    return (x - 1.9, x + 1.9)
+
+
+def _band_part_in_notch(pts, lo, hi, notch, n=50):
     """The part of a segment inside the barrier band must lie in the PS401 notch."""
     (x0, y0), (x1, y1) = pts
     for i in range(n + 1):
         t = i / n
         x, y = x0 + t * (x1 - x0), y0 + t * (y1 - y0)
-        if lo < y < hi and not PS401_NOTCH[0] < x < PS401_NOTCH[1]:
+        if lo < y < hi and not notch[0] < x < notch[1]:
             return False
     return True
 
@@ -92,13 +98,15 @@ ROUTED = not (PCB.parent / "PLACEMENT_ONLY").exists()
 @pytest.mark.skipif(not ROUTED, reason="placement only (HW-013 §9): routing and pours follow")
 def test_no_copper_crosses_the_barrier(pcb):  # TS-ISO-02: only U301 and PS401 bridge SYS and cell
     lo, hi = BARRIER_Y - BARRIER_GAP / 2, BARRIER_Y + BARRIER_GAP / 2
+    notch = _ps401_notch(pcb)
+    assert notch[0] < 17.35 < notch[1]  # HW-013 §9: PS401 pin column at x 17.35
     bad = []
     for s in _items(pcb, "segment"):
         net = _get(s, "net")[1].split("/")[-1]
         pts = [(float(_get(s, k)[1]), float(_get(s, k)[2])) for k in ("start", "end")]
         ys = [y for _, y in pts]
         wrong_side = max(ys) >= BARRIER_Y if net in SYS_NETS else min(ys) <= BARRIER_Y
-        if wrong_side or not _band_part_in_notch(pts, lo, hi):
+        if wrong_side or not _band_part_in_notch(pts, lo, hi, notch):
             bad.append((net, pts))
     for v in _items(pcb, "via"):
         net, y = _get(v, "net")[1].split("/")[-1], float(_get(v, "at")[2])
@@ -125,10 +133,13 @@ def test_rework_items_are_reachable_from_the_top(pcb):  # Vincent 13-12: test pa
 
 
 def test_tower_cutouts_and_keepouts(pcb):  # HW-013 §8/§9: collar holes A/B, edge notch L, conductor keep-outs
-    fps = _footprints(pcb)
+    holes = {}
+    for c in _items(pcb, "gr_circle"):
+        if _get(c, "layer")[1] == "Edge.Cuts":
+            cx, cy = float(_get(c, "center")[1]), float(_get(c, "center")[2])
+            holes[(cx, cy)] = float(_get(c, "end")[1]) - cx
     for t in ("A", "B"):
-        f = fps[f"TWR_{t}"]
-        assert (float(_get(f, "at")[1]), float(_get(f, "at")[2])) == CM.TERMINALS[t]
+        assert holes[CM.TERMINALS[t]] == pytest.approx(6.5)  # collar hole d 13 (collar 12 + 0.5 per side)
     names = {_get(z, "name")[1] for z in _items(pcb, "zone") if _get(z, "name")}
     assert {"TOWER_A", "TOWER_B", "TOWER_L"} <= names
     assert any(_get(a, "layer")[1] == "Edge.Cuts" for a in _items(pcb, "gr_arc"))  # notch for L
