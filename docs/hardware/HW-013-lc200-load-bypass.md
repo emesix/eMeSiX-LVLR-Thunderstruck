@@ -1,6 +1,6 @@
 # HW-013 — LC200: LOAD/BYPASS met één print (brainstorm, 14-12-2026)
 
-Status: **beoordeling, geen ontwerpwijziging.** Er is besluit nodig van Vincent. Aanleiding: overleg tussen Vincent en
+Status: **J107 en de modecontrole zijn ingevoerd (14-12)**. De plaatsing volgt bij de herplaatsing van de vermogensprint. Er zijn nog besluiten van Vincent nodig. Aanleiding: overleg tussen Vincent en
 ChatGPT ("Universal LOAD/BYPASS Configuration"). De modus wordt spanningsloos gekozen, met mechanische aansluitingen.
 Geen relais, geen extra FET's.
 
@@ -75,6 +75,61 @@ Een korte kabel van 6 mm² met twee M6-ogen kan ook.
   een minimale actieve weerstand of een vaste serieweerstand, centrale stroombegrenzing en de precheck. De 51 A-trip
   per module is alleen het laatste vangnet.
 - In serie de modulestromen niet optellen. In parallel wel: de som vergelijken met de centrale meting.
+
+## 4a. Holistisch: de banaanbrug (Vincent 14-12)
+Dit sluit aan op wat al besloten is:
+- **ADR-0007 en ADR-0009:** de module-aansluitingen zijn **4 mm-banaanbussen, op de PCB geschroefd**, met Kelvin-meting
+  vanaf de contactkraag. Dat zijn de bestaande net ties VS_A en VS_B.
+- De rating is ≥ 30 A continu: de module trekt maximaal 28,0 A DC / 39,6 A piek.
+- De gezamenlijke hoofdstroom loopt nooit via 4 mm, maar via busbars.
+- J101 en J102 zijn daarom al M6-gaten.
+
+De brug wordt dan een **standaard 4 mm-dubbelstekker (kortsluitbrug)**. Die bestaat al, kost bijna niets, is zonder
+gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
+
+**Wat ik heb ingevoerd (schema en controle):**
+- **J107 (RES_LO)** als derde banaanaansluiting, met dezelfde footprint als J101/J102 (M6-pad, onderdeel open, O-21).
+- `config_modes.py` met de test `test_config_modes.py`, die de topologie per brugpositie uitrekent:
+  - geen brug, in A en uit B: **LOAD**, R en SW in serie;
+  - brug A–B, in A/B (gestapeld) en uit L: **BYPASS**, R ∥ SW;
+  - **alleen A–B ligt op de brugsteek (19,05 mm, VERIFY op de brug die Vincent heeft).** B–L ligt ver uit elkaar.
+    Een brug over B–L zou de schakelaar kortsluiten en daarmee de lokale trip uitschakelen. **Dat kan dus
+    geometrisch niet.**
+- Voorgestelde posities voor de herplaatsing:
+  - A op de plaats van J101 (32,5; 24,5);
+  - B op 19,05 mm in de richting van de huidige J102;
+  - L op de RES_LO-strip (25; 79).
+
+**De stack:** de aansluitingen moeten bereikbaar zijn als de controller erop zit.
+- **Concept:** een **messing M6-zeskantafstandsbus** per aansluiting, van de vermogensprint tot het niveau van de
+  controller, met de 4 mm-bus bovenop.
+- De torens gaan door een vrijloopgat in de controller met een koperloze ring. Bij < 100 V (ADR-0002) is dat
+  functionele isolatie.
+- Zo zijn de vermogensaansluitingen **tegelijk de dragende staanders**. De insteekkracht gaat via de toren naar de
+  vermogensprint en de beugel, niet via soldeer. Dat lost ook RA-002 M6 op (bouten onbereikbaar onder de
+  controller).
+- De stroom loopt door de toren, niet door controllerkoper.
+- Gevolg voor de tussenruimte: kies de staanderlengte uit de standaardreeks (20 of 25 mm, VERIFY). Daarop worden ook
+  de pinnen van HW-012 opnieuw gerekend: bij 20 mm geeft TSW-20 6,85 mm insteek, bij 25 mm is TSW-21 nodig.
+
+![Concept: drie banaantorens door de controller, brug op A–B](img/hw013-banana_iso.png)
+![Zijaanzicht met deksel op 70 mm](img/hw013-banana_side.png)
+
+**De proefpassing laat één knelpunt zien: de hoogte.**
+- De balk van de brug zit op ~61 mm, dat past.
+- **De stapelstift (~22 mm, geschat uit de foto) steekt door het deksel op 70 mm.** Ook een aanvoerkabel van boven
+  past niet onder het deksel.
+- Oplossingen:
+  - **gaten in het deksel boven de torens.** Het deksel wordt dan een **patchpaneel**, en dat past bij het
+    patchkabelconcept voor nPmS (ADR-0010);
+  - of een brug zonder stapelstift.
+- **Maten die Vincent aan zijn brug kan meten:** de pinafstand, de hoogte van balk en stift, en de diameter van de
+  pinnen.
+
+**Grenzen (hoofdcontroller):**
+- in BYPASS draagt de module de volle ketenstroom, dus **ketenstroom ≤ 28 A DC** (ADR-0007, banaanrating);
+- BYPASS alleen bij bronnen tot ~26 V (D101);
+- de volledig overbrugde keten niet toestaan (§4).
 
 ## 5. Advies
 - **J107 (RES_LO-draadpad) meenemen in de herplaatsing van de vermogensprint.** Kosten ~nul, achteraf niet te maken.

@@ -277,6 +277,12 @@ def power_rc2(parts: list) -> list:
         ref = f"R5{20 + list(R3_SERIES).index(node)}"
         out.append(_passive(ref, "R0603", value, MCU_SIDE[node], node, ST, f"RA-001 R3: {why}"))
     out += [
+        D.Part(
+            "J107", "Banana", "RES_LO", "MountingHole:MountingHole_6.4mm_M6_Pad", {"1": "RES_LO"}, P, status="OPEN",
+            note="HW-013: derde vermogensaansluiting (RES_LO) voor BYPASS; zelfde 4 mm-bus/M6 als J101/J102 (O-21). "
+            "Brug J101-J102 = BYPASS; J102-J107 mag nooit overbrugbaar zijn (schakelaar kortgesloten)",
+            extra={"assembly": "hand"},
+        ),  # fmt: skip
         _zero("R527", "FAULT_CLR_N_MCU", "FAULT_CLR_N", PR, "RA-001 R7: /CLR direct (RC1-gedrag); open = R511 houdt"
               " /CLR hoog, latch blijft staan"),  # fmt: skip
         _dnp("C527", "C", D.FP["C0603"], "FAULT_CLR_N_MCU", "FAULT_CLR_N", PR,

@@ -21,6 +21,7 @@ J103,1,R1 draad A,,,lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm,DS,,hand
 J104,1,R1 draad B,,,lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm,DS,,hand
 J105,1,R2 draad A,,,lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm,DS,,hand
 J106,1,R2 draad B,,,lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm,DS,,hand
+J107,1,RES_LO,,,MountingHole:MountingHole_6.4mm_M6_Pad,OPEN,,hand
 J201,1,NTC1,,,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,OPEN,,hand
 J202,1,NTC2,,,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,OPEN,,hand
 J701,1,STACK,XDFH-0254-2*13P,C19193812,Connector_IDC:IDC-Header_2x13_P2.54mm_Vertical,LISTING,,hand
