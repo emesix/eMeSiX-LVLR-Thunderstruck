@@ -174,6 +174,10 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 - Met de schakelaar open in BYPASS loopt de ketenstroom door R. Maar R kan nooit meer spanning krijgen dan de bron
   levert. Dus geldt **U_schakelaar = min(U_bron, I × R)**, en dat is ≤ 16 V DC, of 22,6 V piek bij AC
   (`test_open_switch_in_bypass_stays_inside_the_module_rating`).
+- **Bereik (audit 2):** dit is een **stationaire grens voor een spanningsbegrensde bron**, geen transiëntgrens.
+  - Een inductieve, stroomgeregelde of terugleverende bron kan bij commutatie de klemmen tijdelijk boven de bron-EMK
+    brengen. Kabelinductantie doet dat ook.
+  - De transiëntgrens volgt uit D101, de strooi-inductantie en de FET-rating, en wordt gemeten (§6).
 - Er is daarom geen aparte stroomgrens voor de spanning nodig. De stroomgrens in BYPASS is de **banaan- en
   brugrating, 28 A** (§4a).
 - D101 blijft in rust (V_RWM 26 V > 22,6 V).
@@ -182,11 +186,16 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 - In BYPASS is de commutatielus kleiner dan in LOAD: de stroom gaat naar R in plaats van naar nul. De overshoot door
   de draadinductantie van R wordt bij de kwalificatie gemeten.
 - **Thermisch gevolg (kwalificatie):**
-  - in BYPASS leidt een fout (trip, UVLO, heartbeat-verlies) **niet tot uit, maar tot dissipatie in R**: tot
-    16²/0,57 = 449 W;
+  - in BYPASS leidt een fout (trip, UVLO, heartbeat-verlies) **niet tot uit, maar tot dissipatie in R**: stationair
+    16²/0,57 = 449 W, bij een spanningsbegrensde bron (`steady_power_in_r`). Dat is niet de foutenergie van een
+    inductieve of stroomgedwongen bron;
   - dat blijft zo tot de centrale afschakeling ingrijpt;
   - de duty-grens van 44,5 % (ADR-0009) bewaakt alleen de firmware;
-  - de centrale afschakeltijd moet dus binnen de thermische tijd van R vallen.
+  - **acceptatie als energie per weerstandspaar:** meet v_R(t) en i_R(t), bereken E = ∫ v_R·i_R dt tot de centrale
+    afschakeling, vanaf de warmste begintemperatuur. Toegestaan is wat de weerstand doorstaat zonder blijvende drift
+    buiten de kalibratie, zonder schade en zonder loskomen (§6).
+  - 2 × 100 W nominaal zegt niets over hoelang 449 W mag. Daarvoor is een pulscurve van de fabrikant nodig, of de
+    meting hierboven.
 
 **Controle 4 (audit): de torens en de isolatiebarrière van de controller.**
 - Op de controller ligt de SYS-kant op y < 37. De cel-kant ligt daarboven, gescheiden door een barrière van 4 mm
@@ -239,17 +248,88 @@ concept, geen productiemodel.
 
 ![Conceptmodel, MODE bypass](img/hw013-concept-bypass.png)
 
-## 5. Advies
+## 5. Reactie op de onafhankelijke audit (audit 2, 14-12)
+Overgenomen:
+- **Bereik van de spanningsgrens**: zie controle 3 en de docstring van `open_switch_voltage`.
+- **449 W** gelabeld als stationaire waarde. De acceptatie is een gemeten energie.
+- **Foutpuls op bus en brug:**
+  - de lokale trip ligt op ±51,4 A (RA-002) en dwingt de 28 A van de bus dus niet af;
+  - in BYPASS met de FET aan kan de takstroom bij een configuratiefout tot de trip oplopen;
+  - bus, brug en stapelstekker moeten daarom naast ≥ 30 A continu ook **de foutpuls tot de trip** doorstaan;
+  - de vorm van die puls (amplitude, duur, herhaling) wordt nu een eis bij de partkeuze (O-21) en een test (§6).
+- **Shunt na een BYPASS-trip:**
+  - de shunt zit in de schakeltak;
+  - na een trip ziet hij de ketenstroom niet meer;
+  - de ketenstroom komt dan uit CH11 en uit (V_A − V_DA)/R;
+  - de firmware mag de shunt in die toestand niet als ketenstroom lezen.
+- **Kelvin aan de voet van de toren:**
+  - dit is een ander meetpunt dan de contactkraag uit ADR-0009 #4;
+  - de contactweerstand van toren, bus en stekker zit niet in de lokale meting;
+  - diagnose gaat dan via vergelijking met CH11;
+  - ADR-0009 #4 moet hiermee in lijn worden gebracht (na akkoord, samen met ADR-0007).
+- **Precheck met gemeten waarden:**
+  - één ingevoegde weerstand op −5 % geeft 16 V / 0,57 Ω = **28,07 A**, dus net boven 28,0 A
+    (`test_one_inserted_resistor_is_not_exactly_28_a`);
+  - de precheck rekent daarom met de gekalibreerde R en de gemeten bronspanning, niet met "er staat een weerstand in";
+  - de precheck bouwt voort op de stroombegrensde topologietest van ADR-0004;
+  - hij weigert te armen bij een all-bypass keten, een ontbrekende brug, een verkeerde patchkabel of een
+    onverwachte serie-/parallelmatrix.
+- **Optie (a), anders benoemd:** het is geen "eiland" met koper, maar een **3D-keepout voor geleiders** rond het
+  metaal van toren en kraag.
+  - Gaten NPTH of gefreesd, zonder koper.
+  - De marge loopt vanaf het werkelijke buitenoppervlak van de gekozen bus.
+  - Controle in 3D, niet alleen met een 2D-DRC-regel.
+  - De 4 mm is de projectregel (CA-IS374x-creepage), geen normclaim.
+  - **Wacht op bevestiging van Vincent.**
+
+Mijn opmerking bij de audit: het testaantal klopt.
+- Elk commit "Check results for X" legt de controle van commit X vast.
+- Het resultaatbestand *in* `01b5b80` hoort bij `7d7c8d1` (409).
+- Dat van `01b5b80` staat in `bf907ab` (410 passed).
+- De zes skips zijn de tests van de RC2-vermogensprint: die wordt nog niet gegenereerd (bekend, RA-002).
+
+## 6. Kwalificatiematrix LOAD/BYPASS (op de eerste twee sets)
+| Test | Acceptatie |
+|---|---|
+| Bus + brug DC | Complete A–B-brug met stapelstekker, 28 A continu bij de warmste omgeving: stabiele contactweerstand en temperatuur, geen verkleuring of loskomen |
+| Bus + brug foutpuls | Gemeten puls tot de trip (±51,4 A), herhaald tot degradatie zichtbaar zou worden: geen contactschade |
+| AC-contact | 16 V RMS, ~28 A RMS / ~39,6 A piek over de bedrijfsduur |
+| BYPASS uitschakelen | V_DS direct over FET en TVS, plus stroom en modulespanning, met de slechtste kabelinductantie: V_DS ruim onder 80 V, inclusief ringing |
+| TVS-energie | Pulsstroom en -duur in D101 tegen de pulscurve van de fabrikant |
+| Fout → weerstand | Trip met warme R: E = ∫vi dt tot de centrale afschakeling, geen blijvende R-drift buiten de kalibratie |
+| CH11-plausibiliteit | LOAD, BYPASS-aan en BYPASS-getript: lokaal tegen CH11; de shunt wordt na de trip niet als ketenstroom gelezen |
+| Topologie-precheck | Goede configuraties geaccepteerd; all-bypass, ontbrekende brug, verkeerde patchkabel, kortgesloten cel en onverwachte serie/parallel geweigerd vóór het armen |
+| Buurmodulebrug | Over de complete opstelling van tien modules geen ongewenst paar binnen de brugenvelop |
+| Torenmechaniek | Echte kraag en uitsparing, insteekkracht, aanhaalmoment M6, doorbuiging van de print, 20 mm-tolerantie en BCS/TSW-insteek met echte onderdelen |
+| Isolatie en keepout | In 3D: ≥ projectmarge van geleidend metaal tot alle SYS-koper en -componenten, op alle lagen |
+| Vermogenskoper | Vastgelegde stack-up en koperdikte; thermische meting van elke vernauwing bij 28 A; shunt-Kelvin niet geraakt |
+| DfR | GATE, V_DS, OC_N, I_FAST en scopereferentie bereikbaar in de gemonteerde stack |
+| Regressie | Vermogensprint gegenereerd en zonder skips door dezelfde controles; geen onverwachte xfails |
+
+## 7. Advies
 - **J107 (RES_LO, derde banaanaansluiting) meenemen in de herplaatsing van de vermogensprint.** Achteraf niet te maken.
 - De **brug** als losse configuratiehardware.
 - Geen dubbele A-einde-pads en geen PWR_B-koper naar het A-einde.
 - In het schema verandert alleen één onderdeel (J107 op RES_LO).
 
+**Orderstops vóór de PCB-bestelling (audit 2, overgenomen):**
+- gekozen en gemeten banaanbus en brug, met continue rating én foutpulsrating;
+- de keepout rond A/B op de controller met de echte geometrie;
+- de controle op een brug tussen buurmodules;
+- echte footprints voor BCS, TSW en SATA;
+- routing van de vermogensprint met koperberekening;
+- de tests van de vermogensprint zonder skips;
+- ADR-0007 bijgewerkt.
+
 **Open voor Vincent (na de audit):**
-1. Torens in de SYS-kant van de controller: optie (a), (b) of (c) (controle 4, orderstop voor de herplaatsing).
+1. Torens in de SYS-kant van de controller: optie (a), (b) of (c) (controle 4). Beide audits adviseren (a).
 2. **ADR-0007 §2** zegt "banaanbussen (2 × 4 mm) bovenop worden gedragen door het frame". Dit ontwerp heeft er drie,
    gedragen door messing torens op de vermogensprint (in lijn met ADR-0009 #3). De ADR moet worden bijgewerkt; dat
    doe ik pas na akkoord.
 3. Een brug met een geverifieerde rating ≥ 30 A (TS-LC-04), plus de maten van de brug die Vincent heeft.
+4. **Strijdigheid in ADR-0007:** die zegt "geen productieorder vóór de kwalificatie van twee prototypes", terwijl het
+   plan is 15 sets te bestellen en de eerste twee te kwalificeren. Kies één van de twee:
+   - "2 prototypes vóór de productieorder";
+   - "15 identieke sets, de eerste 2 kwalificeren, de overige 13 pas vrijgeven na de kwalificatie".
 
 Daarna verwerk ik dit in de herplaatsing.

@@ -1,9 +1,30 @@
-# HANDOVER — actuele stand (bijgewerkt 13-12-2026, Claude)
+# HANDOVER — actuele stand (bijgewerkt 14-12-2026, Claude)
 
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
-## Stand (13-12-2026, prioriteitswijziging Vincent: LC200 rev. A prototype)
+## Stand 14-12-2026 (RC2, PR #3)
+- **RC2 = vermogensprint (4 lagen) + controller (2 lagen), elk 50 × 82,5 mm** (HW-010; 82,5 is het minimum met dit
+  frame). Stack 60,5 mm in de behuizing van 70 mm, tussenruimte 20 mm (standaard M6-toren).
+- **Controller:** gerouteerd, DRC + pariteit 0/0/0. Moet opnieuw worden geplaatst voor de BCS-socket (HW-012) en de
+  torens A/B/L (HW-013).
+- **Vermogensprint:** ERC 0, nog **niet gerouteerd** (de werkkopie staat buiten de repo). De zes skips in de testset
+  zijn de layouttests hiervan.
+- **RA-002 (13/14-12):** sanity-audit. E1/E2/R22 opgelost, de bevindingen zijn ingedeeld volgens de scopecorrectie van
+  Vincent (geen hardwarematige temperatuurtrip, de software-reset blijft).
+- **HW-012:** print-op-print via Samtec BCS (bottom-entry) + TSW-20, opgesplitst in 2 × 7 + 2 × 6.
+- **HW-013:** LOAD/BYPASS met een derde banaanaansluiting **J107 (RES_LO)** en een standaard 4 mm-brug op A–B.
+  - Het deksel wordt een patchpaneel.
+  - `config_modes.py` met tests; conceptmodel `hardware/lc200/mech/concepts/`.
+  - Twee audits verwerkt (§4b, §5). Kwalificatiematrix in §6.
+- **Wacht op Vincent:**
+  - optie (a)/(b)/(c) voor de torens in de SYS-kant van de controller (beide audits adviseren (a));
+  - de partkeuze voor banaanbus en brug (orderstop);
+  - de update van ADR-0007 en ADR-0009 #4;
+  - de keuze tussen "2 prototypes vóór de order" en "15 sets, 13 pas vrijgeven na de kwalificatie".
+- **Niet bestellen, niet mergen** zonder Vincents definitieve akkoord.
+
+## Stand (13-12-2026, prioriteitswijziging Vincent: LC200 rev. A prototype; historisch, RC1)
 - **Branch:** `claude/lc200-rev-a-prototype`, gestapeld op `claude/architecture-sync-2026-12-13`; aparte PR ter review
   (niet mergen, niet bestellen zonder opdracht van Vincent). MSP-, fluxgate-, precharge- en RLC-werk ligt stil.
 - **Inhoud:**

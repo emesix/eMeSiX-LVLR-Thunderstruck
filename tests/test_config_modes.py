@@ -50,6 +50,12 @@ def test_open_switch_in_bypass_stays_inside_the_module_rating():  # audit 14-12:
     assert not M.clamp_inside_fet_rating(39.6)  # peak case: V_C not validated there (existing HDA-002 rule)
 
 
+def test_one_inserted_resistor_is_not_exactly_28_a():  # audit 2 (14-12): the precheck must use measured R and V
+    assert M.max_current_with_one_resistor() == pytest.approx(28.07, abs=0.01)  # 16 V / 0.57 Ohm > 28.0 A
+    assert M.max_current_with_one_resistor() > 28.0
+    assert M.steady_power_in_r() == pytest.approx(449.1, abs=0.1)  # steady state, voltage-limited source only
+
+
 def test_a_and_b_need_a_cell_island_on_the_controller_sys_side():  # audit 14-12, open for the re-placement
     assert M.sys_side_terminals() == {"A", "B"}
 

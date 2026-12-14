@@ -62,8 +62,21 @@ FET_VDS = 80.0  # VERIFIED IPT012N08N5 V_DS (datasheet, lc200_design note)
 
 
 def open_switch_voltage(i_chain: float, v_src: float) -> float:
-    """Open switch in BYPASS: the chain current runs through R, but R can never carry more than the source voltage."""
+    """STEADY-STATE bound only, for a voltage-limited source (<= 16 V DC / 22.6 V peak): R cannot carry more than the
+    source voltage. Not a transient bound: inductive, current-forced or regenerative sources can push the terminals
+    above the source EMF during commutation. The transient bound is TVS + stray inductance + FET rating (measured,
+    qualification)."""
     return min(v_src, i_chain * Bank().r_bank * (1 + R_TOL))
+
+
+def max_current_with_one_resistor(v_src: float = Bank().v_dc_max) -> float:
+    """Highest current through a chain with at least one resistor inserted: one pair at its -5 % limit."""
+    return v_src / (Bank().r_bank * (1 - R_TOL))
+
+
+def steady_power_in_r(v_src: float = Bank().v_dc_max) -> float:
+    """Steady-state dissipation in one inserted pair at the -5 % limit; NOT the fault energy of an inductive source."""
+    return v_src**2 / (Bank().r_bank * (1 - R_TOL))
 
 
 def clamp_inside_fet_rating(i_peak: float) -> bool:
