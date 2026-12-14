@@ -25,6 +25,9 @@ BYPASS op 2–4.
   nodig (punt 4 in het voorstel). PWR_A en J101 zijn dan dood koper.
 
 ## 2. Eenvoudiger: dezelfde schakeling met een brug
+> **Vervangen door §4a (banaanbrug).** De strip of kabel op J101/J102 en J107 als draadpad gelden niet meer. Het
+> elektrische principe hieronder blijft.
+
 Elektrisch is "R tussen PWR_B en RES_LO" hetzelfde als **"R blijft tussen PWR_A en RES_LO, en PWR_A wordt met
 PWR_B verbonden"**. Dat verbinden kan met een **brug tussen J101 en J102.** Die twee zijn al M6, op 16 mm van
 elkaar.
@@ -45,7 +48,7 @@ J106.
 De brug is een stuk van de Legrand-rail van 12 × 4 mm die al op de lijst staat (twee gaten, 16,1 mm hart op hart).
 Een korte kabel van 6 mm² met twee M6-ogen kan ook.
 
-![Proefpassing: brug op J101/J102, J107 met uitgaande draad aan het B-einde](img/hw013-bypass-fit.png)
+![Eerste proefpassing (vervangen door §4a): brug op J101/J102, J107 als draadpad](img/hw013-bypass-fit.png)
 
 *Proefpassing:*
 - frame en vermogensprint (werkkopie, nog met de oude J701-header);
@@ -57,16 +60,16 @@ Een korte kabel van 6 mm² met twee M6-ogen kan ook.
 |---|---|
 | Interleaved posities elektrisch correct? | Ja, maar posities 3 en 4 zijn hetzelfde net. Alleen het A-einde kiest. |
 | Met bestaande cartridge en beugel? | Verschuiven kan niet (staanders op de inserts). Draad ombuigen kan, maar vraagt PWR_B-koper aan het A-einde. **De brug-variant raakt cartridge en beugel niet.** |
-| RES_LO extern toegankelijk? | J107, een extra draadpad op de RES_LO-strip aan het B-einde. Kort pad naar de drain van Q101 via de RES_LO-pocket. |
+| RES_LO extern toegankelijk? | J107, een derde banaanaansluiting op de RES_LO-strip aan het B-einde (§4a). |
 | Zelfde print voor beide modi? | Ja. Alleen de brug en de aansluiting verschillen. |
 | Vermogenskoper | LOAD: ongewijzigd. BYPASS: dezelfde vlakken. De ketenstroom loopt J102 → FET's → RES_LO-pocket → J107, en de RES_LO-strip moet de volle stroom naar J107 voeren (meenemen in de koperberekening van RA-002 M4). |
 | Shunt | LOAD: modulestroom. BYPASS: alleen de FET-tak. |
 | Spanningsmeting | V_A, V_DA en V_B gaan al naar de ADC. In BYPASS is V_A = V_B, en V_A − V_DA is de spanning over R. Die geeft de weerstandsstroom (R gekalibreerd, met TCR). |
 | Topologie herkennen | Met de bestaande metingen, in een stroombegrensde precheck. Met de FET uit is in LOAD de stroom 0 en V_A − V_B gelijk aan de bron. In BYPASS loopt de stroom door R, is V_A = V_B en V_DA ≠ V_A. Geen extra hardware. |
 | Thermisch | In BYPASS geleiden de FET's het grootste deel van de tijd. De FET-temperatuur (kwalificatie, RA-002 M5) weegt zwaarder. R dissipeert alleen als hij is ingevoegd. |
-| Spanning over de open schakelaar | BYPASS: I × R. Zie §4b (gecorrigeerd 14-12). |
-| Nog eenvoudiger? | Ja: de brug (§2). |
-| Meerkosten per module | Print: geen extra oppervlak, alleen een pad (J107) en het koper. Hardware: één brug of kabel met twee ogen. Schatting minder dan € 1 per module; geen offerte. |
+| Spanning over de open schakelaar | BYPASS: min(bron, I × R) ≤ 16 V. Zie §4b (gecorrigeerd na de audit). |
+| Nog eenvoudiger? | Ja: de banaanbrug (§4a). |
+| Meerkosten per module | Print: geen extra oppervlak. Hardware: **één extra ≥ 30 A-banaanbus** (O-21), **drie messing torens** en één banaanbrug. De bus is de grootste post. Er is nog geen part gekozen, dus geen prijs. De eerdere "< € 1" gold voor de draadpad-variant en is vervallen. |
 
 ## 4. Systeemkant (hoofdcontroller, geen modulehardware)
 - In BYPASS **voegt** een lokale trip, UVLO of heartbeat-verlies de weerstand **in**. De kring wordt niet onderbroken.
@@ -98,25 +101,22 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 - Voorgestelde posities voor de herplaatsing:
   - A op de plaats van J101 (32,5; 24,5);
   - B op 19,05 mm in de richting van de huidige J102;
-  - L op de RES_LO-strip (25; 79).
+  - L op de RES_LO-strip (25; 73, verschoven, §4b).
 
 **De stack:** de aansluitingen moeten bereikbaar zijn als de controller erop zit.
-- **Concept:** een **messing M6-zeskantafstandsbus** per aansluiting, van de vermogensprint tot het niveau van de
-  controller, met de 4 mm-bus bovenop.
-- De torens gaan door een vrijloopgat in de controller met een koperloze ring. Bij < 100 V (ADR-0002) is dat
-  functionele isolatie.
-- Zo zijn de vermogensaansluitingen **tegelijk de dragende staanders**. De insteekkracht gaat via de toren naar de
-  vermogensprint en de beugel, niet via soldeer. Dat lost ook RA-002 M6 op (bouten onbereikbaar onder de
+- **Concept:** een **messing M6-zeskantafstandsbus** per aansluiting, van de vermogensprint tot de onderkant van de
+  controller (20 mm), met de 4 mm-bus erop. De kraag van de bus zit in het gat van de controller (§4b).
+- De controller rust **niet** op de torens, maar blijft op zijn eigen staanders. De insteekkracht gaat via de toren
+  naar de vermogensprint en de beugel, niet via soldeer. Dat lost ook RA-002 M6 op (bouten onbereikbaar onder de
   controller).
 - De stroom loopt door de toren, niet door controllerkoper.
-- Gevolg voor de tussenruimte: kies de staanderlengte uit de standaardreeks (20 of 25 mm, VERIFY). Daarop worden ook
-  de pinnen van HW-012 opnieuw gerekend: bij 20 mm geeft TSW-20 6,85 mm insteek, bij 25 mm is TSW-21 nodig.
+- Tussenruimte: 20 mm, gekozen door Vincent (§4b).
 
-![Concept: drie banaantorens door de controller, brug op A–B](img/hw013-banana_iso.png)
-![Zijaanzicht met deksel op 70 mm](img/hw013-banana_side.png)
+![Concept na de audit: torens van 20 mm, kraag in het controllergat, SYS-kant blauw, deksel met gaten](img/hw013-banana_iso.png)
+![Zijaanzicht: de B-toren valt in de barrièrezone van de controller](img/hw013-banana_side.png)
 
 **De proefpassing laat één knelpunt zien: de hoogte.**
-- De balk van de brug zit op ~61 mm, dat past.
+- De balk van de brug zit op ~56 mm (kraag 5 mm boven de controller, ASSUME), dat past.
 - **De stapelstift (~22 mm, geschat uit de foto) steekt door het deksel op 70 mm.** Ook een aanvoerkabel van boven
   past niet onder het deksel.
 - Oplossingen:
@@ -127,8 +127,10 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
   pinnen.
 
 **Grenzen (hoofdcontroller):**
-- in BYPASS draagt de module de volle ketenstroom, dus **ketenstroom ≤ 28 A DC** (ADR-0007, banaanrating);
-- de ketenstroom in BYPASS ≤ 25,4 A (§4b; de eerdere "bronnen tot ~26 V" was fout);
+- in BYPASS draagt de module de volle ketenstroom, dus **ketenstroom ≤ 28 A DC** (ADR-0007, banaanrating). Dat
+  geldt ook voor de **brug zelf**: de stapelbus en één brugpin voeren de volle ketenstroom. De brug valt dus onder
+  TS-LC-04/08 (geverifieerde rating ≥ 30 A, kwalificatie). Een hobbybrug zoals op de foto kan dat niet zomaar.
+- de bron blijft ≤ 16 V DC / 22,6 V piek (§4b);
 - de volledig overbrugde keten niet toestaan (§4).
 
 ## 4b. Besluiten en controles Vincent (14-12)
@@ -157,23 +159,57 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
     U-meting, wel apart diagnosticeerbaar.
   - Lees "vanaf de contactkraag" voortaan als "vanaf de voet van de toren".
 - **L schuift naar (25; 73).** Op y 79 zou het gat voor de bus over de rand van de controller lopen.
-- De controller krijgt drie gaten (Ø van de busschacht + speling, met een koperloze ring). Dat gaat mee in de
-  herplaatsing van de controller.
+- **Geometrie (gecorrigeerd na de audit):**
+  - de toren is precies de tussenruimte;
+  - de kraag van de bus zit dus op hoogte van de controllerprint;
+  - **het gat in de controller moet de kraag vrijlaten** (kraag ~Ø 12, ASSUME, + speling), niet alleen de schacht;
+  - daaromheen de koperloze ring (zie controle 4).
 
 **Controle 2: blokkering**
 - De steek blokkeert alleen een **brug** op de verkeerde plek (B–L).
 - Losse patchkabels kunnen nog steeds verkeerd. Daarvoor blijven de centrale prechecks (§4).
 
-**Controle 3: spanning en TVS. Mijn eerdere "BYPASS bij bronnen tot ~26 V" was fout.**
-- Met de schakelaar open in BYPASS ziet de schakelaar **I × R, niet de bron**: bij 28 A en R +5 % is dat **17,6 V**.
-  Dat is boven de modulerating van 16 V (`Bank.v_dc_max`), waarop ook de U-meting is ontworpen.
-- **Regel voor de hoofdcontroller: ketenstroom in BYPASS ≤ 16 V / 0,63 Ω = 25,4 A.**
-- Daaronder blijft D101 in rust (V_RWM 26 V).
+**Controle 3: spanning en TVS** (gecorrigeerd na de audit van 14-12)
+- **Mijn eerste claim, "BYPASS bij bronnen tot ~26 V", was fout. De correctie daarop ("≤ 25,4 A") was ook fout.**
+- Met de schakelaar open in BYPASS loopt de ketenstroom door R. Maar R kan nooit meer spanning krijgen dan de bron
+  levert. Dus geldt **U_schakelaar = min(U_bron, I × R)**, en dat is ≤ 16 V DC, of 22,6 V piek bij AC
+  (`test_open_switch_in_bypass_stays_inside_the_module_rating`).
+- Er is daarom geen aparte stroomgrens voor de spanning nodig. De stroomgrens in BYPASS is de **banaan- en
+  brugrating, 28 A** (§4a).
+- D101 blijft in rust (V_RWM 26 V > 22,6 V).
 - Bij uitschakelen klemt D101 op V_C 42,1 V, gevalideerd tot 35,7 A. Dat ligt onder de 80 V van de IPT012N08N5.
-  Voor de piek van 39,6 A is V_C niet gevalideerd: dat is dezelfde open regel als in LOAD (HDA-002).
-- De systeemspanning blijft 16 V DC.
-- In BYPASS is de commutatielus kleiner dan in LOAD: de stroom gaat naar R in plaats van naar nul. De
-  overshoot door de draadinductantie van R wordt bij de kwalificatie gemeten.
+  Voor de piek van 39,6 A is V_C niet gevalideerd; dat is dezelfde open regel als in LOAD (HDA-002).
+- In BYPASS is de commutatielus kleiner dan in LOAD: de stroom gaat naar R in plaats van naar nul. De overshoot door
+  de draadinductantie van R wordt bij de kwalificatie gemeten.
+- **Thermisch gevolg (kwalificatie):**
+  - in BYPASS leidt een fout (trip, UVLO, heartbeat-verlies) **niet tot uit, maar tot dissipatie in R**: tot
+    16²/0,57 = 449 W;
+  - dat blijft zo tot de centrale afschakeling ingrijpt;
+  - de duty-grens van 44,5 % (ADR-0009) bewaakt alleen de firmware;
+  - de centrale afschakeltijd moet dus binnen de thermische tijd van R vallen.
+
+**Controle 4 (audit): de torens en de isolatiebarrière van de controller.**
+- Op de controller ligt de SYS-kant op y < 37. De cel-kant ligt daarboven, gescheiden door een barrière van 4 mm
+  (CA-IS374x).
+- Met de voorgestelde posities:
+  - **A (y 24,5) staat midden in de SYS-kant**;
+  - **B (y 42,8) valt met zijn gat in de barrièrezone** (`test_a_and_b_need_a_cell_island_on_the_controller_sys_side`).
+- Beide torens hebben celpotentiaal. Met deze positie van A is B niet volledig naar de cel-kant te schuiven: de
+  brugsteek is vast, en A ligt 12,5 mm onder de barrière.
+- Opties voor de herplaatsing (**orderstop: eerst kiezen, dan routeren**):
+  - **(a)** een eiland op celpotentiaal in de SYS-kant: ≥ 4 mm koperloos rond A en B, op beide lagen, en de barrière
+    loopt eromheen;
+  - **(b)** PWR_A-koper op de vermogensprint doortrekken, zodat A en B allebei boven y ≈ 46 komen. Dat kost ruimte
+    in het FET- en shuntgebied;
+  - **(c)** de SYS-kant van de controller naar het andere einde draaien. Dan komt L in de SYS-kant.
+- Mijn voorkeur is (a). Het is lokaal, en de barrièreregel is dezelfde als nu.
+
+**Controle 5 (audit): blokkering tussen modules.**
+- De steekcontrole kijkt alleen binnen één module.
+- Op het patchpaneel liggen tien modules naast elkaar. Een brug tussen de aansluitingen van **twee buurmodules** moet
+  ook onmogelijk zijn.
+- Dat wordt getest zodra de opstelling op het koellichaam vastligt. Regel: geen aansluiting van een buurmodule op
+  19,05 ± 0,5 mm.
 
 ## 4c. Kabellengtesimulator (gebruiker, 14-12)
 - **Een BYPASS-module met de FET's aan ≈ 2,8 m** (koud, 1,9 mΩ) **tot 12 m** (RDS op de ontwerpgrens van 4 mΩ) aan
@@ -184,15 +220,22 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 - **Grenzen:**
   - grof: één stap per module;
   - afhankelijk van de temperatuur (RDS(on));
-  - ≤ 25,4 A per serieketen;
+  - ≤ 28 A per serieketen (banaan- en brugrating);
   - hogere stroom alleen met parallelle takken, en die halveren de weerstand weer;
   - PWM tussen aan en uit geeft een gemiddelde, maar geen echte kabel (rimpel).
 - Bruikbaar dus voor spanningsvaltests met lage stroom, niet voor startstroom.
 
 ## 5. Advies
-- **J107 (RES_LO-draadpad) meenemen in de herplaatsing van de vermogensprint.** Kosten ~nul, achteraf niet te maken.
+- **J107 (RES_LO, derde banaanaansluiting) meenemen in de herplaatsing van de vermogensprint.** Achteraf niet te maken.
 - De **brug** als losse configuratiehardware.
 - Geen dubbele A-einde-pads en geen PWR_B-koper naar het A-einde.
 - In het schema verandert alleen één onderdeel (J107 op RES_LO).
 
-Besluit Vincent nodig. Daarna verwerk ik dit in de herplaatsing.
+**Open voor Vincent (na de audit):**
+1. Torens in de SYS-kant van de controller: optie (a), (b) of (c) (controle 4, orderstop voor de herplaatsing).
+2. **ADR-0007 §2** zegt "banaanbussen (2 × 4 mm) bovenop worden gedragen door het frame". Dit ontwerp heeft er drie,
+   gedragen door messing torens op de vermogensprint (in lijn met ADR-0009 #3). De ADR moet worden bijgewerkt; dat
+   doe ik pas na akkoord.
+3. Een brug met een geverifieerde rating ≥ 30 A (TS-LC-04), plus de maten van de brug die Vincent heeft.
+
+Daarna verwerk ik dit in de herplaatsing.

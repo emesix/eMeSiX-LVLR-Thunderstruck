@@ -41,12 +41,17 @@ def test_no_wiring_shorts_the_module_without_a_bridge():
     assert {M.topology(None, a, b) for a, b in (("A", "L"), ("L", "B"))} == {"R", "SW"}
 
 
-def test_bypass_switch_sees_chain_current_times_r_not_the_source():  # Vincent 14-12: the "26 V" claim was wrong
-    assert M.bypass_switch_voltage(28.0) == pytest.approx(17.64)  # max module current: above the 16 V rating
-    assert M.bypass_current_limit() == pytest.approx(25.40, abs=0.01)  # BYPASS chain current limit
-    assert M.bypass_switch_voltage(M.bypass_current_limit()) < M.TVS_VRWM  # TVS stays off in steady state
+def test_open_switch_in_bypass_stays_inside_the_module_rating():  # audit 14-12: the 25.4 A rule was wrong
+    v_peak = M.Bank().v_ac_rms_max * math.sqrt(2)  # 22.6 V
+    assert M.open_switch_voltage(28.0, M.Bank().v_dc_max) == pytest.approx(16.0)  # R cannot exceed the source
+    assert M.open_switch_voltage(20.0, 16.0) == pytest.approx(12.6)
+    assert M.open_switch_voltage(28.0, v_peak) < M.TVS_VRWM  # TVS stays off, also at the AC peak
     assert M.clamp_inside_fet_rating(28.0)  # V_C 42.1 V validated up to 35.7 A, below 80 V
     assert not M.clamp_inside_fet_rating(39.6)  # peak case: V_C not validated there (existing HDA-002 rule)
+
+
+def test_a_and_b_need_a_cell_island_on_the_controller_sys_side():  # audit 14-12, open for the re-placement
+    assert M.sys_side_terminals() == {"A", "B"}
 
 
 def test_tower_drops_little():

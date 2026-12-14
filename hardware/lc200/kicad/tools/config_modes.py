@@ -57,18 +57,13 @@ def topology(bridge, t_in, t_out):
 
 # --- Vincent 14-12: voltage across the open switch in BYPASS -------------------------------------------------------
 R_TOL = 0.05  # REQ resistor tolerance (ADR-0007: -5 % gives the max current; +5 % the max voltage here)
-TVS_VRWM = 26.0  # SMCJ26CA: the part number is the stand-off voltage (datasheet, research-2026-12-09)
-FET_VDS = 80.0  # IPT012N08N5 V_DS (lc200_design note, datasheet)
+TVS_VRWM = 26.0  # VERIFIED SMCJ26CA stand-off voltage (datasheet, research-2026-12-09)
+FET_VDS = 80.0  # VERIFIED IPT012N08N5 V_DS (datasheet, lc200_design note)
 
 
-def bypass_switch_voltage(i_chain: float) -> float:
-    """With the switch open in BYPASS the chain current runs through R: the switch sees I x R, not the source."""
-    return i_chain * Bank().r_bank * (1 + R_TOL)
-
-
-def bypass_current_limit() -> float:
-    """Largest chain current that keeps the open switch inside the module rating (16 V, Bank.v_dc_max)."""
-    return Bank().v_dc_max / (Bank().r_bank * (1 + R_TOL))
+def open_switch_voltage(i_chain: float, v_src: float) -> float:
+    """Open switch in BYPASS: the chain current runs through R, but R can never carry more than the source voltage."""
+    return min(v_src, i_chain * Bank().r_bank * (1 + R_TOL))
 
 
 def clamp_inside_fet_rating(i_peak: float) -> bool:
@@ -78,7 +73,7 @@ def clamp_inside_fet_rating(i_peak: float) -> bool:
 # --- power tower (brass M6 hex standoff) ------------------------------------------------------------------------------
 RHO_BRASS = 7.0e-8  # ASSUME ohm*m, CuZn39Pb3 order of magnitude (alloy of the chosen standoff: VERIFY)
 HEX_AF = 10.0  # VERIFY mm, common M6 standoff
-BORE = 6.0  # mm, conservative: treat the M6 thread as a 6 mm through bore
+BORE = 6.0  # ASSUME mm, conservative: treat the M6 thread as a 6 mm through bore
 TOWER_L = 20.0  # REQ board gap (Vincent 14-12)
 
 
@@ -88,7 +83,7 @@ def tower_resistance() -> float:
 
 
 # --- cable-length simulator (user 14-12) ------------------------------------------------------------------------------
-RHO_CU = 1.72e-8  # ohm*m, annealed copper at 20 C
+RHO_CU = 1.72e-8  # ASSUME ohm*m, annealed copper at 20 C (IACS)
 
 
 def bypass_on_resistance(hot: bool) -> float:
@@ -101,3 +96,15 @@ def bypass_on_resistance(hot: bool) -> float:
 def cable_loop_m(r: float, mm2: float = 25.0) -> float:
     """Loop length (out + back) of copper cable with this resistance."""
     return r * mm2 * 1e-6 / RHO_CU
+
+
+# --- controller isolation barrier (layout_rc2_ctrl, PROPOSED) ---------------------------------------------------------
+BARRIER_Y = 37.0  # SYS side is y < BARRIER_Y on the controller
+BARRIER_GAP = 4.0  # REQ CA-IS374x creepage; cell potential must keep this from SYS copper
+SOCKET_COLLAR_D = 12.0  # ASSUME mm, collar of a >= 30 A 4 mm socket (O-21): the collar sits in the controller hole
+
+
+def sys_side_terminals() -> set:
+    """Terminals whose controller hole plus creepage reaches into the SYS side: they need a cell island there."""
+    reach = SOCKET_COLLAR_D / 2 + 0.5 + BARRIER_GAP
+    return {t for t, (_, y) in TERMINALS.items() if y - reach < BARRIER_Y + BARRIER_GAP / 2}

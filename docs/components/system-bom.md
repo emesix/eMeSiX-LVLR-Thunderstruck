@@ -10,7 +10,7 @@ geschat** zonder bron. Budgetdoel: ≤ €500 voor het complete instrument (TS-S
 | Koellichaam en kast | GoodWe GW2500-NS | 1 | donor, **gedemonteerd** | €28 (gebruikersopgave) | O-27, O-34 |
 | LC200-elektronica | actieve componenten per module | 10 | rev. A gekozen met LCSC-nummers (HW-002, `hardware/lc200/kicad/bom/`) | ≈ $9,2/st (research, niet herberekend) | indicatief |
 | LC200 | passieve componenten, NTC-connectoren, daisy-headers, led's | 10 | rev. A, vrijwel alle JLCPCB basic | TBD | geïsoleerde NTC open (O-36) |
-| LC200 | banaanbussen ≥ 32 A op de PCB | 20 | — | TBD | O-21 |
+| LC200 | banaanbussen ≥ 32 A op de PCB (3 per module: A, B, L; HW-013) | 30 | — | TBD | O-21 |
 | LC200 | PCB + assemblage (JLCPCB, 2/10/20 st) | 10 | — | TBD (setup $8,18, Extended $3,07/part) | O-07 |
 | LC200 | 3D-geprint frame | 10 | eigen printer | filament TBD | O-16 |
 | Centraal | busbars (2 × 10 aansluitingen + DUT-klem) | 2 | donor (koper uit de energiemeter?) | TBD | O-25 |
