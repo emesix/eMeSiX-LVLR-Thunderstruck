@@ -15,12 +15,16 @@ from thunderstruck.protection import SMCJ26CA_DATASHEET, clamp_point_covers  # n
 
 BRIDGE_PITCH = 19.05  # VERIFY: measure the bridge in hand (common 4 mm dual-plug spacing is 0.75")
 PITCH_TOL = 0.5  # a pair is bridgeable only within this tolerance (PROPOSED)
-TERMINALS = {  # board coordinates, PROPOSED for the re-placement: A where J101 is now, B on the line to J102
-    "A": (32.5, 24.5),
-    "B": (32.5 + 4.5 / math.hypot(4.5, 15.5) * BRIDGE_PITCH, 24.5 + 15.5 / math.hypot(4.5, 15.5) * BRIDGE_PITCH),
-    "L": (25.0, 73.0),  # RES_LO strip, B end; >= 7 mm from the edge so the socket clears the controller edge
+TERMINALS = {  # board coordinates (HW-013 §9, placement search 14-12): A/B along the right edge, bridge vertical
+    "A": (43.0, 30.0),  # PWR_A, controller SYS side: 3D keepout island (option (a))
+    "B": (43.0, 30.0 + BRIDGE_PITCH),  # PWR_B, next to the Q102 pocket; controller cell side
+    "L": (25.0, 76.5),  # RES_LO strip between the wire pads (moved out to x 16 / 34); controller edge notch
 }
 ELEMENTS = {"R": ("A", "L"), "SW": ("L", "B")}
+# HW-012 board-to-board columns: pin 1 in board coordinates, rows along +y, same on both boards (power: TSW header,
+# controller: BCS bottom-entry socket over the same hole pattern). Nudged 0.1/0.65 mm from the b2b_fit result so
+# both courtyards clear each other and Q101 after the 6 mm stage shift (HW-013 §9).
+B2B = {"A": (2.4, 42.0), "B": (8.6, 44.5)}
 
 
 def bridgeable() -> set:
@@ -127,4 +131,4 @@ SOCKET_COLLAR_D = 12.0  # ASSUME mm, collar of a >= 30 A 4 mm socket (O-21): the
 def sys_side_terminals() -> set:
     """Terminals whose controller hole plus creepage reaches into the SYS side: they need a cell island there."""
     reach = SOCKET_COLLAR_D / 2 + 0.5 + BARRIER_GAP
-    return {t for t, (_, y) in TERMINALS.items() if y - reach < BARRIER_Y + BARRIER_GAP / 2}
+    return {t for t, (_, y) in TERMINALS.items() if y - reach < BARRIER_Y - BARRIER_GAP / 2}

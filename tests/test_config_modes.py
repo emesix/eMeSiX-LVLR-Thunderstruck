@@ -65,7 +65,7 @@ def test_precheck_bound_includes_uncertainty_and_tcr():  # Vincent 14-12: no fal
 
 
 def test_a_and_b_need_a_cell_island_on_the_controller_sys_side():  # audit 14-12, open for the re-placement
-    assert M.sys_side_terminals() == {"A", "B"}
+    assert M.sys_side_terminals() == {"A"}  # B now fully on the cell side (placement 14-12)
 
 
 def test_tower_drops_little():

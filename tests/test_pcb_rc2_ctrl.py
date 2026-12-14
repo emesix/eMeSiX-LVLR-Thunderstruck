@@ -15,6 +15,7 @@ parse = importlib.import_module("check_netlist").parse
 D = importlib.import_module("lc200_design")
 SYS_NETS = importlib.import_module("lc200_rc2").boards()[1].SYS_NETS
 BR = importlib.import_module("bracket_rc2")
+CM = importlib.import_module("config_modes")
 PCB = ROOT / "kicad-rc2" / "controller" / "lc200_ctrl.kicad_pcb"
 BARRIER_Y = 37.0  # PROPOSED, layout_rc2_ctrl.py (41 at 87.5 mm; -2.5 with the body, -1.5 for room on the cell side)
 BARRIER_GAP = 4.0  # REQ CA-IS374x SOIC16-NB creepage
@@ -66,7 +67,10 @@ def test_standoff_holes_sit_on_the_bracket_inserts(pcb):  # stacked on the same 
 
 def test_connectors_sides_and_positions(pcb):
     fps = _footprints(pcb)
-    assert _get(fps["J702"], "layer")[1] == "B.Cu"  # plugs down into the gap (HW-010 §2)
+    for half, (x, y) in CM.B2B.items():  # HW-012: bottom-entry sockets on top, over the J701x hole pattern
+        f = fps["J702" + half]
+        assert _get(f, "layer")[1] == "F.Cu"
+        assert (float(_get(f, "at")[1]), float(_get(f, "at")[2])) == (pytest.approx(x), pytest.approx(y))
     assert _get(fps["J303"], "layer")[1] == "F.Cu"
     assert float(_get(fps["J303"], "at")[2]) < 15  # SATA at the short edge, SYS end
 
@@ -82,6 +86,10 @@ def _band_part_in_notch(pts, lo, hi, n=50):
     return True
 
 
+ROUTED = not (PCB.parent / "PLACEMENT_ONLY").exists()
+
+
+@pytest.mark.skipif(not ROUTED, reason="placement only (HW-013 §9): routing and pours follow")
 def test_no_copper_crosses_the_barrier(pcb):  # TS-ISO-02: only U301 and PS401 bridge SYS and cell
     lo, hi = BARRIER_Y - BARRIER_GAP / 2, BARRIER_Y + BARRIER_GAP / 2
     bad = []
@@ -114,3 +122,14 @@ def test_rework_items_are_reachable_from_the_top(pcb):  # Vincent 13-12: test pa
         assert _get(f, "layer")[1] == "F.Cu", ref  # top side: reachable with the board in the stack
         assert not lo - 1.0 < y < hi + 1.0, ref  # never in or at the barrier (HW-008 rule 3)
         assert all((x - hx) ** 2 + (y - hy) ** 2 > 4.0**2 for hx, hy in holes), ref  # clear of the standoffs
+
+
+def test_tower_cutouts_and_keepouts(pcb):  # HW-013 §8/§9: collar holes A/B, edge notch L, conductor keep-outs
+    fps = _footprints(pcb)
+    for t in ("A", "B"):
+        f = fps[f"TWR_{t}"]
+        assert (float(_get(f, "at")[1]), float(_get(f, "at")[2])) == CM.TERMINALS[t]
+    names = {_get(z, "name")[1] for z in _items(pcb, "zone") if _get(z, "name")}
+    assert {"TOWER_A", "TOWER_B", "TOWER_L"} <= names
+    assert any(_get(a, "layer")[1] == "Edge.Cuts" for a in _items(pcb, "gr_arc"))  # notch for L
+    assert CM.sys_side_terminals() == {"A"}  # only A needs the 4 mm SYS keep-out (option (a))

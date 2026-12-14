@@ -73,6 +73,9 @@ if command -v kicad-cli >/dev/null; then
     if grep -q 'Found 0 DRC violations' "$rpt" && grep -q 'Found 0 unconnected pads' "$rpt" \
         && grep -q 'Found 0 Footprint errors' "$rpt"; then
       echo "[OK]   KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"
+    elif [ -e "$(dirname "$pcb")/PLACEMENT_ONLY" ] && grep -q 'Found 0 DRC violations' "$rpt" \
+        && grep -q 'Found 0 Footprint errors' "$rpt"; then  # placed, not routed yet: only missing connections
+      echo "[WARN] KiCad DRC RC2 $(basename "$pcb") (placement only, not routed): $drc" | tee -a "$OUT/summary.txt"
     else
       echo "[FAIL] KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"; status=1
     fi

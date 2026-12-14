@@ -15,6 +15,7 @@ Usage: python3 hardware/lc200/kicad/tools/layout_rc2_ctrl.py [passes]   (writes 
 Freerouting is not bit-reproducible: the routed board is the committed artifact, checked by DRC + schematic parity.
 """
 
+import math
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).parent))
 import bracket_rc2 as BR  # noqa: E402
+import config_modes as CM  # noqa: E402
 import copper_rev_a as CU  # noqa: E402
 import layout_rev_a as LY  # noqa: E402
 import lc200_rc2 as R  # noqa: E402
@@ -50,8 +52,11 @@ HOLES = tuple((x + PX, y) for x, y in PAIR_HOLES)  # board coordinates
 HOLE_KEEPOUT = 3.0  # M3 cylinder head (DIN 912, 5.5 mm) + 0.25 on top; nylon standoff hex below
 SYS_REGION = (EDGE, EDGE, W - EDGE, BARRIER_Y - BARRIER_GAP / 2 - 0.3)
 CELL_REGION = (EDGE, BARRIER_Y + BARRIER_GAP / 2 + 0.3, W - EDGE, L - EDGE)
-PS401_X = 9.0
+PS401_X = 13.35  # HW-013 §9: PS401 and U301 moved left so tower A/B fit along the right edge
 TWO = (pcbnew.F_Cu, pcbnew.B_Cu)
+COLLAR_HOLE = CM.SOCKET_COLLAR_D + 1.0  # HW-013 §8: collar + 2 x 0.5 mounting tolerance (ASSUME until O-21)
+KEEPOUT_CELL = CM.SOCKET_COLLAR_D / 2 + 0.5 + 0.5  # metal + tolerance + 0.5 to the module's own cell copper
+KEEPOUT_SYS = CM.SOCKET_COLLAR_D / 2 + 0.5 + CM.BARRIER_GAP  # option (a): 3D conductor keepout towards SYS copper
 
 NEAR = {
     "C301": ("U302", "8"),
@@ -186,17 +191,20 @@ def place_all(design, fps):
 
     c = (1.905 - 15.875) / 2  # SATA power section centre in the footprint
     fix("J303", BR.M.PAIR_W / 2 - c, 11.3 - DY, 0)  # mating face stays at the top edge
-    fix("U301", 33.0, BARRIER_Y - DY, 270)  # fix() adds DY back; side A (pins 1-8, SYS) up
+    fix("U301", 23.75, BARRIER_Y - DY, 270)  # fix() adds DY back; side A (pins 1-8, SYS) up; HW-013 §9 moved left
     fix("PS401", PS401_X, BARRIER_Y - DY - 3.81, 270)  # pins 1/2 (SYS) up, 3/4 (cell) down
     fix("U302", 21.0, 20.5, 0)
     fix("U402", 10.0, 21.5, 0)
-    fix("J702", 31.0, 49.0 + CD, 180, bottom=True)  # pin 1 near the barrier; 2x13 runs down the board
-    fix("U601", 13.0, 60.0 + CD, 0)
-    fix("J601", 2.2, 64.5 + CD, 0)  # SWD at the left edge, only via a USB isolator (HW-010 §5)
-    fix("LED601", 3.0, 49.0 + CD, 90)
-    fix("LED602", 3.0, 53.0 + CD, 90)
+    for half, (bx, by) in CM.B2B.items():  # HW-012: BCS bottom-entry sockets on top, over the J701x hole pattern
+        fix("J702" + half, bx - PX, by - DY, 0)
+    fix("U601", 20.0, 60.0 + CD, 0)  # HW-013 §9: right of the board-to-board columns
+    fix("J601", 2.2, 66.5 + CD, 0)  # SWD at the left edge below the columns, only via a USB isolator (HW-010 §5)
     fix("J603", 10.0, 69.5 + CD, 0)  # reserve I/O below the MCU, next to SWD (HW-008)
-    fix("TP413", 21.0, 80.5, 0)  # injection point in the free strip at the far end, warning below (HW-008 rule 6)
+    fix("TP413", 36.0, 81.0, 0)  # injection point in the free strip at the far end, warning below (HW-008 rule 6)
+    for t, (tx, ty) in CM.TERMINALS.items():  # HW-013: tower collars, no parts on either side
+        k = KEEPOUT_SYS if t in CM.sys_side_terminals() else KEEPOUT_CELL
+        for side in (False, True):
+            pk.block((tx - k, ty - k, tx + k, ty + k), bottom=side)
     for hx, hy in HOLES:
         k = HOLE_KEEPOUT
         pk.block((hx - k, hy - k, hx + k, hy + k))
@@ -244,16 +252,63 @@ def place_all(design, fps):
             todo = nxt
 
 
-def outline(board):
-    pts = [(0, 0), (W, 0), (W, L), (0, L)]
+def outline(board, notch=None):
+    """Rectangle; notch = (x, y, r): a round cut-out that crosses the far edge (HW-013: tower L)."""
+    if notch:
+        nx, ny, r = notch
+        h = math.sqrt(r * r - (L - ny) ** 2)
+        pts = [(0, 0), (W, 0), (W, L), (nx + h, L), (nx - h, L), (0, L)]
+    else:
+        pts = [(0, 0), (W, 0), (W, L), (0, L)]
     for a, b in zip(pts, pts[1:] + pts[:1], strict=True):
         seg = pcbnew.PCB_SHAPE(board)
-        seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
-        seg.SetStart(pcbnew.VECTOR2I_MM(*a))
-        seg.SetEnd(pcbnew.VECTOR2I_MM(*b))
+        if notch and a == (nx + h, L):
+            seg.SetShape(pcbnew.SHAPE_T_ARC)
+            seg.SetArcGeometry(pcbnew.VECTOR2I_MM(*a), pcbnew.VECTOR2I_MM(nx, ny - r), pcbnew.VECTOR2I_MM(*b))
+        else:
+            seg.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            seg.SetStart(pcbnew.VECTOR2I_MM(*a))
+            seg.SetEnd(pcbnew.VECTOR2I_MM(*b))
         seg.SetLayer(pcbnew.Edge_Cuts)
         seg.SetWidth(pcbnew.FromMM(0.1))
         board.Add(seg)
+
+
+def tower_cutouts(board):
+    """HW-013 §8/§9: NPTH collar holes at A/B, edge notch at L (in outline()); copper keep-outs from the metal."""
+    for t, (tx, ty) in CM.TERMINALS.items():
+        if ty + COLLAR_HOLE / 2 < L - EDGE:
+            fp = pcbnew.FOOTPRINT(board)
+            fp.SetReference(f"TWR_{t}")
+            fp.SetValue("tower collar VOORLOPIG")
+            fp.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+            fp.Reference().SetLayer(pcbnew.F_Fab)
+            fp.Value().SetLayer(pcbnew.F_Fab)
+            pad = pcbnew.PAD(fp)
+            pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+            pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+            pad.SetSize(pcbnew.VECTOR2I_MM(COLLAR_HOLE, COLLAR_HOLE))
+            pad.SetDrillSize(pcbnew.VECTOR2I_MM(COLLAR_HOLE, COLLAR_HOLE))
+            pad.SetLayerSet(pad.UnplatedHoleMask())
+            fp.Add(pad)
+            for ly in (pcbnew.F_CrtYd, pcbnew.B_CrtYd):
+                c = pcbnew.PCB_SHAPE(fp)
+                c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+                c.SetCenter(pcbnew.VECTOR2I_MM(0, 0))
+                c.SetEnd(pcbnew.VECTOR2I_MM(COLLAR_HOLE / 2 + 0.25, 0))
+                c.SetLayer(ly)
+                c.SetWidth(pcbnew.FromMM(0.05))
+                fp.Add(c)
+            fp.SetPosition(pcbnew.VECTOR2I_MM(tx, ty))
+            board.Add(fp)
+        k = KEEPOUT_SYS if t in CM.sys_side_terminals() else KEEPOUT_CELL
+        pts = [(tx + k * math.cos(a * math.pi / 18), ty + k * math.sin(a * math.pi / 18)) for a in range(36)]
+        z = CU.zone(board, None, pts, TWO, 0, name=f"TOWER_{t}")
+        z.SetIsRuleArea(True)
+        for f in (z.SetDoNotAllowTracks, z.SetDoNotAllowVias, z.SetDoNotAllowZoneFills):
+            f(True)
+        z.SetDoNotAllowPads(False)  # the collar's own NPTH; parts are kept out by the packer (place_all)
+        z.SetDoNotAllowFootprints(False)
 
 
 def mounting_holes(board):
@@ -285,14 +340,15 @@ def labels(board, fps):
 
     b = pcbnew.B_SilkS  # top side is full; all marks on the bottom (mirrored)
     t(b, "24 V - NIET VOOR PC", W / 2, 3.5, 1.0, True)
-    t(b, "SYS", PX + 15.0, BARRIER_Y - 3.5, 1.0, True)
-    t(b, "CELL", PX + 15.0, BARRIER_Y + 3.5, 1.0, True)
-    t(b, "SWD via USB-isolator", PX + 15.5, 75.0 + DY, 0.8, True)
-    t(b, "LC200 RC2 controller", PX + 11.5, 80.0 + DY, 1.0, True)
-    t(b, "NOT FOR SERIES PRODUCTION", PX + 11.5, 82.0 + DY, 0.8, True)
-    t(b, "J702 -> J701", PX + 11.5, 77.0 + DY, 0.8, True)
+    t(b, "SYS", 5.0, BARRIER_Y - 3.5, 1.0, True)
+    t(b, "CELL", 5.0, BARRIER_Y + 3.5, 1.0, True)
+    t(b, "SWD via USB-isolator", 11.0, 79.5, 0.8, True)  # left of the tower-L notch (HW-013 §9)
+    t(b, "LC200 RC2 controller", 40.5, 76.2, 0.8, True)
+    t(b, "NOT FOR SERIES", 40.5, 77.6, 0.8, True)
+    t(b, "PRODUCTION", 40.5, 79.0, 0.8, True)
+    t(b, "J702A/B <- J701A/B", 40.5, 80.4, 0.8, True)
     x, y = LY.pad_xy(fps["TP413"], "1")  # HW-008 rule 6: warning at every injection point
-    t(pcbnew.F_SilkS, "EXT 3V3: ALLEEN ZWEVEND", min(max(x, 13.0), W - 13.0), y + 1.8, 0.8)  # top, at the pad
+    t(pcbnew.F_SilkS, "EXT 3V3: ALLEEN ZWEVEND", min(max(x, 13.0), W - 9.5), y - 1.8, 0.8)  # top, at the pad
     s = pcbnew.PCB_SHAPE(board)
     s.SetShape(pcbnew.SHAPE_T_SEGMENT)
     s.SetStart(pcbnew.VECTOR2I_MM(0.8, BARRIER_Y))
@@ -374,7 +430,9 @@ def main(passes: int = 40):
     place_all(design, fps)
     mounting_holes(board)
     labels(board, fps)
-    outline(board)
+    lx, ly = CM.TERMINALS["L"]
+    outline(board, (lx, ly, COLLAR_HOLE / 2) if ly + COLLAR_HOLE / 2 > L - EDGE else None)
+    tower_cutouts(board)
     netclasses(board)
     barrier(board)
     board.GetDesignSettings().SetAuxOrigin(pcbnew.VECTOR2I_MM(0, L))

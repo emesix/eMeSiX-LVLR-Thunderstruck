@@ -359,3 +359,68 @@ Technische punten bij de besluiten:
 | ADR's bijwerken | gedaan |
 | Definitieve mechanische vrijgave | wacht op de selectie van bus en brug |
 | PCB-bestelling | NO-GO |
+
+## 9. Herplaatsing van beide printen (Claude, 14-12, besluit 2)
+Beide printen zijn opnieuw geplaatst, nog **niet gerouteerd**. DRC: 0 overtredingen, 0 footprintfouten. Ontbrekende
+verbindingen zijn tot de routing een WARN in `check_all` (markeerbestand `PLACEMENT_ONLY` per print). De eerder
+gerouteerde controller is daarmee vervangen; de routing volgt na deze mechanische controle.
+
+**Posities** (printcoördinaten, `config_modes.TERMINALS`; getest in `test_config_modes.py` en de PCB-tests):
+
+| Toren | x, y (mm) | Net | Kant op de controller |
+|---|---|---|---|
+| A | 43,0 ; 30,0 | PWR_A | SYS-kant: 3D-keepout r 10,5 (optie (a)) |
+| B | 43,0 ; 49,05 | PWR_B | celkant, naast de pocket van Q102 |
+| L | 25,0 ; 76,5 | RES_LO | celkant, in een randuitsparing van de controller |
+
+**Wat de plaatsing opleverde** (dit waren echte conflicten, gevonden doordat de geometrie werd uitgerekend):
+- **L had op de oude vermogensprint geen plek.** L staat nu tussen de draadpads aan het B-einde. Die pads zijn
+  daarvoor 1,75 mm naar buiten gezet (de draden worden iets verder gebogen; `bracket_rc2.WIRE_PAD_B_SHIFT`).
+- **De kop van de bout onder L valt op het platform van het frame.** Het frame krijgt daarvoor een kom: r 5,75,
+  4 mm diep, met 2 mm vloer boven de hals. De kom staat open naar het einde van het platform. Boutkop ISO 7380 M6 is
+  ASSUME. De frame-STL is opnieuw gegenereerd. Verder is het frame niet veranderd.
+- **De barrièreband van de controller blokkeerde B.** Met PS401 en U301 op hun oude plek paste geen paar A/B op
+  19,05 mm. Ze zijn verschoven (PS401 x 13,35, U301 paar-x 23,75). Daarna liggen A en B langs de rechterrand, met de
+  brug in de lengterichting. **Alleen A ligt in de SYS-kant.**
+- **Print-op-print:** J701A/B en J702A/B staan nu op (2,4 ; 42) en (8,6 ; 44,5) (`config_modes.B2B`), op beide
+  printen gelijk. De controller gebruikt voorlopig hetzelfde gatenpatroon als de pinheader (zie HW-012 §6).
+- De torens A/B hebben een eigen footprint `Tower_M6_Pad11`: pad Ø 11, gat 6,4, courtyard r 5,9.
+
+## 10. STL-set 1:1 (voor de definitieve routing)
+`python3 hardware/lc200/kicad/tools/stl_rc2.py` maakt `hardware/lc200/mech/lc200-rc2-stl/`. Alles wordt afgeleid
+uit de ontwerpbestanden: de printen met componenten uit de `.kicad_pcb` (kicad-cli), het frame uit `bracket_rc2.py`,
+de hoogtes uit `stack_study.py`, de torenposities uit `config_modes.py`. Er is niets met de hand nagetekend.
+
+| Bestand | Inhoud | Status |
+|---|---|---|
+| `lc200-rc2_power.stl` | vermogensprint + KiCad-modellen (FET's, shunt, connectoren, gaten) op z 27,3 | uit de plaatsing |
+| `lc200-rc2_controller.stl` | controller + modellen, uitsparingen A/B en randuitsparing L, op z 48,9 | uit de plaatsing |
+| `lc200-rc2_frame.stl` | weerstandsklemmen (goedgekeurde geometrie) + kom onder L | goedgekeurd + kom |
+| `lc200-rc2_resistors_REFERENCE.stl` | weerstandspaar uit de gemeten maten; draadverloop ASSUME | referentie |
+| `lc200-rc2_provisional_VOORLOPIG.stl` | torens (zeskant 10 SW, 20 mm), boutkoppen, buskragen Ø 12, brug op A–B, TSW-pinnen, BCS-lichamen, blokken voor PS401/RS101/SATA | **VOORLOPIG** |
+| `lc200-rc2_lid_VOORLOPIG.stl` | deksel als patchpaneel op 70 mm, gaten boven de torens | **VOORLOPIG** |
+| `lc200-rc2_assembly.stl` | alles hierboven in één bestand, zonder deksel | |
+| `lc200-rc2_placement-jig.stl` (+ `_left`/`_right`) | mal 300 × 170 × 2 voor tien modules, in twee helften voor een bed van 256 mm | koellichaam VERIFY |
+| `lc200-rc2_10x-envelope.stl` | tien modulevolumes van 70 mm hoog op het koellichaam, om de scan op te passen | koellichaam VERIFY |
+
+Eén assenstelsel voor alles: x = print-x, y = 82,5 − print-y (KiCad-oorsprong), z = omhoog vanaf het
+koellichaamvlak. Wat VOORLOPIG is, staat zo in de bestandsnaam. Die maten zijn ASSUME en worden vervangen zodra
+bus, brug en Samtec-delen gekozen zijn.
+
+**Opstelling van tien modules** (`panel_rc2.py`, PROPOSED): "3 / 2×2 / 3" op 300 × 170 (VERIFY).
+- Buitenste kolommen: drie modules dwars, het B-einde (toren L, draden) naar de rand van het koellichaam.
+- Midden: een blok van 2 × 2 in de lengte, de A-einden tegen elkaar.
+- Ruimte tussen modules in x: 7,0 mm. **In het middenblok in y maar 1,7 mm** (2 × 82,5 = 165 van 170). Een busbar
+  langs de korte kant van het middenblok past daar dus niet; die moet over de modules heen of langs x.
+- **Controle 5 (§4b) is nu getest:** er is geen paar aansluitingen van twee verschillende modules op 19,05 ± 0,5 mm.
+  De kortste afstand tussen aansluitingen van verschillende modules is 45,8 mm (`test_stl_rc2.py`).
+
+**Wat de STL's laten zien:**
+- De stack blijft onder het deksel. Alleen de stapelstift van de brug (~22 mm, ASSUME) steekt erdoor, zoals bedoeld
+  bij het patchpaneel (§4b).
+- **Te controleren met de geprinte delen en de scan:**
+  - schroef- en busbereik;
+  - busbarruimte;
+  - de volgorde van in- en uitbouw;
+  - de luchtstroom over de FET's;
+  - ruimte voor extra koeling: 38,8 mm boven de FET's, met de controller als grens.

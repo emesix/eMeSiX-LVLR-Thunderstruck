@@ -25,6 +25,6 @@
  (property "Sheetname" "Printverbinding" (at 150 109.3 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
  (property "Sheetfile" "stack.kicad_sch" (at 150 155.6 0) (effects (font (size 1.27 1.27)) (justify left top)))
  (instances (project "lc200_power" (path "/65a3da79-a541-58f9-9bab-9f00975cf6c8" (page "6")))))
-(text "LC200 RC2 - vermogensprint (ADR-0015 variant B, HW-010).\\nSchakelaar, shunt, gate driver, meetketen en de volledige hardwarebeveiliging.\\nEen celdomein + CHASSIS, geen SYS. Veilig zonder controller: geen 12V_ISO -> UVLO.\\nJ701 naar de controller (flatcable 2x13). Nog geen productieorder." (exclude_from_sim no) (at 30 190 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "a8f66099-2864-5623-b99a-1eee47036c91"))
+(text "LC200 RC2 - vermogensprint (ADR-0015 variant B, HW-010).\\nSchakelaar, shunt, gate driver, meetketen en de volledige hardwarebeveiliging.\\nEen celdomein + CHASSIS, geen SYS. Veilig zonder controller: geen 12V_ISO -> UVLO.\\nJ701A/B naar de controller (print-op-print, HW-012). Nog geen productieorder." (exclude_from_sim no) (at 30 190 0) (effects (font (size 2 2)) (justify left bottom)) (uuid "a8f66099-2864-5623-b99a-1eee47036c91"))
 (sheet_instances (path "/" (page "1")))
 )

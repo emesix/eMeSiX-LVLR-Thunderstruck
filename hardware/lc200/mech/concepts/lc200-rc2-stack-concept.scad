@@ -14,9 +14,9 @@ LID = 70.0;
 BARRIER_Y = 37.0; BARRIER_GAP = 4.0;  // controller: SYS side y < BARRIER_Y
 TOWER_AF = 10.0; COLLAR_D = 12.0; COLLAR_H = 5.0;  // VERIFY / ASSUME (O-21)
 BRIDGE_PITCH = 19.05; // VERIFY on the bridge in hand
-A = [32.5, 24.5];
-B = [32.5 + 4.5 / norm([4.5, 15.5]) * BRIDGE_PITCH, 24.5 + 15.5 / norm([4.5, 15.5]) * BRIDGE_PITCH];
-L = [25.0, 73.0];
+A = [43.0, 30.0];
+B = [43.0, 30.0 + BRIDGE_PITCH];
+L = [25.0, 76.5];
 PX = 4.0; Y_BODY0 = 11.25;  // board -> pair coordinates
 
 module at(p) translate([p[0], p[1], 0]) children();

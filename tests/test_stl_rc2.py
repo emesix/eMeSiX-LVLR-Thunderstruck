@@ -1,0 +1,92 @@
+"""HW-013 §10: the 1:1 STL set agrees with the design numbers; ten modules fit and cannot be bridged to each other."""
+
+import importlib
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+TOOLS = Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad" / "tools"
+sys.path.insert(0, str(TOOLS))
+M = importlib.import_module("mech_rev_a")
+CM = importlib.import_module("config_modes")
+PN = importlib.import_module("panel_rc2")
+S = importlib.import_module("stack_study")
+ST = importlib.import_module("stl_rc2")
+OUT = ST.OUT
+
+
+def _bbox(name):
+    return M.bbox(M.read_stl(OUT / f"lc200-rc2_{name}.stl"))
+
+
+def test_stack_heights_match_the_stack_study():
+    assert pytest.approx(27.3) == ST.Z_PWR
+    assert pytest.approx(48.9) == ST.Z_CTRL
+    assert ST.Z_CTRL + ST.PCB_T + S.HEIGHT["system_connector_and_plug"][0] == pytest.approx(60.5)
+    assert pytest.approx(9.5) == ST.LID_Z - 60.5
+
+
+def test_board_stls_sit_at_their_height():
+    (x0, x1), (y0, y1), (z0, _) = _bbox("power")
+    assert (x0, x1, y0, y1) == pytest.approx((0, ST.W, 0, ST.L), abs=1e-3)
+    assert z0 == pytest.approx(ST.Z_PWR, abs=0.01)  # nothing below the power board (bottom side empty)
+    (x0, x1), (y0, y1), (z0, z1) = _bbox("controller")
+    assert (x0, x1, y0, y1) == pytest.approx((0, ST.W, 0, ST.L), abs=1e-3)
+    assert ST.Z_CTRL - 1 < z0 < ST.Z_CTRL  # bottom-side parts of the controller, in the 20 mm gap
+    assert z1 < ST.LID_Z
+
+
+def test_frame_carries_the_power_board():
+    (_, _), (_, _), (z0, z1) = _bbox("frame")
+    assert z0 == pytest.approx(0.5) and z1 == pytest.approx(ST.Z_PWR)
+
+
+def test_fixed_parts_stay_under_the_lid():
+    """Everything but the bridge stem (it goes through the patch panel, HW-013 §8) stays under the 70 mm lid."""
+    (_, _), (_, _), (_, z1) = _bbox("assembly")
+    zb = ST.Z_CTRL + ST.PCB_T + 5  # bridge bar on the socket collar
+    assert z1 == pytest.approx(zb + 6 + 22)
+    assert zb + 6 < ST.LID_Z  # the bar itself fits under the lid
+
+
+def test_provisional_parts_are_marked():
+    names = [p.name for p in OUT.glob("*.stl")]
+    assert "lc200-rc2_provisional_VOORLOPIG.stl" in names and "lc200-rc2_lid_VOORLOPIG.stl" in names
+    assert "VOORLOPIG" in (OUT / "provisional_VOORLOPIG.scad").read_text().splitlines()[0]
+
+
+def test_ten_modules_fit_the_heatsink():
+    mods = PN.layout()
+    assert len(mods) == 10
+    for m in mods:
+        x0, y0, x1, y1 = m["rect"]
+        assert x0 >= 0 and x1 <= PN.HS_L and y0 >= 0 and y1 <= PN.HS_W, m["name"]
+    g = PN.gaps(mods)
+    assert g["x"] == pytest.approx((PN.HS_L - 2 * ST.L - 2 * ST.W) / 5)  # 7.0
+    assert g["y"] > 0
+
+
+def test_no_bridge_between_two_modules():  # HW-013 §8: no terminal pair of different modules at the bridge pitch
+    mods = PN.layout()
+    assert PN.cross_module_pairs(mods) == []
+    assert PN.min_terminal_distance(mods) > CM.BRIDGE_PITCH + 20
+
+
+def test_only_one_bridgeable_pair_per_module():
+    for m in PN.layout():
+        t = m["terminals"]
+        assert math.dist(t["A"], t["B"]) == pytest.approx(CM.BRIDGE_PITCH)
+        assert abs(math.dist(t["B"], t["L"]) - CM.BRIDGE_PITCH) > CM.PITCH_TOL
+        assert abs(math.dist(t["A"], t["L"]) - CM.BRIDGE_PITCH) > CM.PITCH_TOL
+
+
+def test_numbers_in_hw013_section_10():
+    mods = PN.layout()
+    assert round(PN.min_terminal_distance(mods), 1) == 45.8
+    g = PN.gaps(mods)
+    assert round(g["x"], 1) == 7.0 and round(g["y"], 1) == 1.7
+    BR = importlib.import_module("bracket_rc2")
+    _, _, r, depth = BR.tower_pocket()
+    assert (r, depth, BR.TOP_T - depth) == (5.75, 4.0, 2.0)

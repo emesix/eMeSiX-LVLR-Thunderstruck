@@ -1,0 +1,12 @@
+# LC200 RC2 — STL-set 1:1 (gegenereerd)
+
+Niet met de hand bewerken. Opnieuw maken met:
+
+    python3 hardware/lc200/kicad/tools/stl_rc2.py
+
+Inhoud, assenstelsel en status per bestand: [HW-013 §10](../../../../docs/hardware/HW-013-lc200-load-bypass.md).
+
+- **`*_VOORLOPIG.stl`:** onderdelen die nog niet gekozen zijn (bus, brug, toren, Samtec, deksel). De maten zijn ASSUME.
+- **`*_REFERENCE.stl`:** weerstandspaar uit de gemeten maten.
+
+De printen komen uit de plaatsing, nog niet gerouteerd (`PLACEMENT_ONLY`). Niet geschikt als fabricagedata.

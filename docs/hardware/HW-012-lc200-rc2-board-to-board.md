@@ -87,3 +87,14 @@ post moet dan korter zijn (VERIFY).
 4. **Pin-geleider:** geprinte kam op halve hoogte. Of de MTSW-variant van Samtec, waarvan je het kunststof langs de
    pin kunt verschuiven; de lengtes daarvan zijn VERIFY.
 5. **Proefstuk:** vóór de printbestelling 1 set BCS + TSW-20 kopen, en die met de stack-mock-up (RA-002 §5) passen.
+
+## 6. Uitwerking in RC2 (14-12)
+- **Pinmapping 26 → 14 + 12** staat in `lc200_rc2.STACK_PINOUT` / `STACK_SPLIT`:
+  - J701A/J702A = 1–14 (voeding, gate en status);
+  - J701B/J702B = 15–26 (metingen en NTC's);
+  - **3V3_ISO zit niet naast GATE_CMD** (RA-002 m2; `test_3v3_is_not_next_to_gate_cmd`).
+- **Plaats** (beide printen gelijk, pin 1): A (2,4 ; 42,0), B (8,6 ; 44,5); `config_modes.B2B`.
+- **Footprint controller:** voorlopig de PinHeader-footprint, zodat het gatenpatroon gelijk is aan dat van J701x.
+  - De PinSocket-footprint spiegelt pin 2 en is daarom niet gebruikt.
+  - Oriëntatie van pin 1 bij BCS-BE: **VERIFY** met de Samtec-footprint (release-gate HW-011 §5).
+- **In de STL-set** (HW-013 §10) zijn TSW-pinnen en BCS-lichamen VOORLOPIGE blokken uit de maten van §3 (VERIFY).

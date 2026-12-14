@@ -26,6 +26,7 @@ import pcbnew
 
 sys.path.insert(0, str(Path(__file__).parent))
 import bracket_rc2 as BR  # noqa: E402
+import config_modes as CM  # noqa: E402
 import copper_rev_a as CU  # noqa: E402
 import layout_rc2_ctrl as C  # noqa: E402
 import layout_rev_a as LY  # noqa: E402
@@ -47,18 +48,25 @@ RING_R = 4.0  # RA-001 R1: copper-free ring 8 mm on all layers
 BODY_ZONE = (Y_BODY0 + 4.0 + 0.75, L - Y_BODY0 - 4.0 - 0.75)  # bottom side free of the frame platforms (16..66.5)
 WIRE_Y = (Y_BODY0 - BR.wire_pad_from_body(), L - Y_BODY0 + BR.wire_pad_from_body())  # 4.0, 78.5: wires bent in 2.5
 WIRE_X = tuple(x + PX for x in BR.M.PROFILE_CENTRES)  # 17.5, 32.5
-NUT_R = 8.0  # PROPOSED M6 nut + washer under J101/J102 (bottom side keep-out)
+NUT_R = 8.0  # PROPOSED M6 bolt head + washer under the towers J101/J102/J107 (bottom side keep-out)
+SS = -6.0  # HW-013 §9: power stage (Q101/Q102/RS101 and their pours) 6 mm up, room for D101 + tower L
+WIRE_X_B = (
+    WIRE_X[0] - BR.WIRE_PAD_B_SHIFT,
+    WIRE_X[1] + BR.WIRE_PAD_B_SHIFT,
+)  # HW-013 §9: B-end wire pads 1.75 mm out, tower L between
+TOWERS = {"J101": "A", "J102": "B", "J107": "L"}  # config_modes.TERMINALS
 
 # power copper (PROPOSED): name -> (net, rect, layers)
 POWER = {
-    "RES_LO_POCKET": ("RES_LO", (PX + 8.6, 63.6 + DY, PX + 20.0, L - 0.4), LAYERS),
+    "RES_LO_POCKET": ("RES_LO", (PX + 8.6, 63.6 + DY + SS, PX + 20.0, L - 0.4), LAYERS),
+    "RES_LO_L": ("RES_LO", (PX + 15.0, 70.4, PX + 27.0, L - 0.4), LAYERS),  # tower L foot
     "RES_LO_STRIP": ("RES_LO", (0.4, 79.6 + 2 * DY, W - 0.4, L - 0.4), LAYERS),  # follows the wire pads (full shift)
-    "PWR_B_POCKET": ("PWR_B", (PX + 22.0, 63.6 + DY, PX + 34.0, 78.8 + 2 * DY), LAYERS),
-    "PWR_B_CHANNEL": ("PWR_B", (PX + 22.0, 35.6 + DY, W - 0.4, 63.6 + DY), (pcbnew.In2_Cu, pcbnew.B_Cu)),
-    "ISO_GND": ("ISO_GND", (PX + 9.6, 57.0 + DY, PX + 20.6, 62.6 + DY), LAYERS),  # Q101 sources
-    "ISO_GND_RS": ("ISO_GND", (PX + 15.8, 49.4 + DY, PX + 20.6, 57.0 + DY), LAYERS),  # up to RS101 pin 1
-    "SRC_B": ("SRC_B", (PX + 22.4, 48.6 + DY, PX + 33.4, 62.6 + DY), (pcbnew.F_Cu, pcbnew.In1_Cu)),
-    "PWR_A": ("PWR_A", (0.4, 0.4, W - 0.4, 34.6 + DY), (pcbnew.In2_Cu, pcbnew.B_Cu)),
+    "PWR_B_POCKET": ("PWR_B", (PX + 22.0, 63.6 + DY + SS, PX + 34.0, 78.8 + 2 * DY + SS), LAYERS),
+    "PWR_B_CHANNEL": ("PWR_B", (PX + 22.0, 38.6 + DY, W - 0.4, 63.6 + DY + SS), (pcbnew.In2_Cu, pcbnew.B_Cu)),
+    "ISO_GND": ("ISO_GND", (PX + 9.6, 57.0 + DY + SS, PX + 20.6, 62.6 + DY + SS), LAYERS),  # Q101 sources
+    "ISO_GND_RS": ("ISO_GND", (PX + 15.8, 49.4 + DY + SS, PX + 20.6, 57.0 + DY + SS), LAYERS),  # up to RS101 pin 1
+    "SRC_B": ("SRC_B", (PX + 22.4, 48.6 + DY + SS, PX + 33.4, 62.6 + DY + SS), (pcbnew.F_Cu, pcbnew.In1_Cu)),
+    "PWR_A": ("PWR_A", (0.4, 0.4, W - 0.4, 35.6 + DY), (pcbnew.In2_Cu, pcbnew.B_Cu)),
 }
 TOP_BLOCKS = [r for n, r, ly in POWER.values() if pcbnew.F_Cu in ly]
 
@@ -78,8 +86,8 @@ NEAR |= {
     "C201": ("U201", "3"),
     "R407": ("U401", "5"),
     "C404": ("U401", "5"),
-    "R527": ("J701", "6"),
-    "C527": ("J701", "6"),
+    "R527": ("J701A", "6"),
+    "C527": ("J701A", "6"),
 }
 BIG = {"3V3_ISO", "3V3A", "ISO_DGND", "ISO_AGND", "ISO_GND", "12V_ISO", "PWR_A", "PWR_B", "RES_LO", "SRC_B"}
 NETCLASSES = {
@@ -91,13 +99,17 @@ NETCLASSES = {
 
 
 def stack_near(design):
-    """R3 series resistors next to the J701 pin of their MCU-side net."""
-    j701 = {net: pin for pin, net in R.STACK_PINOUT.items() if net}
+    """R3 series resistors next to the J701A/B pin of their MCU-side net."""
+    j701 = {}
+    for half, logical in R.STACK_SPLIT.items():
+        for i, n in enumerate(logical):
+            if R.STACK_PINOUT[str(n)]:
+                j701[R.STACK_PINOUT[str(n)]] = ("J701" + half, str(i + 1))
     out = {}
     for p in design.PARTS:
         if p.ref.startswith("R52") and p.ref != "R527":
             mcu = next(n for n in p.pins.values() if n in j701)
-            out[p.ref] = ("J701", j701[mcu])
+            out[p.ref] = j701[mcu]
     return out
 
 
@@ -120,15 +132,16 @@ def place_all(design, fps):
 
     fix("J103", WIRE_X[0] - PX, WIRE_Y[0], dy=0)
     fix("J105", WIRE_X[1] - PX, WIRE_Y[0], dy=0)
-    fix("J104", WIRE_X[0] - PX, WIRE_Y[1], dy=0)
-    fix("J106", WIRE_X[1] - PX, WIRE_Y[1], dy=0)
-    fix("J701", 11.2, 20.0)  # pins y 20..50.5: tails clear of the frame platform; the shroud may overhang it
-    fix("J101", 28.5, 27.0)
-    fix("J102", 33.0, 42.5)
-    fix("Q101", 14.4, 64.5, 270)  # sources up, drain tab down into the RES_LO pocket
-    fix("Q102", 27.6, 64.5, 270)  # sources up, drain tab down into the PWR_B pocket
-    fix("RS101", 23.7, 53.0, 0)
-    fix("D101", 21.0, 75.8 + DY, 0)  # K (RES_LO) left pocket, A (PWR_B) right pocket
+    fix("J104", WIRE_X_B[0] - PX, WIRE_Y[1], dy=0)
+    fix("J106", WIRE_X_B[1] - PX, WIRE_Y[1], dy=0)
+    for half, (bx, by) in CM.B2B.items():  # HW-012 split column, pin 1 (board coords), rows along y
+        fix("J701" + half, bx - PX, by, dy=0)
+    for ref, t in TOWERS.items():  # HW-013: the three towers, positions from config_modes
+        fix(ref, CM.TERMINALS[t][0] - PX, CM.TERMINALS[t][1], dy=0)
+    fix("Q101", 14.4, 64.5 + SS, 270)  # sources up, drain tab down into the RES_LO pocket
+    fix("Q102", 27.6, 64.5 + SS, 270)  # sources up, drain tab down into the PWR_B pocket
+    fix("RS101", 23.7, 53.0 + SS, 0)
+    fix("D101", 21.0, 66.4, 0, dy=0)  # under the FET tabs, above tower L; K (RES_LO) left, A (PWR_B) right
     fix("J201", 19.6, 38.0, 0, bottom=True)  # NTC pads over resistor 1 (x 6..21), wire down to the body
     fix("J202", 23.4, 38.0, 0, bottom=True)  # over resistor 2 (x 21..36)
     for hx, hy in HOLES + ACCESS:
@@ -136,7 +149,7 @@ def place_all(design, fps):
             pk.block((hx - RING_R, hy - RING_R, hx + RING_R, hy + RING_R), bottom=side)
     for rect in TOP_BLOCKS:
         pk.block(rect)
-    for ref in ("J101", "J102"):
+    for ref in TOWERS:
         x, y = LY.pad_xy(fps[ref], "1")
         pk.block((x - NUT_R, y - NUT_R, x + NUT_R, y + NUT_R), bottom=True)
 
@@ -342,9 +355,10 @@ def labels(board):
         board.Add(tx)
 
     b = pcbnew.B_SilkS
-    t(b, "LC200 RC2 power", W / 2, 72.6 + DY, 1.0, True)  # free strip between the R1 rings, over the platform
-    t(b, "NOT FOR SERIES PRODUCTION", W / 2, 74.6 + DY, 0.8, True)
-    t(b, "TP401 12V: ALLEEN ZWEVEND", W / 2, 76.6 + DY, 0.8, True)  # HW-008 rule 6: injection point, no cell power
+    # A-end platform strip between H1/H2 and below J103/J105 (the B end now carries tower L, HW-013 §9)
+    t(b, "LC200 RC2 power", W / 2, 8.8, 1.0, True)
+    t(b, "NOT FOR SERIES PRODUCTION", W / 2, 10.6, 0.8, True)
+    t(b, "TP401 12V: ALLEEN ZWEVEND", W / 2, 12.2, 0.8, True)  # HW-008 rule 6: injection point, no cell power
 
 
 def main(passes: int = 60):

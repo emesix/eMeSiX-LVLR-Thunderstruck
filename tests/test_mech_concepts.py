@@ -26,5 +26,5 @@ def test_concept_matches_the_models():
     assert scad("BARRIER_Y") == M.BARRIER_Y and scad("BARRIER_GAP") == M.BARRIER_GAP
     assert scad("COLLAR_D") == M.SOCKET_COLLAR_D
     assert scad("Z_PWR") == pytest.approx(sum(S.HEIGHT[k][0] for k in ("pair_profile", "gap_under_power_board")))
-    assert "L = [25.0, 73.0]" in SCAD and tuple(M.TERMINALS["L"]) == (25.0, 73.0)
-    assert "A = [32.5, 24.5]" in SCAD and tuple(M.TERMINALS["A"]) == (32.5, 24.5)
+    assert "L = [25.0, 76.5]" in SCAD and tuple(M.TERMINALS["L"]) == (25.0, 76.5)
+    assert "A = [43.0, 30.0]" in SCAD and tuple(M.TERMINALS["A"]) == (43.0, 30.0)

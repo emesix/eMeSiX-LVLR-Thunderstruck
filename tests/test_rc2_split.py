@@ -20,8 +20,8 @@ def _nets(board):
 
 
 def test_every_rc1_part_is_on_exactly_one_board():
-    pw = {p.ref for p in POWER.PARTS} - {"J701"}
-    ct = {p.ref for p in CTRL.PARTS} - {"J702"}
+    pw = {p.ref for p in POWER.PARTS} - {"J701A", "J701B"}
+    ct = {p.ref for p in CTRL.PARTS} - {"J702A", "J702B"}
     assert not pw & ct
     rc1 = {p.ref for p in D.PARTS}
     assert rc1 - {"J301", "J302"} <= pw | ct  # every RC1 part survives except the IDC daisy (SATA bus)
@@ -51,15 +51,32 @@ def test_power_board_has_no_sys_domain():
         assert ref in {p.ref for p in POWER.PARTS}
 
 
-def test_reversed_ribbon_plug_starves_the_gate_driver():
-    """A plug crimped the wrong way round maps pin n to 27 - n: 12V_ISO must then meet an unconnected pin."""
+def test_board_to_board_pinout():  # HW-012: 2x7 + 2x6, straight through
     pins = R.STACK_PINOUT
-    assert len(pins) == 26
-    for n, net in pins.items():
-        if net == "12V_ISO":
-            assert pins[str(27 - int(n))] is None
-    grounds = [n for n, net in pins.items() if net == "ISO_DGND"]
-    assert len(grounds) == 7 and pins["25"] == "ISO_DGND"  # ground at 2 mirrors onto ground at 25
+    assert len(pins) == 26 and [len(r) for r in R.STACK_SPLIT.values()] == [14, 12]
+    assert len([n for n, net in pins.items() if net == "ISO_DGND"]) == 7
+    pw = {p.ref: p for p in POWER.PARTS}
+    ct = {p.ref: p for p in CTRL.PARTS}
+    for half in "AB":
+        assert pw["J701" + half].pins == ct["J702" + half].pins  # pin n meets pin n
+
+
+def _neighbours(n: int, size: int) -> set:
+    """Pins next to pin n in a 2-row header (odd row / even row), including diagonals."""
+    col, row = (n - 1) // 2, (n - 1) % 2
+    out = set()
+    for dc in (-1, 0, 1):
+        for dr in (-1, 0, 1):
+            c, r = col + dc, row + dr
+            if (dc or dr) and 0 <= r <= 1 and 0 <= c < size // 2:
+                out.add(2 * c + r + 1)
+    return out
+
+
+def test_3v3_is_not_next_to_gate_cmd():  # RA-002 m2
+    pin = {net: int(n) for n, net in R.STACK_PINOUT.items() if net}
+    assert pin["GATE_CMD_MCU"] not in _neighbours(pin["3V3_ISO"], 14)
+    assert pin["12V_ISO"] not in _neighbours(pin["3V3_ISO"], 14)
 
 
 def test_safety_terminations_of_incoming_nets_stay_on_the_power_board():

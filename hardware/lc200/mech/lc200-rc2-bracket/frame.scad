@@ -35,5 +35,6 @@ difference() {
   translate([3.15, 52.1, 0.75]) cylinder(d=3.4, h=4.5, $fn=48);
   translate([38.85, 7.899999999999999, 0.75]) cylinder(d=3.4, h=4.5, $fn=48);
   translate([38.85, 52.1, 0.75]) cylinder(d=3.4, h=4.5, $fn=48);
+  translate([21.0, 65.25, 23.3]) cylinder(r=5.75, h=5.0, $fn=64);
   translate([21.000, 2.200, T - E]) linear_extrude(E + 1) text("LC200 RC2", size=1.8, font="Liberation Sans:style=Bold", halign="center", valign="center");
 }

@@ -84,8 +84,8 @@ def test_wire_pads_sit_just_inside_the_lead_holes(pcb):  # HW-010 §11, user 13-
     expected = {
         "J103": (PX + 13.5, Y0 - pad),
         "J105": (PX + 28.5, Y0 - pad),
-        "J104": (PX + 13.5, L - Y0 + pad),
-        "J106": (PX + 28.5, L - Y0 + pad),
+        "J104": (PX + 13.5 - 1.75, L - Y0 + pad),  # HW-013 §9: 1.75 mm out, tower L between them
+        "J106": (PX + 28.5 + 1.75, L - Y0 + pad),
     }
     for ref, (x, y) in expected.items():
         assert _xy(fps[ref]) == (pytest.approx(x), pytest.approx(y)), ref
@@ -116,11 +116,13 @@ def test_nothing_hits_the_frame_platforms(pcb):  # no bottom parts, pin tails or
     for ref, f in fps.items():
         if ref.startswith("H") or ref in ("J103", "J104", "J105", "J106"):  # holes; wire pads go through the slots
             continue
+        if ref == "J107":  # tower L: its bolt head sits in the platform pocket (bracket_rc2.TOWER_POCKET)
+            continue
         tht = any(_get(p, "drill") for p in _items(f, "pad"))
         if _side(f) == "B.Cu" or tht:
             for _, y in _pads(f):
                 assert not any(lo - 0.5 < y < hi + 0.5 for lo, hi in PLATFORMS), ref
-    for ref in ("J101", "J102"):  # M6 nut + washer (r 8) below the board, in the 12.3 mm gap
+    for ref in ("J101", "J102"):  # towers A/B: M6 bolt head + washer (r 8) below the board, in the 12.3 mm gap
         _, y = _xy(fps[ref])
         assert PLATFORMS[0][1] <= y - 8.0 and y + 8.0 <= PLATFORMS[1][0], ref
 
@@ -143,3 +145,11 @@ def test_power_stage_order(pcb):  # sources up into ISO_GND/SRC_B, drains down i
         _, yd = _xy(fps["D101"])
         assert yrs < yq < yd
     assert _xy(fps["Q101"])[0] < _xy(fps["D101"])[0] < _xy(fps["Q102"])[0]
+
+
+def test_tower_l_bolt_head_fits_the_platform_pocket(pcb):  # HW-013 §9
+    x, y = _xy(_fps(pcb)["J107"])
+    px, py, r, depth = BR.tower_pocket()
+    assert (px + PX, py + Y0) == (pytest.approx(x), pytest.approx(y))
+    assert r >= BR.TOWER_BOLT_HEAD_D / 2 + 0.5 and depth >= BR.TOWER_BOLT_HEAD_H + 0.5
+    assert BR.TOP_T - depth >= 1.5  # floor left under the pocket

@@ -84,7 +84,7 @@ def test_nothing_on_the_kelvin_pair():  # HW-008 rule 2
 def test_every_mcu_line_enters_the_power_board_through_a_resistor():  # HW-008 rule 4, RA-001 R3
     supplies = {"12V_ISO", "3V3_ISO", "ISO_DGND"}
     for net in {n for n in R.STACK_PINOUT.values() if n} - supplies:
-        parts = _on(POWER, net) - {"J701"}
+        parts = _on(POWER, net) - {"J701A", "J701B"}
         assert parts and not any(r.startswith("U") for r in parts), (net, parts)
         assert any(r.startswith("R") and PW[r].value != "0Ω" or r == "R527" for r in parts), (net, parts)
     assert {MCU for MCU in R.MCU_SIDE.values()} <= {n for n in R.STACK_PINOUT.values() if n}

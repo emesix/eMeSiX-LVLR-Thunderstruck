@@ -6,10 +6,12 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 ## Stand 14-12-2026 (RC2, PR #3)
 - **RC2 = vermogensprint (4 lagen) + controller (2 lagen), elk 50 × 82,5 mm** (HW-010; 82,5 is het minimum met dit
   frame). Stack 60,5 mm in de behuizing van 70 mm, tussenruimte 20 mm (standaard M6-toren).
-- **Controller:** gerouteerd, DRC + pariteit 0/0/0. Moet opnieuw worden geplaatst voor de BCS-socket (HW-012) en de
-  torens A/B/L (HW-013).
-- **Vermogensprint:** ERC 0, nog **niet gerouteerd** (de werkkopie staat buiten de repo). De zes skips in de testset
-  zijn de layouttests hiervan.
+- **Beide printen herplaatst (HW-013 §9), nog niet gerouteerd.**
+  - DRC: 0 overtredingen, 0 footprintfouten.
+  - Ontbrekende verbindingen zijn een WARN zolang `PLACEMENT_ONLY` in de printmap staat.
+  - De eerder gerouteerde controller is vervangen.
+- **STL-set 1:1 (HW-013 §10):** `hardware/lc200/mech/lc200-rc2-stl/`. Bevat de printen, het frame, de assemblage en een
+  mal voor tien modules. Voor de fysieke controle en de scan van het koellichaam, vóór de routing.
 - **RA-002 (13/14-12):** sanity-audit. E1/E2/R22 opgelost, de bevindingen zijn ingedeeld volgens de scopecorrectie van
   Vincent (geen hardwarematige temperatuurtrip, de software-reset blijft).
 - **HW-012:** print-op-print via Samtec BCS (bottom-entry) + TSW-20, opgesplitst in 2 × 7 + 2 × 6.
@@ -18,7 +20,10 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - `config_modes.py` met tests; conceptmodel `hardware/lc200/mech/concepts/`.
   - Twee audits verwerkt (§4b, §5). Kwalificatiematrix in §6.
 - **Besloten door Vincent (14-12, HW-013 §8):** optie (a), ADR-0007/0009 bijgewerkt, vrijgave in drie stappen (15 → 2 → 13). Architectuur vastgesteld.
-- **Volgende werk:** controller herplaatsen (GO), vermogensprint verder (GO); daarna partselectie bus en brug.
+- **Volgende werk:**
+  - de STL's printen en passen, en de scan van het koellichaam inpassen;
+  - daarna beide printen routeren;
+  - partselectie bus en brug.
 - **Was open (nu besloten):**
   - optie (a)/(b)/(c) voor de torens in de SYS-kant van de controller (beide audits adviseren (a));
   - de partkeuze voor banaanbus en brug (orderstop);

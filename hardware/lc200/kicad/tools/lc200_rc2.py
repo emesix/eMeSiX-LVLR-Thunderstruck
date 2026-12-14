@@ -3,8 +3,8 @@
     python3 hardware/lc200/kicad/tools/generate.py --rc2
 
 Step 1a of HW-010 §9: a pure split. Every RC1 part goes to exactly one board (stack_study.partition("B")), and the
-nets that span both boards go through J701 (power) <-> J702 (controller), a keyed 2x13 box header pair with a
-ribbon cable. Step 1b applies the RA-001 corrections per board on top of the split (controller_rc2()).
+nets that span both boards go through J701A/B (power) <-> J702A/B (controller), a 2x7 + 2x6 board-to-board pair
+(HW-012). Step 1b applies the RA-001 corrections per board on top of the split (controller_rc2()).
 """
 
 from dataclasses import replace
@@ -15,14 +15,15 @@ import stack_study
 
 OUT = Path(__file__).resolve().parents[2] / "kicad-rc2"
 
-# Ribbon pinout, pin n on J701 = pin n on J702 (straight cable). A plug crimped the wrong way round maps n -> 27 - n:
-# 12V_ISO (1) then lands on pin 26, which is not connected on either board, so the power board gets no 12V_ISO and
-# the gate driver stays in UVLO. Ground pins between the signal groups; the ground at 2 mirrors onto the one at 25.
+# Board-to-board pinout (HW-012): logical pins 1..14 on the 2x7 pair J701A/J702A, 15..26 on the 2x6 pair
+# J701B/J702B (pin n of B = logical 14 + n). Straight through, no cable: the two different column lengths and the
+# standoffs fix the orientation. RA-002 m2: 3V3_ISO (12) is not next to GATE_CMD (5), not even diagonally; the
+# lines it does neighbour reach the power board through the R3 series resistors.
 STACK_PINOUT = {
     "1": "12V_ISO",
     "2": "ISO_DGND",
     "3": "ISO_DGND",
-    "4": "3V3_ISO",
+    "4": "ISO_DGND",
     "5": "GATE_CMD",
     "6": "FAULT_CLR_N",
     "7": "HB_ISO",
@@ -30,7 +31,7 @@ STACK_PINOUT = {
     "9": "FAULT",
     "10": "HB_OK",
     "11": "UVLO_OK",
-    "12": "ISO_DGND",
+    "12": "3V3_ISO",
     "13": "I_ADC",
     "14": "VREF",
     "15": "UV_DIV",
@@ -46,6 +47,7 @@ STACK_PINOUT = {
     "25": "ISO_DGND",
     "26": None,
 }
+STACK_SPLIT = {"A": range(1, 15), "B": range(15, 27)}  # logical pins per connector half
 
 # RA-001 R3 / HW-008 rule 4: every line the MCU can touch enters the power board through a series element. The
 # stack connector carries the MCU-side name, the power board keeps the RC1 name for its internal node.
@@ -68,27 +70,41 @@ SYMBOLS = dict(D.SYMBOLS)
 SYMBOLS["Schottky"] = ("D", [("1", "K", "passive", "L"), ("2", "A", "passive", "R")])
 SYMBOLS["Conn2x4"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 9)])
 SYMBOLS["Reg3"] = ("U", [("1", "VIN", "passive", "L"), ("2", "GND", "passive", "L"), ("3", "VOUT", "passive", "R")])
-SYMBOLS["Conn2x13"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 27)])
+SYMBOLS["Conn2x7"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 15)])
+SYMBOLS["Conn2x6"] = ("J", [(str(i), str(i), "passive", "L" if i % 2 else "R") for i in range(1, 13)])
 SYMBOLS["ConnSATAPower"] = ("J", [(f"P{i}", f"P{i}", "passive", "L") for i in range(1, 16)])
 
 # HW-010 §2a: SATA power splitter as the system bus. Each wire serves a group of three pins; HEARTBEAT is the outer
 # wire, next to SYS_GND only.
 SATA_GROUPS = ("RS485_A", "RS485_B", "AUX24", "SYS_GND", "HEARTBEAT")
 SATA_PINOUT = {f"P{i}": SATA_GROUPS[(i - 1) // 3] for i in range(1, 16)}
+TOWER_FP = "lc200:Tower_M6_Pad11"  # HW-013: J101/J102/J107 on brass towers (RC2 only; RC1 keeps the M6 pad)
 SATA_FP = "lc200:SATA_Power_15P_Male_Horizontal"  # PLACEHOLDER (generate.py), VERIFY: bought part drawing
 
-STACK_FP = "Connector_IDC:IDC-Header_2x13_P2.54mm_Vertical"
-STACK_NOTE = (
-    "Box header 2x13, gecodeerd; flatcable naar de andere print (HW-010 §2). Kandidaat C19193812 XDFH-0254-2*13P: "
-    "afmetingen en codering VERIFY in de datasheet. Pin 26 vrij: spiegelpositie van 12V_ISO"
-)
+STACK_FP = {  # PROVISIONAL generic footprints (HW-011 §5 gate): real Samtec land patterns before the order
+    "power": {"A": "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
+              "B": "Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical"},
+    "controller": {"A": "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
+                   "B": "Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical"},  # hole pattern = J701x
+}  # fmt: skip
+STACK_MPN = {"power": "TSW-1{n:02d}-20-L-D", "controller": "BCS-1{n:02d}-L-D-PE-BE"}  # HW-012, VERIFY plating/suffix
+STACK_NOTE = {
+    "power": "HW-012: lange pinnen (post 25,91) van onder door de controller in de bottom-entry socket. VOORLOPIG",
+    "controller": "HW-012: bottom-entry socket bovenop; de pinnen komen van onder door de print. Footprint = het "
+    "gatenpatroon van J701x (PinSocket heeft pin 2 gespiegeld); pin-1-oriëntatie BCS-BE VERIFY. VOORLOPIG",
+}
 
 
-def _stack_connector(ref: str, sheet: str) -> D.Part:
-    return D.Part(
-        ref, "Conn2x13", "STACK", STACK_FP, dict(STACK_PINOUT), sheet, "C19193812", "XDFH-0254-2*13P", "LISTING",
-        note=STACK_NOTE, extra={"assembly": "hand"},
-    )  # fmt: skip
+def stack_connectors(board: str, sheet: str = "stack") -> list[D.Part]:
+    base = "J701" if board == "power" else "J702"
+    out = []
+    for half, logical in STACK_SPLIT.items():
+        pins = {str(i + 1): STACK_PINOUT[str(n)] for i, n in enumerate(logical)}
+        sym = f"Conn2x{len(pins) // 2}"
+        mpn = STACK_MPN[board].format(n=len(pins) // 2)
+        out.append(D.Part(base + half, sym, "STACK_" + half, STACK_FP[board][half], pins, sheet, "", mpn, "OPEN",
+                          note=STACK_NOTE[board], extra={"assembly": "hand"}))  # fmt: skip
+    return out
 
 
 def _passive(ref: str, size: str, value: str, a: str, b: str, sheet: str, note: str = "") -> D.Part:
@@ -264,6 +280,8 @@ def power_rc2(parts: list) -> list:
             p = _renamed(p, {"12V_ISO": "DRV_VDD"})
         elif p.ref == "U401":
             p = replace(p, pins={**p.pins, "5": "3V3_ISO_REG"})
+        elif p.ref in ("J101", "J102"):  # HW-013: brass tower with a 4 mm socket (RC1 keeps the M6 pad)
+            p = replace(p, footprint=TOWER_FP, note=p.note + "; HW-013: toren A/B, bus + toren VOORLOPIG (O-21)")
         elif p.ref == "C404":
             p = replace(p, pins={"1": "3V3_ISO_REG", "2": "ISO_DGND"}, note="C_out LDO, aan de regelaarzijde van R407")
         elif p.ref == "NT401":
@@ -278,7 +296,7 @@ def power_rc2(parts: list) -> list:
         out.append(_passive(ref, "R0603", value, MCU_SIDE[node], node, ST, f"RA-001 R3: {why}"))
     out += [
         D.Part(
-            "J107", "Banana", "RES_LO", "MountingHole:MountingHole_6.4mm_M6_Pad", {"1": "RES_LO"}, P, status="OPEN",
+            "J107", "Banana", "RES_LO", TOWER_FP, {"1": "RES_LO"}, P, status="OPEN",
             note="HW-013: derde vermogensaansluiting (RES_LO) voor BYPASS; zelfde 4 mm-bus/M6 als J101/J102 (O-21). "
             "Brug J101-J102 = BYPASS; J102-J107 mag nooit overbrugbaar zijn (schakelaar kortgesloten)",
             extra={"assembly": "hand"},
@@ -362,20 +380,20 @@ def boards() -> tuple[Board, Board]:
     pw = Board(
         "power",
         "LC200 RC2 vermogensprint",
-        power_rc2(power) + [_stack_connector("J701", "stack")],
+        power_rc2(power) + stack_connectors("power"),
         "LC200 RC2 - vermogensprint (ADR-0015 variant B, HW-010).\\n"
         "Schakelaar, shunt, gate driver, meetketen en de volledige hardwarebeveiliging.\\n"
         "Een celdomein + CHASSIS, geen SYS. Veilig zonder controller: geen 12V_ISO -> UVLO.\\n"
-        "J701 naar de controller (flatcable 2x13). Nog geen productieorder.",
+        "J701A/B naar de controller (print-op-print, HW-012). Nog geen productieorder.",
     )
     ct = Board(
         "controller",
         "LC200 RC2 controllerprint",
-        controller_rc2(ctrl) + [replace(_stack_connector("J702", "stack"))],
+        controller_rc2(ctrl) + stack_connectors("controller"),
         "LC200 RC2 - controllerprint (ADR-0015 variant B, HW-010).\\n"
         "SYS-domein (SATA-bus, RS-485, PS401) en celdomein (MCU, SWD) met de barriere.\\n"
         "Barriere SYS_GND <-> cel: alleen U301 en PS401. SWD alleen via USB-isolator.\\n"
-        "J702 naar de vermogensprint (flatcable 2x13). Nog geen productieorder.",
+        "J702A/B naar de vermogensprint (print-op-print, HW-012). Nog geen productieorder.",
     )
     return pw, ct
 
