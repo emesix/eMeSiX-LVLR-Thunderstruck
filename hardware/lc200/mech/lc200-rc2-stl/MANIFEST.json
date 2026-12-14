@@ -1,7 +1,7 @@
 {
  "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
- "generated_utc": "2026-12-14T14:11:16Z",
- "source_commit": "8d4ed43",
+ "generated_utc": "2026-12-14T16:22:10Z",
+ "source_commit": "f7ab907",
  "sources_uncommitted_at_generation": false,
  "tools": {
   "kicad-cli": "10.0.8",
@@ -10,12 +10,12 @@
  "sources": {
   "hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb": "df4aa5cb0ce623c96bea9de7d568a529c5326a4524f5dd4063f3009106f48154",
   "hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_pcb": "ba83fa5732418e9e5e75397199a865155150b921a0b099679f9bce1367b754c5",
-  "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "d31e6a017da3845b20651cb6b8acfc7f3e8e03732a5c5ed87b055b7a6717d497",
+  "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "f73597bb1edee3772a9c94869eb20c38af682a59609f23ec69bb33dc30092daf",
   "hardware/lc200/kicad/tools/stl_rc2.py": "ed0968d849cedc68479e390c643584fad4e7d1e7e9b650de799254affd3f3d37",
   "hardware/lc200/kicad/tools/panel_rc2.py": "c1479316c7fb5cd8b39f0e3282832a1d50a1475bbcd4dd1b0668f9b136297a00",
   "hardware/lc200/kicad/tools/config_modes.py": "75eb1603669273ae17f42e06164793743edf9d1528d52f8dcc807e031b9bfddf",
   "hardware/lc200/kicad/tools/stack_study.py": "528b9e25781ccbb4a865c48e80dba1c6c7035bb50a33bad9a8a1b181cf53cac3",
-  "hardware/lc200/kicad/tools/bracket_rc2.py": "922dd1b3e60a991c7764e9ca8975309a8fd9e9386e173350b29dfe758fa345e6",
+  "hardware/lc200/kicad/tools/bracket_rc2.py": "ff2d9f828e56c399f4b3c86e67ff403d92be3863a38a878ba37c97dafd9ab3fd",
   "hardware/lc200/kicad/tools/mech_rev_a.py": "9e015bb47197721d5153d38daeab819369a9e80a4cd3699e98b5b180f2eecb15"
  },
  "outputs": {
@@ -77,8 +77,8 @@
    ]
   },
   "lc200-rc2_frame.stl": {
-   "sha256": "4a93f01efc8ce2afe2d3379f48565d051e1c17cc69b2ad20db00318b4397161d",
-   "triangles": 3412,
+   "sha256": "58efb1a87043257eba8d5048ac189e1d5a5828a3def677a7e19d4434a5c862f0",
+   "triangles": 3404,
    "bbox_mm": [
     [
      1.3,
