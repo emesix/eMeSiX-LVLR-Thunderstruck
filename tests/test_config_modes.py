@@ -5,6 +5,8 @@ import math
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad" / "tools"))
 M = importlib.import_module("config_modes")
 R = importlib.import_module("lc200_rc2")
@@ -37,3 +39,22 @@ def test_only_the_bypass_pair_is_bridgeable():
 
 def test_no_wiring_shorts_the_module_without_a_bridge():
     assert {M.topology(None, a, b) for a, b in (("A", "L"), ("L", "B"))} == {"R", "SW"}
+
+
+def test_bypass_switch_sees_chain_current_times_r_not_the_source():  # Vincent 14-12: the "26 V" claim was wrong
+    assert M.bypass_switch_voltage(28.0) == pytest.approx(17.64)  # max module current: above the 16 V rating
+    assert M.bypass_current_limit() == pytest.approx(25.40, abs=0.01)  # BYPASS chain current limit
+    assert M.bypass_switch_voltage(M.bypass_current_limit()) < M.TVS_VRWM  # TVS stays off in steady state
+    assert M.clamp_inside_fet_rating(28.0)  # V_C 42.1 V validated up to 35.7 A, below 80 V
+    assert not M.clamp_inside_fet_rating(39.6)  # peak case: V_C not validated there (existing HDA-002 rule)
+
+
+def test_tower_drops_little():
+    r = M.tower_resistance()
+    assert r == pytest.approx(24.0e-6, rel=0.02)
+    assert 28.0**2 * r < 0.02  # < 20 mW at 28 A; contact faces dominate (VERIFY, F-05)
+
+
+def test_bypass_module_is_a_few_metres_of_cable():
+    assert M.cable_loop_m(M.bypass_on_resistance(hot=False)) == pytest.approx(2.8, abs=0.1)
+    assert M.cable_loop_m(M.bypass_on_resistance(hot=True)) == pytest.approx(12.2, abs=0.1)  # RDS limit 4 mOhm

@@ -92,10 +92,10 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
 | Profiel weerstandspaar | 15,0 | MEASURED |
 | Vrije ruimte onder de vermogensprint (bracket v5, §11) | 12,3 | PROPOSED |
 | Vermogensprint | 1,6 | REQ |
-| Tussen de prints (~11 + 10 extra) | 21,0 | REQ |
+| Tussen de prints (standaard M6-toren, HW-013; was 21) | 20,0 | REQ |
 | Controllerprint | 1,6 | REQ |
 | SATA-systeemconnector met stekker (§2a) | 10,0 | ASSUME |
-| **Totaal / marge tot het deksel** | **61,5 / 8,5** | `test_rc2_stack_fits_the_70_mm_housing` |
+| **Totaal / marge tot het deksel** | **60,5 / 9,5** | `test_rc2_stack_fits_the_70_mm_housing` |
 
 **Gevolgen:**
 - Boven Q101/Q102 blijft ~39 mm vrij (met bracket v5, §11), mits de controller niet boven de FET's ligt. Dat is ruim genoeg voor een eventueel
@@ -103,7 +103,7 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
 - (Vervallen door §2a: de daisy wordt een SATA-connector.) Een flatcable die recht omhoog uit de daisy komt, paste niet goed in de marge. **Haakse daisy-headers** waren de
   KISS-oplossing (componentkeuze in RC2).
 - De ventilator komt naast de stack, niet erboven.
-- **De 61,5 mm is een rekenwaarde.** Hij moet inclusief kabelbochten en connectoren fysiek worden bevestigd. Dat gebeurt
+- **De 60,5 mm is een rekenwaarde.** Hij moet inclusief kabelbochten en connectoren fysiek worden bevestigd. Dat gebeurt
   met de STL-stack en de proefpas.
 
 ## 4. Koeling (geen nieuwe constructies)
@@ -237,7 +237,7 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
     de breedte; over de lengte 35 mm. Het bruikbare vlakke deel en de exacte maat van het koellichaam zijn nog niet
     gemeten, dus dit is een schatting. **Advies: meet het vlak (lengte × breedte binnen de groef).**
 - **Hoogte:** de onderkant van de vermogensprint ligt op 27,3 mm (12,3 mm boven de ribben).
-  - Het hoogtebudget (§3) is daarmee 61,5 mm, met 8,5 mm marge, gerekend met een haakse SATA-connector plus stekker van
+  - Het hoogtebudget (§3) is daarmee 60,5 mm, met 9,5 mm marge, gerekend met een haakse SATA-connector plus stekker van
     ≤ 10 mm (ASSUME, VERIFY op het gekozen onderdeel).
   - Boven de FET's blijft 38,8 mm vrij.
 

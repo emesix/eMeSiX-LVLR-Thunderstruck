@@ -64,7 +64,7 @@ Een korte kabel van 6 mm² met twee M6-ogen kan ook.
 | Spanningsmeting | V_A, V_DA en V_B gaan al naar de ADC. In BYPASS is V_A = V_B, en V_A − V_DA is de spanning over R. Die geeft de weerstandsstroom (R gekalibreerd, met TCR). |
 | Topologie herkennen | Met de bestaande metingen, in een stroombegrensde precheck. Met de FET uit is in LOAD de stroom 0 en V_A − V_B gelijk aan de bron. In BYPASS loopt de stroom door R, is V_A = V_B en V_DA ≠ V_A. Geen extra hardware. |
 | Thermisch | In BYPASS geleiden de FET's het grootste deel van de tijd. De FET-temperatuur (kwalificatie, RA-002 M5) weegt zwaarder. R dissipeert alleen als hij is ingevoegd. |
-| Spanning over de open schakelaar | BYPASS: I × 0,6 Ω. D101 (SMCJ26CA, bidirectioneel, 26 V V_RWM) begrenst. Dus BYPASS alleen bij bronnen tot ~26 V. Voor 12 V-voertuigtests ruim voldoende. |
+| Spanning over de open schakelaar | BYPASS: I × R. Zie §4b (gecorrigeerd 14-12). |
 | Nog eenvoudiger? | Ja: de brug (§2). |
 | Meerkosten per module | Print: geen extra oppervlak, alleen een pad (J107) en het koper. Hardware: één brug of kabel met twee ogen. Schatting minder dan € 1 per module; geen offerte. |
 
@@ -128,8 +128,66 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 
 **Grenzen (hoofdcontroller):**
 - in BYPASS draagt de module de volle ketenstroom, dus **ketenstroom ≤ 28 A DC** (ADR-0007, banaanrating);
-- BYPASS alleen bij bronnen tot ~26 V (D101);
+- de ketenstroom in BYPASS ≤ 25,4 A (§4b; de eerdere "bronnen tot ~26 V" was fout);
 - de volledig overbrugde keten niet toestaan (§4).
+
+## 4b. Besluiten en controles Vincent (14-12)
+**Besluiten:**
+- **Het deksel wordt een patchpaneel**, met gaten boven de drie torens.
+- **De tussenruimte is 20 mm**: een standaard M6-afstandsbus (`stack_study.board_gap`, was 21 mm). De stack wordt
+  60,5 mm, dus 9,5 mm marge onder het deksel. De koelruimte boven de FET's verandert niet (38,8 mm; de controller
+  ligt niet boven de FET's).
+- **Gevolg voor HW-012:**
+  - TSW-20 steekt 6,85 mm in de BCS-bus, de tip blijft 0,52 mm onder de bovenkant;
+  - bij −0,5 mm stapeltolerantie komt de tip gelijk met de bovenkant (7,35 mm);
+  - de tussenruimte moet dus uit de metalen toren komen (krappe lengtetolerantie, VERIFY), niet uit printdelen.
+
+**Controle 1: stroomweg door de toren en de Kelvin-meting** (`test_config_modes.py`)
+- **De toren is precies 20 mm** en draagt de controller niet.
+  - De banaanbus gaat door een gat in de controller en zit met zijn schouder op het kopvlak van de toren.
+  - De stroomweg is: bus → kopvlak → toren → voetvlak → vermogenspad (de huidige J101/J102-pad).
+  - Er gaat geen stroom en geen insteekkracht door de controller.
+  - De controller blijft op zijn eigen staanders.
+- **Messing toren** (sleutelwijdte 10 en een boring van 6 mm gerekend, ρ 7·10⁻⁸ Ω·m, ASSUME): ≈ 24 µΩ, dus < 20 mW bij
+  28 A.
+  - De **contactvlakken** (bus–toren, toren–pad) en de bus zelf domineren. Die volgen uit de datasheet van het
+    gekozen part (O-21) en de meting F-05.
+- **Kelvin:** VS_A/VS_B/VS_DA blijven op de PCB-pad aan de voet van de toren.
+  - Toren en bus zitten dus **buiten** de U-meting. Dat is de bedoeling van ADR-0009 #4: contactweerstand niet in de
+    U-meting, wel apart diagnosticeerbaar.
+  - Lees "vanaf de contactkraag" voortaan als "vanaf de voet van de toren".
+- **L schuift naar (25; 73).** Op y 79 zou het gat voor de bus over de rand van de controller lopen.
+- De controller krijgt drie gaten (Ø van de busschacht + speling, met een koperloze ring). Dat gaat mee in de
+  herplaatsing van de controller.
+
+**Controle 2: blokkering**
+- De steek blokkeert alleen een **brug** op de verkeerde plek (B–L).
+- Losse patchkabels kunnen nog steeds verkeerd. Daarvoor blijven de centrale prechecks (§4).
+
+**Controle 3: spanning en TVS. Mijn eerdere "BYPASS bij bronnen tot ~26 V" was fout.**
+- Met de schakelaar open in BYPASS ziet de schakelaar **I × R, niet de bron**: bij 28 A en R +5 % is dat **17,6 V**.
+  Dat is boven de modulerating van 16 V (`Bank.v_dc_max`), waarop ook de U-meting is ontworpen.
+- **Regel voor de hoofdcontroller: ketenstroom in BYPASS ≤ 16 V / 0,63 Ω = 25,4 A.**
+- Daaronder blijft D101 in rust (V_RWM 26 V).
+- Bij uitschakelen klemt D101 op V_C 42,1 V, gevalideerd tot 35,7 A. Dat ligt onder de 80 V van de IPT012N08N5.
+  Voor de piek van 39,6 A is V_C niet gevalideerd: dat is dezelfde open regel als in LOAD (HDA-002).
+- De systeemspanning blijft 16 V DC.
+- In BYPASS is de commutatielus kleiner dan in LOAD: de stroom gaat naar R in plaats van naar nul. De
+  overshoot door de draadinductantie van R wordt bij de kwalificatie gemeten.
+
+## 4c. Kabellengtesimulator (gebruiker, 14-12)
+- **Een BYPASS-module met de FET's aan ≈ 2,8 m** (koud, 1,9 mΩ) **tot 12 m** (RDS op de ontwerpgrens van 4 mΩ) aan
+  25 mm²-kabel, heen en terug.
+- **Met de FET's uit:** 0,6 Ω. Dat is een slechte verbinding of een kabelbreuk.
+- **De module meet daarbij zelf** stroom en spanningsval. Een serieketen bootst zo een kabel na waarvan de lengte
+  per module instelbaar is.
+- **Grenzen:**
+  - grof: één stap per module;
+  - afhankelijk van de temperatuur (RDS(on));
+  - ≤ 25,4 A per serieketen;
+  - hogere stroom alleen met parallelle takken, en die halveren de weerstand weer;
+  - PWM tussen aan en uit geeft een gemiddelde, maar geen echte kabel (rimpel).
+- Bruikbaar dus voor spanningsvaltests met lage stroom, niet voor startstroom.
 
 ## 5. Advies
 - **J107 (RES_LO-draadpad) meenemen in de herplaatsing van de vermogensprint.** Kosten ~nul, achteraf niet te maken.

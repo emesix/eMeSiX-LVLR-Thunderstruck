@@ -6,13 +6,19 @@ FETs + shunt) between L and B. A dual banana bridge shorts two terminals that si
 """
 
 import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "src"))
+from thunderstruck.params import Bank, Switch  # noqa: E402
+from thunderstruck.protection import SMCJ26CA_DATASHEET, clamp_point_covers  # noqa: E402
 
 BRIDGE_PITCH = 19.05  # VERIFY: measure the bridge in hand (common 4 mm dual-plug spacing is 0.75")
 PITCH_TOL = 0.5  # a pair is bridgeable only within this tolerance (PROPOSED)
 TERMINALS = {  # board coordinates, PROPOSED for the re-placement: A where J101 is now, B on the line to J102
     "A": (32.5, 24.5),
     "B": (32.5 + 4.5 / math.hypot(4.5, 15.5) * BRIDGE_PITCH, 24.5 + 15.5 / math.hypot(4.5, 15.5) * BRIDGE_PITCH),
-    "L": (25.0, 79.0),  # on the RES_LO strip between J104 and J106 (B end)
+    "L": (25.0, 73.0),  # RES_LO strip, B end; >= 7 mm from the edge so the socket clears the controller edge
 }
 ELEMENTS = {"R": ("A", "L"), "SW": ("L", "B")}
 
@@ -47,3 +53,51 @@ def topology(bridge, t_in, t_out):
         if all(any(set(ends) == {end, m} for ends in live.values()) for end in (n_in, n_out)):
             return "series"
     return "open"
+
+
+# --- Vincent 14-12: voltage across the open switch in BYPASS -------------------------------------------------------
+R_TOL = 0.05  # REQ resistor tolerance (ADR-0007: -5 % gives the max current; +5 % the max voltage here)
+TVS_VRWM = 26.0  # SMCJ26CA: the part number is the stand-off voltage (datasheet, research-2026-12-09)
+FET_VDS = 80.0  # IPT012N08N5 V_DS (lc200_design note, datasheet)
+
+
+def bypass_switch_voltage(i_chain: float) -> float:
+    """With the switch open in BYPASS the chain current runs through R: the switch sees I x R, not the source."""
+    return i_chain * Bank().r_bank * (1 + R_TOL)
+
+
+def bypass_current_limit() -> float:
+    """Largest chain current that keeps the open switch inside the module rating (16 V, Bank.v_dc_max)."""
+    return Bank().v_dc_max / (Bank().r_bank * (1 + R_TOL))
+
+
+def clamp_inside_fet_rating(i_peak: float) -> bool:
+    return clamp_point_covers(SMCJ26CA_DATASHEET, i_peak) and SMCJ26CA_DATASHEET.v_clamp < FET_VDS
+
+
+# --- power tower (brass M6 hex standoff) ------------------------------------------------------------------------------
+RHO_BRASS = 7.0e-8  # ASSUME ohm*m, CuZn39Pb3 order of magnitude (alloy of the chosen standoff: VERIFY)
+HEX_AF = 10.0  # VERIFY mm, common M6 standoff
+BORE = 6.0  # mm, conservative: treat the M6 thread as a 6 mm through bore
+TOWER_L = 20.0  # REQ board gap (Vincent 14-12)
+
+
+def tower_resistance() -> float:
+    area = (math.sqrt(3) / 2 * HEX_AF**2 - math.pi * (BORE / 2) ** 2) * 1e-6
+    return RHO_BRASS * TOWER_L * 1e-3 / area
+
+
+# --- cable-length simulator (user 14-12) ------------------------------------------------------------------------------
+RHO_CU = 1.72e-8  # ohm*m, annealed copper at 20 C
+
+
+def bypass_on_resistance(hot: bool) -> float:
+    """BYPASS with the FETs on: two RDS(on) + shunt, in parallel with R (R barely matters)."""
+    sw = Switch()
+    r_sw = 2 * (sw.rds_hot_max if hot else sw.rds_cold_min) + sw.r_shunt
+    return 1 / (1 / r_sw + 1 / Bank().r_bank)
+
+
+def cable_loop_m(r: float, mm2: float = 25.0) -> float:
+    """Loop length (out + back) of copper cable with this resistance."""
+    return r * mm2 * 1e-6 / RHO_CU

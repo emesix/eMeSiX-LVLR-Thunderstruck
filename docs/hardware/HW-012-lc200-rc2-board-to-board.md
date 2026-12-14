@@ -32,10 +32,11 @@ Samtec-prints zelf zijn als vertrouwelijk gemerkt en staan daarom niet in de rep
 
 ## 3. Maten en plaats
 - **Insteekdiepte** (`stack_study.b2b_engagement`, `test_bottom_entry_pins_reach_into_the_socket`):
-  - kunststof 2,54 + post 25,91 − tussenruimte 21,0 − controllerprint 1,6 = **5,85 mm in het socketlichaam** van
-    7,37 mm. De tip blijft 1,52 mm onder de bovenkant.
-  - Lead style −19 komt maar 0,77 mm boven de controller uit, dus te kort. Met −21 steekt de pin boven de socket uit.
-  - Bij +0,5 mm stacktolerantie zakt de insteekdiepte naar 5,35 mm. De minimale insteekdiepte van de BCS is VERIFY.
+  - kunststof 2,54 + post 25,91 − tussenruimte 20,0 (HW-013, 14-12) − controllerprint 1,6 = **6,85 mm in het
+    socketlichaam** van 7,37 mm. De tip blijft 0,52 mm onder de bovenkant.
+  - Lead style −19 komt maar 1,77 mm boven de controller uit, dus te kort. Met −21 steekt de pin boven de socket uit.
+  - Bij ±0,5 mm stapeltolerantie wordt de insteekdiepte 6,35–7,35 mm. Bij −0,5 mm komt de tip gelijk met de bovenkant.
+    De tussenruimte moet daarom uit de metalen torens komen. De minimale insteekdiepte van de BCS is VERIFY.
 - **Plaats** (`b2b_fit.py`, `test_b2b_fit.py`): de kolom moet helemaal onder de celhelft van de controller zitten
   (y ≥ 40) en vrij blijven van alle vaste keep-outs.
   - Een 2×13 past nergens.
@@ -44,7 +45,7 @@ Samtec-prints zelf zijn als vertrouwelijk gemerkt en staan daarom niet in de rep
   - Daar staan nu signaalonderdelen (bijv. U201). Die moeten toch verhuizen: RA-002 M3 wil de INA naast de
     Kelvin-pads.
 - **Hoogte:** de socket (7,37 mm) op de controller is lager dan de SATA-connector met stekker (10 mm ASSUME), dus het
-  hoogtebudget van 61,5 mm verandert niet.
+  hoogtebudget (nu 60,5 mm, HW-013) verandert niet.
   - Onder de controller hangt niets meer: geen box-header van 9,2 mm, geen stekker, geen kabel.
   - De pinstaarten steken ~3 mm onder de vermogensprint uit (VERIFY). Daaronder is 12,3 mm vrij.
 - **Isolatie:** alle 26 signalen zijn celdomein. De kolom zit helemaal onder de celhelft, dus geen SYS-koper
