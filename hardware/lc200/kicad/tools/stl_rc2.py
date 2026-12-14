@@ -275,6 +275,19 @@ def board_print_scad(board: str, outline: Path, env: list[tuple]) -> str:
     return s + "}\n"
 
 
+def mockup_stack_scad(power: str, controller: str) -> str:
+    """Both printable boards as one test-fit stack on the 4 M3 standoffs (H1..H4), power board flat on the bed.
+    Without the board-to-board links (towers, B2B headers/sockets, banana set): those are separate print parts.
+    The controller plate spans the 20 mm gap: print with (tree) supports under it."""
+    gap = Z_CTRL - Z_PWR - PCB_T
+    s = "// LC200 RC2 mock-up stack 1:1: power board + 4 standoffs + controller, without board-to-board links\n"
+    s += power
+    for bx, by in mount_holes():
+        x, y = w(bx, by)
+        s += f"translate([{x}, {y}, {PCB_T - 0.01}]) {_hex(STANDOFF_AF, gap + 0.02, 3.2)}\n"
+    return s + f"translate([0, 0, {PCB_T + gap}]) {{\n{controller}}}\n"
+
+
 def _mark(text: str, size: float, x: float, y: float, z: float, mirror: bool = False) -> str:
     m = "mirror([1,0,0]) " if mirror else ""
     return f'translate([{x}, {y}, {z}]) {m}linear_extrude(1) text("{text}", size={size}, halign="center", valign="center");\n'
@@ -378,6 +391,9 @@ def main():
         for name, src in sources.items():
             (tmp / f"{name}.scad").write_text(src)
             parts[name] = tmp / f"{name}.scad"
+        printables["print/print_mockup-board-stack"] = mockup_stack_scad(
+            printables["print/print_power-board"], printables["print/print_controller-board"]
+        )
         asm = ["frame", "resistors_REFERENCE", "power", "standoffs_ASSUME", "provisional_VOORLOPIG", "controller"]
         printables.update({f"print/print_{k}": v for k, v in print_parts().items()})
         for name, src in printables.items():

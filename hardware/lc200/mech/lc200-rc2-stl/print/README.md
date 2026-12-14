@@ -15,6 +15,11 @@ Dit zijn modellen voor een **fysieke proefpassing**. Het zijn geen fabricagedata
 | `print_b2b-bodies_VOORLOPIG.stl` | 1 set | TSW-lichamen 2×7/2×6 (2,54 hoog) en BCS-lichamen (7,37 hoog), gaten 1,1 | **VOORLOPIG** (HW-012) |
 | `print_lid_VOORLOPIG.stl` | 1 | deksel/patchpaneel 56 × 88,5 × 2 | **VOORLOPIG** |
 
+**Snelle maatcheck in één stuk:** `print_mockup-board-stack.stl` bevat beide printplaten met enveloppen, op de vier M3-afstandhouders (H1–H4), 50 × 82,5 × 35,2 mm.
+- **Niet in de stapel:** de doorverbindingen tussen de printen. Dat zijn de drie torens (A, B, L), de B2B-headers en -sockets en de banaanset. Die zitten in de losse bestanden hierboven.
+- **Zo printen:** de vermogensprint ligt plat op het bed. De controller overspant de spleet van 20 mm, dus zet (tree-)support aan, alleen onder de controller.
+- **Gebruik:** samen met het frame, bijvoorbeeld 3×, om omtrek, hoogte, gaten en afstanden te controleren.
+
 Ook nodig:
 - het frame: `../../lc200-rc2-bracket/lc200-rc2_frame.stl` (goedgekeurde klem, ongewijzigd behalve de kom onder L);
 - de mal: `../lc200-rc2_placement-jig_left.stl` en `_right.stl`.

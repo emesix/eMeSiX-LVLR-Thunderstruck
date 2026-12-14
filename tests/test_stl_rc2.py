@@ -156,3 +156,12 @@ def test_printable_stls_are_closed_manifolds(path):
             edges[(a, b)] = edges.get((a, b), 0) + 1
     bad = [e for e, n in edges.items() if n != 1 or edges.get((e[1], e[0])) != 1]
     assert not bad, f"{len(bad)} non-manifold edges, e.g. {bad[:2]}"
+
+
+def test_mockup_stack_is_both_boards_on_the_standoffs_without_links():
+    (x0, x1), (y0, y1), (z0, z1) = M.bbox(M.read_stl(OUT / "print" / "print_mockup-board-stack.stl"))
+    assert (x0, x1, y0, y1, z0) == pytest.approx((0, ST.W, 0, ST.L, 0), abs=1e-3)  # power board flat on the bed
+    ctrl_top = ST.Z_CTRL - ST.Z_PWR + ST.PCB_T
+    assert z1 == pytest.approx(ctrl_top + ST.BODIES["controller"]["PS401"], abs=0.01)  # nothing above PS401
+    src = ST.mockup_stack_scad("", "")
+    assert src.count("$fn=6") == 4  # four M3 standoffs only: towers, B2B and banana set are not in the stack
