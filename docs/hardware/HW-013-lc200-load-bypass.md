@@ -225,6 +225,20 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
   - PWM tussen aan en uit geeft een gemiddelde, maar geen echte kabel (rimpel).
 - Bruikbaar dus voor spanningsvaltests met lage stroom, niet voor startstroom.
 
+## 4d. Conceptmodel in de repo
+`hardware/lc200/mech/concepts/lc200-rc2-stack-concept.scad` (OpenSCAD) bevat:
+- het frame;
+- de vermogensprint en de controller als platen, met de SYS-kant en de celkant gekleurd;
+- de torens A, B en L met de kraag van de bus;
+- de banaanbrug (`MODE="bypass"`, of `"load"` zonder brug);
+- de pinkolommen van HW-012;
+- het deksel als patchpaneel.
+
+`test_mech_concepts.py` houdt de maten gelijk aan `stack_study`, `config_modes` en `bracket_rc2`. Het is een
+concept, geen productiemodel.
+
+![Conceptmodel, MODE bypass](img/hw013-concept-bypass.png)
+
 ## 5. Advies
 - **J107 (RES_LO, derde banaanaansluiting) meenemen in de herplaatsing van de vermogensprint.** Achteraf niet te maken.
 - De **brug** als losse configuratiehardware.
