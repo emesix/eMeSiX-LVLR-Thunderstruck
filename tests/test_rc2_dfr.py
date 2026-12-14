@@ -61,8 +61,19 @@ def test_no_series_element_in_the_trip_path():  # HW-008 rule 1 (forbidden: OC_N
         new = _on(POWER, net) - set(RC1)
         assert new <= {"D502", "TP504", "TP505"}, (net, new)  # D502: DNP, parallel (POR), never in series
     assert PW["D502"].dnp and PW["R529"].dnp and PW["C509"].dnp  # R17 option, only after a trip-delay measurement
-    assert _on(POWER, "VREF") - set(RC1) == {"R522"}  # only the 10 k branch to the MCU
-    assert PW["R206"] == RC1["R206"]  # no extra 0 Ohm: an open VREF would let HB_OK/UVLO_OK float high
+    assert _on(POWER, "VREF") - set(RC1) == {"R522", "R530"}  # 10 k branch to the MCU, R22 pull-up (parallel)
+    assert PW["R206"] == RC1["R206"]  # no extra 0 Ohm in series
+
+
+def test_open_r206_turns_the_gate_off():  # RA-001 R22, Vincent 14-12: simple fix
+    assert set(PW["R530"].pins.values()) == {"VREF", "3V3A"} and PW["R530"].value == "10kΩ"
+    vref, v3a, r_pull, r206 = 1.65, 3.3, 10e3, 47.0
+    shift = (v3a - vref) / r_pull * r206  # R206 intact: the buffer carries the pull-up through 47 Ohm
+    assert shift == pytest.approx(7.8e-3, abs=0.1e-3)
+    assert shift / (50 * 0.5e-3) == pytest.approx(0.31, abs=0.01)  # INA gain 50, RS101 0.5 mOhm: 0.3 A of 51 A
+    uv_div = {v: v * 27 / 127 for v in (12.0, 15.0)}  # nominal and the BZT52C15 clamp
+    assert max(uv_div.values()) < v3a  # R206 open: VREF ~3V3A > UV_DIV -> UVLO_OK low -> GATE_EN low
+    assert v3a - uv_div[12.0] == pytest.approx(0.75, abs=0.01)  # margin at nominal (INA REF load: VERIFY on board)
 
 
 def test_nothing_on_the_kelvin_pair():  # HW-008 rule 2
@@ -85,6 +96,46 @@ def test_heartbeat_series_resistor_keeps_the_charge_pump_working():  # R523 1 k 
     assert PW["R523"].value == "1kΩ" and PW["C505"].value == "100nF"
     assert 5 * r * c <= 1 / (2 * F_HB_MAX)  # settles within half a period at the fastest allowed heartbeat
     assert 5 * 10e3 * c > 1 / (2 * F_HB_MAX)  # 10 k (R3 default) would starve the pump
+
+
+def _ohm(v):
+    v = v.replace("Ω", "")
+    return float(v[:-1]) * {"k": 1e3, "M": 1e6}[v[-1]] if v[-1] in "kM" else float(v)
+
+
+def _uvlo_trip(mcu_volt, r_series):
+    """12V_ISO where UV_DIV crosses VREF, MCU pin at mcu_volt through r_series (no 1M hysteresis)."""
+    r_top, r_bot, vref = _ohm(PW["R507"].value), _ohm(PW["R508"].value), 3.3 / 2  # VREF = 3V3A / 2 (R204/R205)
+    r_th = r_top * r_bot / (r_top + r_bot)
+    v_th = r_th * (vref * (1 / r_th + 1 / r_series) - mcu_volt / r_series)  # Thevenin of the divider at the trip
+    return v_th * (r_top + r_bot) / r_bot
+
+
+def test_mcu_output_cannot_defeat_the_uvlo():  # RA-002 E1: firmware must not keep the gate on a collapsed rail
+    r521 = _ohm(PW["R521"].value)
+    assert r521 == 470e3
+    nominal = 1.65 * (100 + 27) / 27
+    assert nominal == pytest.approx(7.76, abs=0.01)
+    assert _uvlo_trip(3.3, r521) == pytest.approx(7.41, abs=0.01)  # MCU high: trips 0.35 V later, still trips
+    assert _uvlo_trip(0.0, r521) == pytest.approx(8.11, abs=0.01)  # MCU low: trips earlier (safe side)
+    assert _uvlo_trip(3.3, 10e3) < 0  # the RC2 10 k never let the UVLO trip at all
+
+
+def test_adc_reads_the_uvlo_divider_through_a_charge_reservoir():  # RA-002 E1, DS13867 Rev 4
+    r_ain_max, c_adc, i_lkg = 50e3, 5e-12, 70e-9  # Table 55 (160.5 cycles), Table 54 (typ), Table 50 (typ)
+    f_adc = 1e3  # ASSUME firmware samples this channel at most 1 kHz
+    r, c = _ohm(PW["R521"].value), 100e-9
+    assert CT["C605"].value == "100nF" and set(CT["C605"].pins.values()) == {"UV_DIV_MCU", "ISO_DGND"}
+    assert r > r_ain_max  # direct sampling would violate R_AIN: the 100 nF reservoir supplies the sample charge
+    assert c_adc / c < 1e-4  # charge sharing per conversion
+    assert r * c_adc * f_adc < 0.005  # steady-state droop below 0.5 % at 1 kHz
+    assert r * i_lkg / 1.65 < 0.025  # leakage error ~2 % (typical value only): fine for a supply monitor
+    assert r * c == pytest.approx(0.047)  # 47 ms: slow, but 12V_ISO is a supply
+
+
+def test_mcu_only_listens_to_the_heartbeat():  # RA-002 E2
+    assert "U601" not in _on(CTRL, "HB_ISO_MCU")  # VO2 and the ribbon only
+    assert _on(CTRL, "HB_SENSE") == {"U601", "R605"} and _ohm(CT["R605"].value) >= 10e3
 
 
 def test_power_board_can_be_tested_alone_with_its_protection_active():

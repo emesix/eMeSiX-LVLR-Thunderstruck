@@ -51,7 +51,10 @@ STACK_PINOUT = {
 # stack connector carries the MCU-side name, the power board keeps the RC1 name for its internal node.
 R3_SERIES = {  # internal node: (series value, why)
     "FAULT": ("10k", "latch-Q naar MCU; een GPIO-output kan IN- niet meer overstemmen"),
-    "UV_DIV": ("10k", "UVLO-deler; MCU leest alleen"),
+    "UV_DIV": (
+        "470k",
+        "RA-002 E1: UVLO-deler (21 k); een MCU-output verschuift de UVLO hooguit 0,35 V; C605 voedt de ADC",
+    ),
     "VREF": ("10k", "referentie; MCU leest alleen"),
     "HB_ISO": ("1k", "heartbeat in; 1 k i.p.v. 10 k: 5 RC <= halve periode bij 1 kHz (ladingspomp C505)"),
     "HB_OK": ("10k", "comparatoruitgang; MCU leest alleen"),
@@ -160,6 +163,7 @@ def controller_rc2(parts: list) -> list:
 def _controller_dfr(parts: list) -> list:
     """HW-008 on the controller: separation points, test pads, reserve I/O, options. Open = safe (rule 1)."""
     io = {"1": "IO_PB9", "2": "IO_PC14", "3": "IO_PC15", "17": "IO_PB2", "20": "IO_PC6", "22": "IO_PA11"}  # DS13867
+    io["28"] = "HB_SENSE"  # RA-002 E2: PB4 listens to the heartbeat through R605, never drives VO2 directly
     out = []
     for p in parts:
         p = _renamed(p, MCU_SIDE)
@@ -235,6 +239,16 @@ def _controller_dfr(parts: list) -> list:
         ),  # fmt: skip
         _dnp("R603", "R", D.FP["R0603"], "3V3_ISO", "IO_PB2", M, "DNP deler print-NTC", "10kΩ"),
         _dnp("C604", "C", D.FP["C0603"], "IO_PB2", "ISO_DGND", M, "DNP filter print-NTC", "100nF"),
+        _passive("R605", "R0603", "10k", "HB_ISO_MCU", "HB_SENSE", M, "RA-002 E2: PB4 kan VO2 niet overstemmen"),
+        _passive(
+            "C605",
+            "C0603",
+            "100n",
+            "UV_DIV_MCU",
+            "ISO_DGND",
+            M,
+            "RA-002 E1: ladingsbuffer voor de ADC achter R521 470 k (DS13867 R_AIN max 50 k, C_ADC 5 pF)",
+        ),
     ]
     return out
 
@@ -270,6 +284,8 @@ def power_rc2(parts: list) -> list:
         _dnp("D502", "Schottky", "Diode_SMD:D_SOD-323", "POR_N", "OC_N", PR,
              "DNP RA-001 R17: power-on-preset, latch start in FAULT; alleen bestukken na meting van de tripvertraging"),
         _dnp("R529", "R", D.FP["R0603"], "3V3_ISO", "POR_N", PR, "DNP RA-001 R17", "100kΩ"),
+        _passive("R530", "R0603", "10k", "VREF", "3V3A", MS,
+                 "RA-001 R22: R206 open -> VREF naar 3V3A -> UV_DIV < VREF -> UVLO_OK laag -> gate uit"),
         _dnp("C509", "C", D.FP["C0603"], "POR_N", "ISO_DGND", PR, "DNP RA-001 R17: tau 0,1 s", "1uF"),
         _dnp("R104", "R", D.FP["R1206"], "RES_LO", "SNUB", P, "DNP O-39 snubber R (waarde na meting)"),
         _dnp("C103", "C", "Capacitor_SMD:C_1210_3225Metric", "SNUB", "PWR_B", P, "DNP O-39 snubber C"),

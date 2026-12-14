@@ -30,8 +30,36 @@ Nooit een scheidingselement op `OC_N`, `TH_HI`, `TH_LO`, `I_FAST`, `VREF_DIV`, `
 HW-008 §3 vroeg een 0 Ω tussen de VREF-buffer en `VREF`. **Niet geplaatst.** `VREF` is ook de referentie van
 comparatorkanaal 3 (−IN3, UVLO) en 4 (−IN4, heartbeat) van U501. Een open VREF laat die referentie zweven, en
 dan zijn `UVLO_OK` en `HB_OK` niet gedefinieerd. Dat is niet veilig. Extern injecteren kan op TP202 nadat R206
-(47 Ω, al in RC1) is gelift. Dat mag alleen zonder celvermogen. **Restrisico:** R206 zelf is een serie-element
-met dezelfde faalwijze; dat bestond al in RC1. Het is als R22 aan RA-001 toegevoegd, ter beoordeling.
+(47 Ω, al in RC1) is gelift. Dat mag alleen zonder celvermogen.
+
+**R206 open (RA-001 R22), opgelost 14-12 (besluit Vincent: eenvoudige oplossing):** R530 (10 kΩ) trekt `VREF`
+naar 3V3A.
+- Als R206 opent, komt `VREF` boven `UV_DIV` (2,55 V bij 12 V; 3,19 V bij de clamp van 15 V). `UVLO_OK` wordt dan
+  laag, dus ook `GATE_EN`: de gate gaat uit.
+- Met R206 heel trekt R530 7,8 mV door de 47 Ω. Dat geeft 0,3 A offset in de stroommeting (van 51 A trip).
+- Getest in `test_open_r206_turns_the_gate_off`.
+- De belasting van de REF-pin van de INA181 op `VREF` is niet uitgerekend. **Kwalificatie:** R206 liften op het
+  prototype zonder celvermogen. Dan moet `VREF` (TP202) > 3,0 V zijn en `UVLO_OK` (TP507) laag.
+
+### Resterende beperking van de software-reset (Vincent 14-12)
+De latch wordt gewist met een puls uit de MCU (PB6 → R527 → `/CLR`). R527 is standaard 0 Ω, met de DNP-optie
+R527 eruit en C527 erin (alleen een flank wist; RA-001 R7). **Beperking:** een defecte MCU die `/CLR` laag houdt,
+maakt van elke trip een automatische herstart (auto-retry). De latch is in die foutsituatie dus **niet** volledig
+autonoom foutdominant.
+- De snelle trip zelf blijft werken: elke overstroom schakelt binnen de tripketen af.
+- Bij een verlies van de heartbeat gaat `HB_OK` laag, en daarmee de gate uit.
+- Detectie hoort bij de hoofdcontroller: herhaalde trips komen in de status.
+- Ombouw naar de flank-variant (C527) kan op het prototype als dat nodig blijkt.
+
+### RA-002 E1/E2 (opgelost 14-12)
+- **E1:** R521 is 470 kΩ (was 10 kΩ). Een MCU-output verschuift de UVLO-drempel van 7,76 naar 7,41 V (hoog) of
+  8,11 V (laag). Met 10 kΩ trad de UVLO nooit op.
+- **E1, ADC:** de ADC (DS13867 Rev 4, R_AIN max 50 kΩ) leest via een ladingsbuffer C605 (100 nF) aan de pin.
+  Daarmee is het delingsfout per conversie < 10⁻⁴, de daling bij 1 kHz < 0,5 % en de lekfout ~2 % (typische
+  waarde), met τ = 47 ms. Een buffer-opamp is niet nodig.
+- **E2:** PB4 luistert via R605 (10 kΩ, controller) naar de heartbeat. Hij kan VO2 niet meer direct overstemmen.
+- Tests: `test_mcu_output_cannot_defeat_the_uvlo`, `test_adc_reads_the_uvlo_divider_through_a_charge_reservoir`,
+  `test_mcu_only_listens_to_the_heartbeat`.
 
 ## 2. Beide printen afzonderlijk op de werkbank
 
@@ -80,9 +108,9 @@ bestaat en dat elk testpad op een genoemd net zit.
 | D4 | DNP-snubber over D101 (1210 C + 1206 R) | power | R104 C103 D101 | — | `SNUB` `RES_LO` `PWR_B` | gedaan (DNP) |
 | D5 | testpads TH_HI, TH_LO, UV_DIV, UVLO_OK, HB_OK, GATE_EN, GATE_CMD | power | U501 U503 | TP504 TP505 TP506 TP507 TP508 TP509 TP510 | `TH_HI` `TH_LO` `UV_DIV` `UVLO_OK` `HB_OK` `GATE_EN` `GATE_CMD` | gedaan |
 | D6 | /CLR-optie: 0 Ω plus DNP-RC (R7) | power | R527 C527 R511 | TP512 | `FAULT_CLR_N` `FAULT_CLR_N_MCU` | gedaan (C527 DNP; R511 latchzijde) |
-| D7 | 0 Ω VREF-buffer → VREF, met testpad | power | R206 | TP202 | `VREF` `VREF_OUT` | **afwijking** (§1): R206 is het scheidingspunt, geen extra 0 Ω |
+| D7 | 0 Ω VREF-buffer → VREF, met testpad | power | R206 R530 | TP202 | `VREF` `VREF_OUT` | **afwijking** (§1): R206 is het scheidingspunt, geen extra 0 Ω; R530 maakt open veilig (R22) |
 | D8 | reservekanaal U203 naar een pad | power | U203 | TP203 | `VDSF_SPARE` | gedaan |
-| D9 | serie-R op FAULT, UV_DIV, VREF, HB_ISO, HB_OK, UVLO_OK, GATE_CMD (R3) | power | R520 R521 R522 R523 R524 R525 R526 | TP511 | `FAULT_MCU` `UV_DIV_MCU` `VREF_MCU` `HB_ISO_MCU` `HB_OK_MCU` `UVLO_OK_MCU` `GATE_CMD_MCU` | gedaan; HB_ISO 1 kΩ (C505-ladingspomp) |
+| D9 | serie-R op FAULT, UV_DIV, VREF, HB_ISO, HB_OK, UVLO_OK, GATE_CMD (R3) | power | R520 R521 R522 R523 R524 R525 R526 | TP511 | `FAULT_MCU` `UV_DIV_MCU` `VREF_MCU` `HB_ISO_MCU` `HB_OK_MCU` `UVLO_OK_MCU` `GATE_CMD_MCU` | gedaan; HB_ISO 1 kΩ (C505-ladingspomp); UV_DIV 470 kΩ (RA-002 E1) |
 | D10 | padrij 2 × 4, 1,27 mm (DNP), PB9 PC14 PC15 PB2 PC6 PA11 + 3V3_ISO + ISO_DGND | ctrl | J603 U601 | — | `IO_PB9` `IO_PC14` `IO_PC15` `IO_PB2` `IO_PC6` `IO_PA11` | gedaan (DNP); ADC op PB2/PA11 bevestigd (DS13867 Rev 3) |
 | D11 | SWD J601 bestukt | ctrl | J601 | — | `SWDIO` `SWCLK` `NRST` | gedaan (C22438102, handmontage) |
 | D12 | bias 390 Ω (R6), pull-up RX_SYS (R8) | ctrl | R303 R304 R307 | — | `RS485_A` `RS485_B` `RX_SYS` | gedaan |
