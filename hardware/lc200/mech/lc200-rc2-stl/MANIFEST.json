@@ -1,0 +1,398 @@
+{
+ "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
+ "generated_utc": "2026-12-14T13:51:24Z",
+ "source_commit": "4be724b",
+ "sources_uncommitted_at_generation": false,
+ "tools": {
+  "kicad-cli": "10.0.8",
+  "openscad": "OpenSCAD version 2021.01"
+ },
+ "sources": {
+  "hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb": "df4aa5cb0ce623c96bea9de7d568a529c5326a4524f5dd4063f3009106f48154",
+  "hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_pcb": "8c45125e8af3ee0b65e3b6c1ddd2591d1134499a4daad7a812b155fe187d23c2",
+  "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "d31e6a017da3845b20651cb6b8acfc7f3e8e03732a5c5ed87b055b7a6717d497",
+  "hardware/lc200/kicad/tools/stl_rc2.py": "ed0968d849cedc68479e390c643584fad4e7d1e7e9b650de799254affd3f3d37",
+  "hardware/lc200/kicad/tools/panel_rc2.py": "c1479316c7fb5cd8b39f0e3282832a1d50a1475bbcd4dd1b0668f9b136297a00",
+  "hardware/lc200/kicad/tools/config_modes.py": "75eb1603669273ae17f42e06164793743edf9d1528d52f8dcc807e031b9bfddf",
+  "hardware/lc200/kicad/tools/stack_study.py": "528b9e25781ccbb4a865c48e80dba1c6c7035bb50a33bad9a8a1b181cf53cac3",
+  "hardware/lc200/kicad/tools/bracket_rc2.py": "922dd1b3e60a991c7764e9ca8975309a8fd9e9386e173350b29dfe758fa345e6",
+  "hardware/lc200/kicad/tools/mech_rev_a.py": "9e015bb47197721d5153d38daeab819369a9e80a4cd3699e98b5b180f2eecb15"
+ },
+ "outputs": {
+  "10x-envelope.scad": {
+   "sha256": "90f65c749a68f3bb040b7582b728e8f93ec251fee3e6202f701a054603af6024"
+  },
+  "lc200-rc2_10x-envelope.stl": {
+   "sha256": "96d37dc42a06233aa24312b0a324ae8fd4c4cf96307af761c273a8f478936dc9",
+   "triangles": 172,
+   "bbox_mm": [
+    [
+     0.0,
+     300.0
+    ],
+    [
+     0.0,
+     170.0
+    ],
+    [
+     -5.0,
+     70.0
+    ]
+   ]
+  },
+  "lc200-rc2_assembly.stl": {
+   "sha256": "9d3c0d27fa064c917ab4722bc546cd22c557e3bbe62285b2b36f56dff1dbfb90",
+   "triangles": 58192,
+   "bbox_mm": [
+    [
+     0.0,
+     50.0
+    ],
+    [
+     0.0,
+     82.5
+    ],
+    [
+     0.0,
+     83.5
+    ]
+   ]
+  },
+  "lc200-rc2_controller.stl": {
+   "sha256": "872eddbe9f91c2547613c3515fdc3a91219a856541384b4097ceb421d5c5dec6",
+   "triangles": 22530,
+   "bbox_mm": [
+    [
+     0.0,
+     50.0
+    ],
+    [
+     -0.0,
+     82.5
+    ],
+    [
+     48.195,
+     54.495
+    ]
+   ]
+  },
+  "lc200-rc2_frame.stl": {
+   "sha256": "4a93f01efc8ce2afe2d3379f48565d051e1c17cc69b2ad20db00318b4397161d",
+   "triangles": 3412,
+   "bbox_mm": [
+    [
+     1.3,
+     48.7
+    ],
+    [
+     5.25,
+     77.25
+    ],
+    [
+     0.5,
+     27.3
+    ]
+   ]
+  },
+  "lc200-rc2_lid_VOORLOPIG.stl": {
+   "sha256": "d8255d4ff1b466f22cf0eb1c933d5af88fc46304f3c3f72f596ebb08d8035d44",
+   "triangles": 600,
+   "bbox_mm": [
+    [
+     -3.0,
+     53.0
+    ],
+    [
+     -3.0,
+     85.5
+    ],
+    [
+     70.0,
+     72.0
+    ]
+   ]
+  },
+  "lc200-rc2_placement-jig.stl": {
+   "sha256": "94fdc3cb40a6bb44619160091dddceb2c905a4046c89cbb8fc33687abb351da5",
+   "triangles": 4356,
+   "bbox_mm": [
+    [
+     0.0,
+     300.0
+    ],
+    [
+     0.0,
+     170.0
+    ],
+    [
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  "lc200-rc2_placement-jig_left.stl": {
+   "sha256": "16ed3d795c4a85cdf77135adbbccda0a9edcf0aeec9cc65cf479ed60a6bbf189",
+   "triangles": 1912,
+   "bbox_mm": [
+    [
+     0.0,
+     150.0
+    ],
+    [
+     0.0,
+     170.0
+    ],
+    [
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  "lc200-rc2_placement-jig_right.stl": {
+   "sha256": "eea5200ad681c6d6574dc1b3eea79207a3329d1319809300c3111a7e5e0cf1de",
+   "triangles": 2456,
+   "bbox_mm": [
+    [
+     150.0,
+     300.0
+    ],
+    [
+     0.0,
+     170.0
+    ],
+    [
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  "lc200-rc2_power.stl": {
+   "sha256": "a78eb93014bdaa1474cdcc55d78ee09f2490e78e680b62e297481e552247b063",
+   "triangles": 33752,
+   "bbox_mm": [
+    [
+     0.0,
+     50.0
+    ],
+    [
+     0.0,
+     82.5
+    ],
+    [
+     27.3,
+     31.215
+    ]
+   ]
+  },
+  "lc200-rc2_provisional_VOORLOPIG.stl": {
+   "sha256": "32ac3a62526cc36f4dcafc0348057ea5bde4ec009f07fc8eefe9f4800d1327f7",
+   "triangles": 2904,
+   "bbox_mm": [
+    [
+     0.63,
+     49.0
+    ],
+    [
+     0.0,
+     82.25
+    ],
+    [
+     24.0,
+     83.5
+    ]
+   ]
+  },
+  "lc200-rc2_resistors_REFERENCE.stl": {
+   "sha256": "602c0548a81bcf89546995c9a744bdc285dd19b16be9e88016a19138eebf4795",
+   "triangles": 884,
+   "bbox_mm": [
+    [
+     4.0,
+     46.0
+    ],
+    [
+     2.25,
+     80.25
+    ],
+    [
+     0.0,
+     27.3
+    ]
+   ]
+  },
+  "lc200-rc2_standoffs_ASSUME.stl": {
+   "sha256": "04309186642079ba2e403bf8d7ebeff3b83c3b3df815313e7e71f2ee9ae89e72",
+   "triangles": 480,
+   "bbox_mm": [
+    [
+     4.824,
+     45.175
+    ],
+    [
+     7.5,
+     75.0
+    ],
+    [
+     28.9,
+     48.9
+    ]
+   ]
+  },
+  "lid_VOORLOPIG.scad": {
+   "sha256": "f8a1356a9b303add17f3b0bbbe80ec5a145604e12db66ca01321afcd8614af8e"
+  },
+  "placement-jig.scad": {
+   "sha256": "7f0f40cf516abbaa0538a78c538ccaada63e43afeadc7f2532ef10db90e9c7eb"
+  },
+  "print/print_b2b-bodies_VOORLOPIG.scad": {
+   "sha256": "fad8bdf5cdd0f0ddc2a23776a43b950bfa35bcca8de42b4f32d6a5ac057288e9"
+  },
+  "print/print_b2b-bodies_VOORLOPIG.stl": {
+   "sha256": "daaf59875354e000fe8cdf330ddb5edad72abb620fd9af33ef4517453579b0d9",
+   "triangles": 2752,
+   "bbox_mm": [
+    [
+     0.0,
+     34.32
+    ],
+    [
+     0.0,
+     18.78
+    ],
+    [
+     0.0,
+     7.37
+    ]
+   ]
+  },
+  "print/print_banana-bridge-set_VOORLOPIG.scad": {
+   "sha256": "86b223cdae35a2afd4c3f71eb2db07f3421bb5a9d24643016f6f00e4e943ace7"
+  },
+  "print/print_banana-bridge-set_VOORLOPIG.stl": {
+   "sha256": "7442b8eeb46a3a46a05137a9b03aa6d34de18f259cd73b92b1399e6bc7409350",
+   "triangles": 2592,
+   "bbox_mm": [
+    [
+     -6.0,
+     38.0
+    ],
+    [
+     -6.0,
+     43.55
+    ],
+    [
+     0.0,
+     25.4
+    ]
+   ]
+  },
+  "print/print_controller-board.stl": {
+   "sha256": "4f5d2738c2e9b13d76123fff7ce92aec9f08cb7032b2f9ef59ba68a980d687bc",
+   "triangles": 7190,
+   "bbox_mm": [
+    [
+     0.0,
+     50.0
+    ],
+    [
+     0.0,
+     82.5
+    ],
+    [
+     0.0,
+     13.6
+    ]
+   ]
+  },
+  "print/print_lid_VOORLOPIG.scad": {
+   "sha256": "c617adee585496fbef5209e9f9e5f825cea271929661d19b32cc7312e4d9f0a2"
+  },
+  "print/print_lid_VOORLOPIG.stl": {
+   "sha256": "08fdb467074c65f648708cd5de8ac33fe2f5e156cb8dd05a39bc8e9d67879cb4",
+   "triangles": 600,
+   "bbox_mm": [
+    [
+     -3.0,
+     53.0
+    ],
+    [
+     -3.0,
+     85.5
+    ],
+    [
+     0.0,
+     2.0
+    ]
+   ]
+  },
+  "print/print_power-board.stl": {
+   "sha256": "de1a74c6e475dd41f0441dc8f79e07800e3ea19424881ef85778c7217dc73c58",
+   "triangles": 5340,
+   "bbox_mm": [
+    [
+     0.0,
+     50.0
+    ],
+    [
+     0.0,
+     82.5
+    ],
+    [
+     0.0,
+     4.6
+    ]
+   ]
+  },
+  "print/print_standoffs-4x_ASSUME.scad": {
+   "sha256": "ad1dba33ed6afea2e57037767fd98b9ab678662d88c21673b3a1a2faf4d66c2b"
+  },
+  "print/print_standoffs-4x_ASSUME.stl": {
+   "sha256": "96467e602445ba2e9c14f4b474b9e48c98f3e6b4a9a02550ad045b376ce45cc4",
+   "triangles": 480,
+   "bbox_mm": [
+    [
+     -3.175,
+     33.175
+    ],
+    [
+     -2.75,
+     2.75
+    ],
+    [
+     0.0,
+     20.0
+    ]
+   ]
+  },
+  "print/print_towers-3x_VOORLOPIG.scad": {
+   "sha256": "b8c6a32897eb8c2a6c659bec7258d0d9496d65da1ff520147f0fba8c9daee2cf"
+  },
+  "print/print_towers-3x_VOORLOPIG.stl": {
+   "sha256": "b3d811580594774a1e3e0ac5aa1ec9b5745c1481d52ff3e5c0c4e839f3815303",
+   "triangles": 360,
+   "bbox_mm": [
+    [
+     -5.774,
+     35.773
+    ],
+    [
+     -5.0,
+     5.0
+    ],
+    [
+     0.0,
+     20.0
+    ]
+   ]
+  },
+  "provisional_VOORLOPIG.scad": {
+   "sha256": "a442ca42564c1a1f65fb9d3fa05e64b760543a87a18d7ad71a609cf4aa711ac3"
+  },
+  "resistors_REFERENCE.scad": {
+   "sha256": "e71f58b47c079fc28649a3935e4359ecd34e33cc6b16d6851d3622f6cb0910b6"
+  },
+  "standoffs_ASSUME.scad": {
+   "sha256": "49ece3c65491f956beaefb1ec5e1291fd38968c5d6526cc68393e1ab597b192c"
+  }
+ }
+}
