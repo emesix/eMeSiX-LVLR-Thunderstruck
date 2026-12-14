@@ -134,3 +134,25 @@ def test_unchosen_parts_are_marked_voorlopig():
     names = set(_manifest()["outputs"])
     for part in ("towers-3x", "banana-bridge-set", "b2b-bodies", "lid"):
         assert f"print/print_{part}_VOORLOPIG.stl" in names
+
+
+PRINTABLE = [
+    *sorted((OUT / "print").glob("*.stl")),
+    *sorted(OUT.glob("lc200-rc2_placement-jig*.stl")),
+    *sorted(ST.BR.OUT.glob("lc200-rc2_*.stl")),
+]
+
+
+@pytest.mark.parametrize("path", PRINTABLE, ids=lambda p: p.name)
+def test_printable_stls_are_closed_manifolds(path):
+    """Slicers (Bambu Studio, PrusaSlicer) reject or 'repair' meshes with open or shared edges: every edge of a
+    printable part belongs to exactly two triangles, in opposite directions."""
+    edges = {}
+    for tri in M.read_stl(path):
+        v = [tuple(round(c, 4) for c in p) for p in tri]
+        if len(set(v)) < 3:  # zero-area sliver from float32 rounding: slicers drop these
+            continue
+        for a, b in ((v[0], v[1]), (v[1], v[2]), (v[2], v[0])):
+            edges[(a, b)] = edges.get((a, b), 0) + 1
+    bad = [e for e, n in edges.items() if n != 1 or edges.get((e[1], e[0])) != 1]
+    assert not bad, f"{len(bad)} non-manifold edges, e.g. {bad[:2]}"

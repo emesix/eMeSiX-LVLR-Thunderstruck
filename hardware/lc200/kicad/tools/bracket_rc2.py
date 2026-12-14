@@ -127,7 +127,8 @@ def frame_scad() -> str:
     depth = SLEEVE - Y_OUT
     pw = PLAT_X[1] - PLAT_X[0]
     s += "module clamp() {\n difference() {\n  union() {\n"
-    s += f"   translate([{X0}, {Y_OUT}, {Z_TOP}]) cube([{X1 - X0}, {depth}, {CEIL_T}]);\n"  # ceiling on both bodies
+    # ceiling on both bodies; sunk 0.01 into the walls so the union shares no bare edge (manifold for slicers)
+    s += f"   translate([{X0}, {Y_OUT}, {Z_TOP - 0.01}]) cube([{X1 - X0}, {depth}, {CEIL_T + 0.01}]);\n"
     s += f"   translate([{X0}, {Y_OUT}, {LIFT}]) cube([{X1 - X0}, {WALL_END}, {Z_TOP - LIFT}]);\n"  # end wall
     for left in (True, False):  # side walls outside the lip edges, light interference on the lips
         xo, xi = (X0, SQUEEZE) if left else (X1, M.PAIR_W - SQUEEZE)
