@@ -178,6 +178,11 @@ def fit_explanation(ceiling_preload: float) -> dict:
     }
 
 
+# REQ (HW-014 §7, Vincent 15-12: keep): fin reservation under Q101/Q102 on the power board, board coordinates
+# (x0, y0, x1, y1): the FET courtyards, cut back to 4.0 from the J102 pad (x 37.5)
+FIN_ZONE = (13.1, 49.1, 33.5, 62.9)
+
+
 def free_above_fets(fet_height: float = 2.3) -> float:
     """Room above Q101/Q102 up to the controller underside. TOLL body 2.3 mm (ASSUME).
 

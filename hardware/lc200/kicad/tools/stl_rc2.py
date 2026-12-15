@@ -149,7 +149,7 @@ def provisional_scad() -> str:
 FET_REFS = ("Q101", "Q102")
 FIN_TO_CELL_METAL = S.ISO_CLEARANCE  # ASSUME: fin (CHASSIS) to exposed cell copper / tower bolt heads, as the barrier
 FIN_TO_RESISTOR = 3.0  # PROPOSED free air between the fin tips and the resistor bodies (flow + tolerance)
-FIN_ZONE = (13.1, 49.1, 33.5, 62.9)  # PROPOSED: Q101/Q102 courtyards, cut back to 4.0 from the J102 pad (x 37.5)
+FIN_ZONE = S.FIN_ZONE  # board coords; layout_rc2_power keeps test pads out of it
 FIN_H = S.HEIGHT["gap_under_power_board"][0] - FIN_TO_RESISTOR  # 9.3
 
 

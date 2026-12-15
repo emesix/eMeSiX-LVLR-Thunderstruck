@@ -244,7 +244,6 @@ def test_fin_reservation_sits_under_the_fets_and_clear_of_the_towers():  # HW-01
     assert (z0, z1) == (pytest.approx(ST.Z_PWR - ST.FIN_H), pytest.approx(ST.Z_PWR))
 
 
-@pytest.mark.xfail(strict=True, reason="HW-014 §4: test pads under/next to the fin zone move at the power routing")
-def test_fin_reservation_is_clear_of_test_pads():
+def test_fin_reservation_is_clear_of_test_pads():  # HW-014 §7: layout_rc2_power.FIN_KEEPOUT
     for ref, *r in _bottom_metal(("TP",)):
         assert _rect_gap(ST.FIN_ZONE, r) >= ST.FIN_TO_CELL_METAL, ref

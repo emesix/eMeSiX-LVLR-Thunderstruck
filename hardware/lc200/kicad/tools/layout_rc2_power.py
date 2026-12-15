@@ -31,6 +31,7 @@ import copper_rev_a as CU  # noqa: E402
 import layout_rc2_ctrl as C  # noqa: E402
 import layout_rev_a as LY  # noqa: E402
 import lc200_rc2 as R  # noqa: E402
+import stack_study as S  # noqa: E402
 from route_rev_a import remove_dangling_vias  # noqa: E402
 
 OUT = R.OUT / "power"
@@ -55,6 +56,13 @@ WIRE_X_B = (
     WIRE_X[1] + BR.WIRE_PAD_B_SHIFT,
 )  # HW-013 §9: B-end wire pads 1.75 mm out, tower L between
 TOWERS = {"J101": "A", "J102": "B", "J107": "L"}  # config_modes.TERMINALS
+# HW-014 §4/§7: no test pads (cell metal) within ISO_CLEARANCE of the fin reservation under Q101/Q102
+FIN_KEEPOUT = (
+    S.FIN_ZONE[0] - S.ISO_CLEARANCE,
+    S.FIN_ZONE[1] - S.ISO_CLEARANCE,
+    S.FIN_ZONE[2] + S.ISO_CLEARANCE,
+    S.FIN_ZONE[3] + S.ISO_CLEARANCE,
+)
 
 # power copper (PROPOSED): name -> (net, rect, layers)
 POWER = {
@@ -152,6 +160,7 @@ def place_all(design, fps):
     for ref in TOWERS:
         x, y = LY.pad_xy(fps[ref], "1")
         pk.block((x - NUT_R, y - NUT_R, x + NUT_R, y + NUT_R), bottom=True)
+    pk.block(FIN_KEEPOUT, bottom=True)
 
     def attractor(ref):
         if ref in near:
@@ -338,9 +347,67 @@ def fanout(board, net="ISO_AGND", via=0.45, drill=0.2):  # JLCPCB 4-layer min vi
     return n, missing
 
 
+THERMAL_POCKETS = {"Q101": "RES_LO_POCKET", "Q102": "PWR_B_POCKET"}  # drain copper under each FET tab
+
+
+def thermal_window(board, ref):
+    """CA-33 (HW-014 §4): B.Mask opening under a FET for an isolating gap pad to the fins. FET courtyard inside the fin
+    reservation and inside its drain pocket, 0.5 mm in from both: one net per opening (no mask bridge)."""
+    fz, pk = S.FIN_ZONE, POWER[THERMAL_POCKETS[ref]][1]
+    x0, y0, x1, y1 = LY.crt_box(board.FindFootprintByReference(ref))
+    return (
+        max(x0, fz[0] + 0.5, pk[0] + 0.5),
+        max(y0, fz[1] + 0.5, pk[1] + 0.5),
+        min(x1, fz[2] - 0.5, pk[2] - 0.5),
+        min(y1, fz[3] - 0.5, pk[3] - 0.5),
+    )
+
+
+def thermal_windows(board):
+    for ref in THERMAL_POCKETS:
+        r = thermal_window(board, ref)
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_RECT)
+        s.SetStart(pcbnew.VECTOR2I_MM(r[0], r[1]))
+        s.SetEnd(pcbnew.VECTOR2I_MM(r[2], r[3]))
+        s.SetFilled(True)
+        s.SetLayer(pcbnew.B_Mask)
+        s.SetWidth(0)
+        board.Add(s)
+        z = CU.zone(board, None, CU.box(r), (pcbnew.B_Cu,), 0, name="CA33_NO_TRACKS")  # exposed: pocket pour only
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True)
+        for setter in (z.SetDoNotAllowVias, z.SetDoNotAllowZoneFills, z.SetDoNotAllowPads, z.SetDoNotAllowFootprints):
+            setter(False)
+
+
+def fix_router_vias(board, ring=0.125, drill_min=0.2):
+    """Freerouting places 0.45/0.3 vias (ring 0.075 < JLCPCB 0.1): shrink the drill, keep the pad."""
+    n = 0
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            d, h = pcbnew.ToMM(t.GetWidth(pcbnew.F_Cu)), pcbnew.ToMM(t.GetDrillValue())
+            if (d - h) / 2 < ring - 1e-6:
+                t.SetDrill(pcbnew.FromMM(max(drill_min, d - 2 * ring)))
+                n += 1
+    return n
+
+
+def edge_keepout(board, w=0.55):
+    """Freerouting ignores the 0.3 mm copper-to-edge rule: no tracks or vias within w of the outline."""
+    for rect in ((0, 0, W, w), (0, L - w, W, L), (0, 0, w, L), (W - w, 0, W, L)):
+        z = CU.zone(board, None, CU.box(rect), LAYERS, 0, name="EDGE_KEEPOUT")
+        z.SetIsRuleArea(True)
+        z.SetDoNotAllowTracks(True)
+        z.SetDoNotAllowVias(True)
+        for setter in (z.SetDoNotAllowZoneFills, z.SetDoNotAllowPads, z.SetDoNotAllowFootprints):
+            setter(False)
+
+
 def late_pours(board):
     for layer in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
-        CU.zone(board, "ISO_DGND", CU.box((0.4, 0.4, W - 0.4, L - 0.4)), (layer,), 1, clearance=0.3, full=False)
+        z = CU.zone(board, "ISO_DGND", CU.box((0.4, 0.4, W - 0.4, L - 0.4)), (layer,), 1, clearance=0.3, full=False)
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)  # logic ground, small pads: no starved thermals
 
 
 def labels(board):
@@ -359,6 +426,19 @@ def labels(board):
     t(b, "LC200 RC2 power", W / 2, 8.8, 1.0, True)
     t(b, "NOT FOR SERIES PRODUCTION", W / 2, 10.6, 0.8, True)
     t(b, "TP401 12V: ALLEEN ZWEVEND", W / 2, 12.2, 0.8, True)  # HW-008 rule 6: injection point, no cell power
+    t(b, "CA-33: blank Cu, alleen isolerende gap pad", W / 2, 13.8, 0.8, True)
+
+
+def finish(board, passes):
+    """Route the placed board (freerouting) and pour the late planes; returns the board."""
+    C.route(board, passes)
+    print(f"fixed {fix_router_vias(board)} router vias")
+    print(f"widened {C.widen_necks(board)} neck-downs")
+    late_pours(board)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    print(f"removed {remove_dangling_vias(board)} dangling vias")
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    return board
 
 
 def main(passes: int = 60):
@@ -368,6 +448,7 @@ def main(passes: int = 60):
     ds = board.GetDesignSettings()
     ds.SetCopperLayerCount(4)
     board.SetCopperLayerCount(4)
+    board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)  # ISO_AGND plane: freerouting must not cut it with signals
     ds.m_ViasMinSize = pcbnew.FromMM(0.45)  # JLCPCB 4-layer min 0.3/0.15 (VERIFY at order)
     ds.m_MinThroughDrill = pcbnew.FromMM(0.2)
     nc = ds.m_NetSettings.GetDefaultNetclass()
@@ -376,6 +457,8 @@ def main(passes: int = 60):
     fps = C.load_parts(board, design)
     place_all(design, fps)
     holes(board)
+    thermal_windows(board)
+    edge_keepout(board)
     C.W = W
     C.outline(board)
     labels(board)
@@ -393,13 +476,7 @@ def main(passes: int = 60):
     board.GetDesignSettings().SetAuxOrigin(pcbnew.VECTOR2I_MM(0, L))
     board.Save(str(PCB))
     if passes:
-        board = pcbnew.LoadBoard(str(PCB))
-        C.route(board, passes)
-        print(f"widened {C.widen_necks(board)} neck-downs")
-        late_pours(board)
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        print(f"removed {remove_dangling_vias(board)} dangling vias")
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board = finish(pcbnew.LoadBoard(str(PCB)), passes)
         board.Save(str(PCB))
     print(f"{len(fps)} footprints on {W} x {L} mm")
 

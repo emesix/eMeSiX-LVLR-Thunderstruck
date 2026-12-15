@@ -171,7 +171,9 @@ Een rechte luchtstroom gaat dus bij één groep dwars door de modules en bij de 
 - hoogte van PS401;
 - M6-schroefdraadverbinding in de toren van 10 mm (draaglengte en aanhaalmoment, 4,0 mm per kant is ASSUME);
 - isolatieafstand cel ↔ CHASSIS voor een koellichaam;
-- TP101 verplaatsen en de CA-33-vensters op de RC2-vermogensprint (routing);
+- *(opgelost 16-12)* TP101 en de andere testpads blijven ≥ 4,0 mm van de koelzone (`FIN_KEEPOUT`). De CA-33-vensters
+  liggen op de RC2-vermogensprint, één per drainpocket (één net per opening) en binnen de koelzone
+  (`test_ca33_mask_windows_under_the_fets_inside_the_fin_zone`);
 - een nieuwe proefpassing met de mock-ups van 10 mm.
 
 ## 7. Besluit Vincent (15-12-2026)
@@ -187,7 +189,8 @@ Een rechte luchtstroom gaat dus bij één groep dwars door de modules en bij de 
   3. de M6-schroefdraadverbinding in de toren van 10 mm: 4,75 mm draad per kant, minimaal 4,0 ASSUME (§3);
   4. de isolatieafstand cel ↔ CHASSIS voor koelribben of een koellichaam (4,0 mm ASSUME, §4).
 - **Thermische kwalificatie** meet ook de **in- en uitgaande luchttemperatuur** (HW-010 §7).
-- De vermogensprint mag verder worden gerouteerd. TP101 uit de koelzone en de CA-33-vensters horen daarbij.
+- De vermogensprint mag verder worden gerouteerd. TP101 uit de koelzone en de CA-33-vensters horen daarbij
+  (beide gedaan op 16-12, §6; stand van de routing in HW-013 §11).
 - De gebruiker voert de nieuwe fysieke proefpassing uit met de beschikbare STL's (`~/Downloads/lc200-rc2-print/`).
 - **Geen verdere mechanische optimalisatie** zonder concrete aanleiding uit die proefpassing. Geen bestelling, geen
   merge.

@@ -481,3 +481,18 @@ Wel verandert de `.kicad_pcb`, en dan vraagt de revisietest om de STL's opnieuw 
   - Eén freerouting-run gaf 30 open verbindingen en 69 overtredingen, waarvan 40 ringbreedte van vias
     (0,075 < 0,1 mm) en de rest gatafstanden.
   - Dit vraagt gericht werk aan de viadefinitie en de drukke FET-/shuntzone. Het volgt na de proefpassing.
+- **Vermogensprint, stand 16-12 (routing vrijgegeven door Vincent 15-12, HW-014 §7):** in de generator
+  (`layout_rc2_power.py`) zijn opgelost:
+  - **ringbreedte:** freerouting zet vias van 0,45/0,3 (ring 0,075). `fix_router_vias` maakt na de SES-import het gat
+    0,2 (ring 0,125). Daarmee verdwijnen ook de gatafstandsfouten (0,227–0,236 < 0,25);
+  - **ISO_AGND-vlak:** In1 is nu een power-laag (`LT_POWER`). Freerouting legde er 375 sporen in en brak het vlak in 29
+    eilanden;
+  - **randafstand:** een keepout van 0,55 mm langs de rand. Freerouting negeerde de 0,3 mm koper–rand;
+  - **ISO_DGND laat gegoten met volle padverbinding:** geen starved thermals;
+  - **TP's uit de koelribzone en CA-33-vensters** (HW-014 §4).
+- **Uitkomst van de routing:** 88 → ~25 overtredingen en 39 → ~23 open verbindingen. Freerouting is op dezelfde invoer
+  deterministisch; herhalen helpt dus niet.
+- **De open verbindingen zitten in de vermogenstrap:** ISO_GND-aftakkingen (DZ101, NT401, R103), PWR_A NT101 → J101,
+  PWR_B NT102/C103, Kelvin SHUNT_KP/KN en 12V_ISO. Dat vraagt gerichte voorroutering en plaatsing van die aftakkingen.
+  Een autorouterrun lost het niet op.
+- De print blijft vastgelegd als **geplaatst** (`PLACEMENT_ONLY`, DRC 0 overtredingen), tot er een DRC-schone routing is.

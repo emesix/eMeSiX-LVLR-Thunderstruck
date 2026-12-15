@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "hardware" / "lc200"
 sys.path.insert(0, str(ROOT / "kicad" / "tools"))
 parse = importlib.import_module("check_netlist").parse
 BR = importlib.import_module("bracket_rc2")
+S = importlib.import_module("stack_study")
 PCB = ROOT / "kicad-rc2" / "power" / "lc200_power.kicad_pcb"
 L = BR.power_board_length()
 Y0 = (L - BR.M.BODY_L) / 2  # board y of the resistor body end (11.25)
@@ -153,3 +154,17 @@ def test_tower_l_bolt_head_fits_the_platform_pocket(pcb):  # HW-013 §9
     assert (px + PX, py + Y0) == (pytest.approx(x), pytest.approx(y))
     assert r >= BR.TOWER_BOLT_HEAD_D / 2 + 0.5 and depth >= BR.TOWER_BOLT_HEAD_H + 0.5
     assert BR.TOP_T - depth >= 1.5  # floor left under the pocket
+
+
+def test_ca33_mask_windows_under_the_fets_inside_the_fin_zone(pcb):  # CA-33, HW-014 §4/§7
+    rects = [r for r in _items(pcb, "gr_rect") if _get(r, "layer")[1] == "B.Mask"]
+    assert len(rects) == 2
+    x0, y0, x1, y1 = S.FIN_ZONE
+    fets = {q: _xy(_fps(pcb)[q]) for q in ("Q101", "Q102")}
+    for q, (qx, qy) in fets.items():
+        hit = [r for r in rects
+               if float(_get(r, "start")[1]) < qx < float(_get(r, "end")[1])
+               and float(_get(r, "start")[2]) < qy < float(_get(r, "end")[2])]  # fmt: skip
+        assert len(hit) == 1, q
+        (_, sx, sy), (_, ex, ey) = _get(hit[0], "start"), _get(hit[0], "end")
+        assert x0 < float(sx) and float(ex) < x1 and y0 < float(sy) and float(ey) < y1, q

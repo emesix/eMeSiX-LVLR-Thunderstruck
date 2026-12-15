@@ -16,7 +16,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - Nog VERIFY: PS401-hoogte, Samtec-pinlengte, M6-draadverbinding in de toren, isolatieafstand cel ↔ CHASSIS.
   - Thermische kwalificatie meet ook de in- en uitgaande luchttemperatuur (HW-010 §7).
   - Geen verdere mechanische optimalisatie zonder aanleiding uit de nieuwe proefpassing.
-- **Open voor de routing van de vermogensprint:** TP101 verplaatsen (strikte xfail) en de CA-33-vensters op RC2.
+- **Vermogensprint (16-12):** TP101 uit de koelzone en de CA-33-vensters zijn gedaan, en de generator is verbeterd
+  (vias, In1-vlak, randkeepout). De routing heeft nog ~23 open verbindingen in de vermogenstrap; stand in HW-013 §11.
+  Vastgelegd als geplaatst.
 - **STL's** voor Bambu Studio staan ook in `~/Downloads/lc200-rc2-print/` (geen repo-pad).
 
 ## Stand 14-12-2026 (RC2, PR #3)
