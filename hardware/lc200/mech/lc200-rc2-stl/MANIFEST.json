@@ -1,7 +1,7 @@
 {
  "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
- "generated_utc": "2026-12-14T16:31:44Z",
- "source_commit": "6c508e0",
+ "generated_utc": "2026-12-15T19:50:19Z",
+ "source_commit": "8e2cf03",
  "sources_uncommitted_at_generation": false,
  "tools": {
   "kicad-cli": "10.0.8",
@@ -10,17 +10,20 @@
  "sources": {
   "hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb": "df4aa5cb0ce623c96bea9de7d568a529c5326a4524f5dd4063f3009106f48154",
   "hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_pcb": "ba83fa5732418e9e5e75397199a865155150b921a0b099679f9bce1367b754c5",
-  "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "f73597bb1edee3772a9c94869eb20c38af682a59609f23ec69bb33dc30092daf",
-  "hardware/lc200/kicad/tools/stl_rc2.py": "5e9deb05207a432a4e3514ad9b497fa27608ca26919ad27b716185acbc332663",
+  "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "191dc6c1dc04e908ffefd8c528f59ff2236baf9bc4848322f2336f88aba26bdc",
+  "hardware/lc200/kicad/tools/stl_rc2.py": "efaa75826b3eb76fe835ffdc88ce9578d9d2da77d6fd3d5137b812048d2e9e60",
   "hardware/lc200/kicad/tools/panel_rc2.py": "c1479316c7fb5cd8b39f0e3282832a1d50a1475bbcd4dd1b0668f9b136297a00",
-  "hardware/lc200/kicad/tools/config_modes.py": "75eb1603669273ae17f42e06164793743edf9d1528d52f8dcc807e031b9bfddf",
-  "hardware/lc200/kicad/tools/stack_study.py": "528b9e25781ccbb4a865c48e80dba1c6c7035bb50a33bad9a8a1b181cf53cac3",
-  "hardware/lc200/kicad/tools/bracket_rc2.py": "ff2d9f828e56c399f4b3c86e67ff403d92be3863a38a878ba37c97dafd9ab3fd",
+  "hardware/lc200/kicad/tools/config_modes.py": "d9b68f92571f151c80444214fb49d1a1fd8da08eab75ea0adef54ed6acd878e2",
+  "hardware/lc200/kicad/tools/stack_study.py": "4d429077b2344c393e478bebf32b9f1fe495bfe30e48212b216a32076afeea30",
+  "hardware/lc200/kicad/tools/bracket_rc2.py": "ba9cabee8bc3b0cb110fbd582b7120e792be11ffdb19bc89a509f401b928e8e9",
   "hardware/lc200/kicad/tools/mech_rev_a.py": "9e015bb47197721d5153d38daeab819369a9e80a4cd3699e98b5b180f2eecb15"
  },
  "outputs": {
   "10x-envelope.scad": {
    "sha256": "90f65c749a68f3bb040b7582b728e8f93ec251fee3e6202f701a054603af6024"
+  },
+  "cooling-reservation_VOORLOPIG.scad": {
+   "sha256": "c611b5b221ed44231d3e4f8060d1e3077ba670868a9fa6c222ca875aa8f30712"
   },
   "lc200-rc2_10x-envelope.stl": {
    "sha256": "96d37dc42a06233aa24312b0a324ae8fd4c4cf96307af761c273a8f478936dc9",
@@ -41,8 +44,8 @@
    ]
   },
   "lc200-rc2_assembly.stl": {
-   "sha256": "9d3c0d27fa064c917ab4722bc546cd22c557e3bbe62285b2b36f56dff1dbfb90",
-   "triangles": 58192,
+   "sha256": "4a10152844667531f0521f5221d63c5671f36bf52f01adf28675534933dbaf51",
+   "triangles": 58208,
    "bbox_mm": [
     [
      0.0,
@@ -54,12 +57,12 @@
     ],
     [
      0.0,
-     83.5
+     73.5
     ]
    ]
   },
   "lc200-rc2_controller.stl": {
-   "sha256": "faf36b12e2bb79c42584a1bb7bc405a1c8a5fc5c3671c313d8d1c45ca4cf2402",
+   "sha256": "fdc7f3ef21630235867ce65dd0e5c728744f7255ec2d2b56f233e01b623df6de",
    "triangles": 22530,
    "bbox_mm": [
     [
@@ -71,14 +74,32 @@
      82.5
     ],
     [
-     48.195,
-     54.495
+     38.195,
+     44.495
+    ]
+   ]
+  },
+  "lc200-rc2_cooling-reservation_VOORLOPIG.stl": {
+   "sha256": "b550d20f686c06ac814167262b934a349528668e18a03af28a5819186057de4b",
+   "triangles": 12,
+   "bbox_mm": [
+    [
+     13.1,
+     33.5
+    ],
+    [
+     19.6,
+     33.4
+    ],
+    [
+     18.0,
+     27.3
     ]
    ]
   },
   "lc200-rc2_frame.stl": {
-   "sha256": "58efb1a87043257eba8d5048ac189e1d5a5828a3def677a7e19d4434a5c862f0",
-   "triangles": 3404,
+   "sha256": "43f394d173a4cfa571136713de129a06fcb751c731bc75b364fb419951d34ef0",
+   "triangles": 3468,
    "bbox_mm": [
     [
      1.3,
@@ -185,7 +206,7 @@
    ]
   },
   "lc200-rc2_provisional_VOORLOPIG.stl": {
-   "sha256": "32ac3a62526cc36f4dcafc0348057ea5bde4ec009f07fc8eefe9f4800d1327f7",
+   "sha256": "eb173a31431044457afe418765c81c1c365327c13229a0d313fa3be132fef289",
    "triangles": 2904,
    "bbox_mm": [
     [
@@ -198,7 +219,7 @@
     ],
     [
      24.0,
-     83.5
+     73.5
     ]
    ]
   },
@@ -221,7 +242,7 @@
    ]
   },
   "lc200-rc2_standoffs_ASSUME.stl": {
-   "sha256": "04309186642079ba2e403bf8d7ebeff3b83c3b3df815313e7e71f2ee9ae89e72",
+   "sha256": "d0335a2c8ae279159fd8565762ae72ed91a384256b8ae7be073a9e9ddf88c9c5",
    "triangles": 480,
    "bbox_mm": [
     [
@@ -234,7 +255,7 @@
     ],
     [
      28.9,
-     48.9
+     38.9
     ]
    ]
   },
@@ -304,6 +325,27 @@
     ]
    ]
   },
+  "print/print_fin-envelope_VOORLOPIG.scad": {
+   "sha256": "cc3b60474c3644231e8bf4a2d53b93daf62559a8e82a94aaecbcf6d8979a964e"
+  },
+  "print/print_fin-envelope_VOORLOPIG.stl": {
+   "sha256": "7b085f2857b59cee7296d32cc4113995433315e53681dc6ff665a86c4204966b",
+   "triangles": 124,
+   "bbox_mm": [
+    [
+     0.0,
+     20.4
+    ],
+    [
+     0.0,
+     13.8
+    ],
+    [
+     0.0,
+     9.3
+    ]
+   ]
+  },
   "print/print_lid_VOORLOPIG.scad": {
    "sha256": "c617adee585496fbef5209e9f9e5f825cea271929661d19b32cc7312e4d9f0a2"
   },
@@ -326,7 +368,7 @@
    ]
   },
   "print/print_mockup-board-stack.stl": {
-   "sha256": "a8380869f9960a4bbc5c77fa4b7dd5c8d160f7af4b9af68c700b94519fb7913f",
+   "sha256": "245bc397e5622ea01d73c534b0319d537da4a72e8c0b3dee737320d91a44ab0c",
    "triangles": 12702,
    "bbox_mm": [
     [
@@ -339,7 +381,7 @@
     ],
     [
      0.0,
-     35.2
+     25.2
     ]
    ]
   },
@@ -362,10 +404,10 @@
    ]
   },
   "print/print_standoffs-4x_ASSUME.scad": {
-   "sha256": "ad1dba33ed6afea2e57037767fd98b9ab678662d88c21673b3a1a2faf4d66c2b"
+   "sha256": "7b4ac08baf3f91a6d6b3e0066a75d8b3e66257c7e8cfb8ac73a232323b6863f4"
   },
   "print/print_standoffs-4x_ASSUME.stl": {
-   "sha256": "96467e602445ba2e9c14f4b474b9e48c98f3e6b4a9a02550ad045b376ce45cc4",
+   "sha256": "2d7bb81151700d2cf91fc26a19d16630b76130263fabe71d4d142ba2ed27445f",
    "triangles": 480,
    "bbox_mm": [
     [
@@ -378,15 +420,15 @@
     ],
     [
      0.0,
-     20.0
+     10.0
     ]
    ]
   },
   "print/print_towers-3x_VOORLOPIG.scad": {
-   "sha256": "b8c6a32897eb8c2a6c659bec7258d0d9496d65da1ff520147f0fba8c9daee2cf"
+   "sha256": "fc9e952c801f4cb6f4e717b1f3b9ee5ceaf762f2de8362c18b8e1008135901bf"
   },
   "print/print_towers-3x_VOORLOPIG.stl": {
-   "sha256": "b3d811580594774a1e3e0ac5aa1ec9b5745c1481d52ff3e5c0c4e839f3815303",
+   "sha256": "3795780f504188f9a5d55cd69bb50e3e72e04418b9e7ad464d1f780b2648d9f9",
    "triangles": 360,
    "bbox_mm": [
     [
@@ -399,18 +441,18 @@
     ],
     [
      0.0,
-     20.0
+     10.0
     ]
    ]
   },
   "provisional_VOORLOPIG.scad": {
-   "sha256": "a442ca42564c1a1f65fb9d3fa05e64b760543a87a18d7ad71a609cf4aa711ac3"
+   "sha256": "3ccda53fa058a70f4178bff2b0d3d03d1369b85e1bc552ce98d6b14882a42424"
   },
   "resistors_REFERENCE.scad": {
    "sha256": "e71f58b47c079fc28649a3935e4359ecd34e33cc6b16d6851d3622f6cb0910b6"
   },
   "standoffs_ASSUME.scad": {
-   "sha256": "49ece3c65491f956beaefb1ec5e1291fd38968c5d6526cc68393e1ab597b192c"
+   "sha256": "5c740b4f8257010cf9ec2b5cf170e9578fe203fe24d60cc2ce969a5fe96abd92"
   }
  }
 }
