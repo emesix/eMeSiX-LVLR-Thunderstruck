@@ -1,7 +1,7 @@
 {
  "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
- "generated_utc": "2026-12-15T19:50:19Z",
- "source_commit": "8e2cf03",
+ "generated_utc": "2026-12-15T22:02:42Z",
+ "source_commit": "599ebd0",
  "sources_uncommitted_at_generation": false,
  "tools": {
   "kicad-cli": "10.0.8",
@@ -13,8 +13,8 @@
   "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "191dc6c1dc04e908ffefd8c528f59ff2236baf9bc4848322f2336f88aba26bdc",
   "hardware/lc200/kicad/tools/stl_rc2.py": "efaa75826b3eb76fe835ffdc88ce9578d9d2da77d6fd3d5137b812048d2e9e60",
   "hardware/lc200/kicad/tools/panel_rc2.py": "c1479316c7fb5cd8b39f0e3282832a1d50a1475bbcd4dd1b0668f9b136297a00",
-  "hardware/lc200/kicad/tools/config_modes.py": "d9b68f92571f151c80444214fb49d1a1fd8da08eab75ea0adef54ed6acd878e2",
-  "hardware/lc200/kicad/tools/stack_study.py": "4d429077b2344c393e478bebf32b9f1fe495bfe30e48212b216a32076afeea30",
+  "hardware/lc200/kicad/tools/config_modes.py": "c0c211dc1c828ab50ebd11d736f81c64e227a11a71e874bceaed15ff4531567d",
+  "hardware/lc200/kicad/tools/stack_study.py": "64f8a794129469187776fe657b93552c6ab64f567b212b028b021d0a2427e53d",
   "hardware/lc200/kicad/tools/bracket_rc2.py": "ba9cabee8bc3b0cb110fbd582b7120e792be11ffdb19bc89a509f401b928e8e9",
   "hardware/lc200/kicad/tools/mech_rev_a.py": "9e015bb47197721d5153d38daeab819369a9e80a4cd3699e98b5b180f2eecb15"
  },
