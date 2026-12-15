@@ -10,6 +10,9 @@ KICAD = Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad"
 sys.path.insert(0, str(KICAD / "tools"))
 S = importlib.import_module("stack_study")
 D = importlib.import_module("lc200_design")
+MR = importlib.import_module("mech_rev_a")
+BR = importlib.import_module("bracket_rc2")
+CM = importlib.import_module("config_modes")
 
 FAST_OR_KELVIN = {"GATE", "GATE_H", "GATE_L", "SHUNT_KP", "SHUNT_KN", "INA_P", "INA_N", "I_FAST", "OC_N"}
 FAST_OR_KELVIN |= {"TH_HI", "TH_LO", "GATE_EN", "VS_A", "VS_B", "VS_DA"}
@@ -60,22 +63,42 @@ def test_cost_order_and_respin_saving():
     assert n_ext == S.board_parts_cost("A")[S.POWER][1] + 1  # TPS70933 on both boards
 
 
-def test_rc2_stack_fits_the_70_mm_housing():
+def test_rc2_stack_height_after_the_fit_check():  # HW-014
     h, margin = S.stack_height()
-    assert h == pytest.approx(60.5) and margin == pytest.approx(9.5)  # bracket v5, 20 mm towers, SATA (ASSUME)
-    assert S.free_above_fets() == pytest.approx(38.8)  # heatsink room if the controller stays off the FETs
+    assert h == pytest.approx(52.5) and margin == pytest.approx(17.5)  # 10 mm gap, PS401 12 mm (ASSUME) on top
+    assert h - S.TARGET_HEIGHT == pytest.approx(2.5)  # ~50: PS401 decides; with a part <= 10 mm high it is 50.5
+    assert S.stack_height(gap=20.0)[0] == pytest.approx(62.5)  # the old 20 mm stack, PS401 counted
+    assert S.ABOVE_CONTROLLER["PS401"][0] == MR.NO_MODEL_BODY["PS401"]
+    assert S.ABOVE_CONTROLLER["b2b_socket"][0] == S.BCS_BODY
+    assert S.free_above_fets() == pytest.approx(7.7)  # the controller lies over the FETs (same 50 x 82.5 outline)
 
 
-def test_bottom_entry_pins_reach_into_the_socket():  # HW-012
-    e = {k: S.b2b_engagement(v) for k, v in S.TSW_POST.items()}
-    assert e["-19"] == pytest.approx(1.77)  # too short
-    assert e["-20"] == pytest.approx(6.85)  # 20 mm gap: inside the 7.37 mm socket body, tip 0.52 mm below its top
-    assert S.BCS_BODY - e["-20"] == pytest.approx(0.52)
-    assert e["-21"] > S.BCS_BODY  # would stick out of the top of the socket
-    assert S.b2b_engagement(S.TSW_POST["-20"], gap=20.5) == pytest.approx(6.35)  # +0.5 mm
-    assert S.b2b_engagement(S.TSW_POST["-20"], gap=19.5) == pytest.approx(7.35)  # -0.5 mm: flush, so the gap
-    # must come from the metal tower (tight length tolerance), not from printed parts
-    assert S.b2b_tip_offset() == pytest.approx(0.905, abs=0.001)  # 2 deg sway on a 25.9 mm post: needs a guide
+def test_fit_check_explains_the_measured_height():  # HW-014 §1
+    e = S.fit_explanation(BR.CEIL_PRELOAD)
+    assert e["nominal"] == pytest.approx(62.5)  # mock-up top = PS401 block
+    assert e["budget_error"] == pytest.approx(2.0)  # the old 60.5 counted the SATA plug, not PS401
+    assert e["preload"] == pytest.approx(0.2)  # loose frame: the ceiling preload is not taken up
+    assert e["rest"] == pytest.approx(0.23, abs=0.005)  # left for FDM tolerance of three stacked prints
+
+
+def test_gap_is_the_smallest_standard_length_that_works():  # HW-014 §3
+    lim = S.gap_limits(CM.THREAD_MIN, CM.THREAD_STOP)
+    assert lim["parts"] == pytest.approx(4.71)  # RS101 3.0 + controller bottom 0.71 + 1.0 margin
+    assert lim["isolation"] == pytest.approx(5.75)  # 1.75 under the SYS side + 4.0 through the air
+    assert lim["tower_thread"] == pytest.approx(8.5)  # 2 x 4 mm M6 thread + 0.5 stop: rules out 8 mm
+    assert S.smallest_standard_gap(lim) == S.HEIGHT["board_gap"][0] == 10.0
+
+
+def test_bottom_entry_pins_reach_into_the_socket():  # HW-012, HW-014 §3
+    assert S.b2b_engagement(S.TSW_POST["-20"], gap=20.0) == pytest.approx(6.85)  # the accepted 20 mm design
+    assert S.tsw_post_target() == pytest.approx(15.91)  # same 6.85 mm insertion at the 10 mm gap
+    lo, hi = S.tsw_post_window()
+    assert (lo, hi) == (pytest.approx(13.56), pytest.approx(15.93))
+    assert lo <= S.tsw_post_target() <= hi
+    assert not any(lo <= c <= hi for c in S.TSW_POST.values())  # none of the three known lead styles: VERIFY print
+    assert S.b2b_engagement(S.tsw_post_target(), gap=10.5) == pytest.approx(6.35)  # +0.5 mm
+    assert S.b2b_engagement(S.tsw_post_target(), gap=9.5) == pytest.approx(7.35)  # -0.5 mm: just inside 7.37
+    assert S.b2b_tip_offset() == pytest.approx(0.556, abs=0.001)  # shorter post, less sway than 0.905 at 20 mm
 
 
 def test_rc2_cost_for_15_plus_15_boards():

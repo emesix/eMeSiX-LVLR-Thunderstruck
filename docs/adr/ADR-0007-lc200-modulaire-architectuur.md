@@ -26,7 +26,7 @@ open-source hardware, onafhankelijk van de GoodWe-behuizing.
 
 ## 2. Mechaniek
 - **De weerstanden worden rechtstreeks op het aluminium gemonteerd.** Het kunststof frame heeft alleen een positionerende, beschermende en ondersteunende functie en ligt **nooit** in het thermische pad.
-- **Drie 4 mm-banaanaansluitingen per module** (A = PWR_A, B = PWR_B, L = RES_LO; HW-013), elk op een **messing M6-toren** van 20 mm op de vermogensprint. De toren draagt de bus en neemt de insteekkracht op naar de vermogensprint en de beugel. Er komen geen insteekkrachten op soldeerverbindingen. De controller rust niet op de torens. *(Was tot 14-12: twee bussen, gedragen door het frame.)*
+- **Drie 4 mm-banaanaansluitingen per module** (A = PWR_A, B = PWR_B, L = RES_LO; HW-013), elk op een **messing M6-toren** op de vermogensprint, zo lang als de tussenruimte: 10 mm (HW-014, voorstel 15-12; was 20 mm). De toren draagt de bus en neemt de insteekkracht op naar de vermogensprint en de beugel. Er komen geen insteekkrachten op soldeerverbindingen. De controller rust niet op de torens. *(Was tot 14-12: twee bussen, gedragen door het frame.)*
 - **LOAD/BYPASS is een statische configuratie**, spanningsloos gekozen met een standaard 4 mm-dubbelstekker op A–B. Geen relais, geen extra FET's, geen automatische topologieschakeling. De centrale precheck is verplicht (HW-013 §4, §5).
 - Rond de torens op de controller komt een **3D-keepout voor geleiders**, gemeten vanaf het werkelijke metaal, inclusief montagetoleranties (optie (a), HW-013 controle 4).
 - PCB en frame worden **samen parametrisch** ontworpen (zelfde aanpak als de GPU-cassette: één parameterbestand voor KiCad-maten en OpenSCAD). De definitieve maten volgen na ontvangst van de weerstanden (O-08).

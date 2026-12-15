@@ -3,6 +3,19 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
+## Stand 15-12-2026 (RC2, PR #3): proefpassing en HW-014
+- **Proefpassing:** drie mock-ups op het GoodWe-koellichaam, gemeten 62,93 mm (MEASURED). Dat is te krap onder 70 mm.
+  Verklaring in HW-014 §1: het budget miste PS401 (+2,0), de klem lag los (+0,2) en FDM (+0,23).
+- **HW-014 (voorstel, akkoord Vincent nodig):**
+  - tussenruimte **10 mm** in plaats van 20, stack 52,5 mm;
+  - M6-torens en M3-afstandhouders van 10 mm;
+  - TSW-post C 15,91 (venster 13,56–15,93, lead style VERIFY);
+  - reservering voor koelribben onder Q101/Q102 (9,3 mm);
+  - luchtkanaal onder de vermogensprint, met luchtramen in het platform van de klem.
+  - Geen elektrische wijziging en geen verschuiving op de printen.
+- **Open voor de routing van de vermogensprint:** TP101 verplaatsen (strikte xfail) en de CA-33-vensters op RC2.
+- **STL's** voor Bambu Studio staan ook in `~/Downloads/lc200-rc2-print/` (geen repo-pad).
+
 ## Stand 14-12-2026 (RC2, PR #3)
 - **RC2 = vermogensprint (4 lagen) + controller (2 lagen), elk 50 × 82,5 mm** (HW-010; 82,5 is het minimum met dit
   frame). Stack 60,5 mm in de behuizing van 70 mm, tussenruimte 20 mm (standaard M6-toren).

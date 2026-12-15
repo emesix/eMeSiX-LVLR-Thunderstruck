@@ -103,3 +103,25 @@ def test_standoff_columns_leave_room_for_the_sata_connector():
     assert (x0, x1) == (4.0, 38.0)
     assert x1 - x0 - 2 * 3.0 == pytest.approx(28.0)  # free between the standoff keep-outs (r 3 mm)
     assert x0 - B.INSERT_D / 2 - B.PLAT_X[0] == pytest.approx(2.0)  # wall beside the insert
+
+
+def test_platform_air_windows_keep_the_clamp_and_the_inserts():  # HW-014 §5
+    px, _, r, _ = B.tower_pocket()
+    for x0, x1, z0, z1 in B.platform_windows():
+        assert x1 - x0 > 5.0 and z0 == pytest.approx(B.Z_PLAT)
+        assert B.Z_PCB - z1 == pytest.approx(B.AIR_SKIN)  # skin under the PCB
+        for xi in B.INSERT_X:  # wall to the heat-set inserts
+            assert min(abs(x0 - xi), abs(x1 - xi)) - B.INSERT_D / 2 >= B.AIR_WALL - 1e-9
+            assert not x0 < xi < x1
+        assert min(abs(x0 - px), abs(x1 - px)) - r >= B.AIR_WALL - 1e-9  # wall to the tower-L pocket
+        assert not x0 < px < x1
+        assert x1 <= px - B.NECK / 2 or x0 >= px + B.NECK / 2  # the neck (centred like the pocket) stays whole
+    assert px == pytest.approx(M.PAIR_W / 2)
+
+
+def test_channel_flow_areas():  # HW-014 §5
+    a = B.flow_areas()
+    assert a["across"] == pytest.approx(639.6)  # 12.3 mm free height x 52 mm between the sleeves
+    assert a["along_band"] == pytest.approx(144.0)  # 4 mm between ceiling and platform, beside the 6 mm neck
+    assert a["along_windows"] == pytest.approx(42.0)  # two 5.25 x 4 windows: +29 % through each clamp end
+    assert a["along"] / a["across"] < 0.3  # along the pair the clamp ends stay the bottleneck

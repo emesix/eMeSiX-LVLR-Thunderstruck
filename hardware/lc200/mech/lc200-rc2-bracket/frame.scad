@@ -20,6 +20,8 @@ module clamp() {
   translate([28.5, -7.0, 7.5]) rotate([-90, 0, 0]) cylinder(d=3.0, h=6.5, $fn=48);
   translate([4.0, -1.0, 21.8]) cylinder(d=4.0, h=6.5, $fn=48);
   translate([38.0, -1.0, 21.8]) cylinder(d=4.0, h=6.5, $fn=48);
+  translate([8.0, -7.0, 21.29]) cube([5.25, 12.0, 4.01]);
+  translate([28.75, -7.0, 21.29]) cube([5.25, 12.0, 4.01]);
  }
 }
 difference() {

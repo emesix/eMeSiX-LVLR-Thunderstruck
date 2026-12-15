@@ -9,15 +9,16 @@ Dit zijn modellen voor een **fysieke proefpassing**. Het zijn geen fabricagedata
 |---|---|---|---|
 | `print_power-board.stl` | 1 | omtrek en gaten uit de `.kicad_pcb`, 1,6 mm dik, enveloppen van onderdelen ≥ 1,5 mm hoog | uit de plaatsing |
 | `print_controller-board.stl` | 1 | idem, met kraaggaten Ø 13, randuitsparing L en keepout-ringen (0,4 mm ingegraveerd: A r 10,5, B/L r 7,0) | uit de plaatsing |
-| `print_towers-3x_VOORLOPIG.stl` | 3 torens | zeskant 10 SW × 20 mm (lengte REQ), gat 6,4 | **VOORLOPIG** |
-| `print_standoffs-4x_ASSUME.stl` | 4 | M3-afstandhouder 5,5 SW × 20, gat 3,2. Een gekochte M3 × 20 is beter | ASSUME |
+| `print_towers-3x_VOORLOPIG.stl` | 3 torens | zeskant 10 SW × 10 mm (HW-014, was 20), gat 6,4 | **VOORLOPIG** |
+| `print_standoffs-4x_ASSUME.stl` | 4 | M3-afstandhouder 5,5 SW × 10, gat 3,2. Een gekochte M3 × 10 is beter | ASSUME |
+| `print_fin-envelope_VOORLOPIG.stl` | 1 | ruimte voor koelribben onder Q101/Q102, 20,4 × 13,8 × 9,3 (HW-014 §4); onder de vermogensprint houden | **VOORLOPIG** |
 | `print_banana-bridge-set_VOORLOPIG.stl` | 1 set | 3 buskragen Ø 12 × 6,6; brug op 19,05 met pinnen Ø 4; losse stapelstift Ø 8 × 22 | **VOORLOPIG** (O-21) |
 | `print_b2b-bodies_VOORLOPIG.stl` | 1 set | TSW-lichamen 2×7/2×6 (2,54 hoog) en BCS-lichamen (7,37 hoog), gaten 1,1 | **VOORLOPIG** (HW-012) |
 | `print_lid_VOORLOPIG.stl` | 1 | deksel/patchpaneel 56 × 88,5 × 2 | **VOORLOPIG** |
 
-**Snelle maatcheck in één stuk:** `print_mockup-board-stack.stl` bevat beide printplaten met enveloppen, op de vier M3-afstandhouders (H1–H4), 50 × 82,5 × 35,2 mm.
+**Snelle maatcheck in één stuk:** `print_mockup-board-stack.stl` bevat beide printplaten met enveloppen, op de vier M3-afstandhouders (H1–H4), 50 × 82,5 × 25,2 mm (tussenruimte 10 mm, HW-014).
 - **Niet in de stapel:** de doorverbindingen tussen de printen. Dat zijn de drie torens (A, B, L), de B2B-headers en -sockets en de banaanset. Die zitten in de losse bestanden hierboven.
-- **Zo printen:** de vermogensprint ligt plat op het bed. De controller overspant de spleet van 20 mm, dus zet (tree-)support aan, alleen onder de controller.
+- **Zo printen:** de vermogensprint ligt plat op het bed. De controller overspant de spleet van 10 mm, dus zet (tree-)support aan, alleen onder de controller.
 - **Gebruik:** samen met het frame, bijvoorbeeld 3×, om omtrek, hoogte, gaten en afstanden te controleren.
 
 Ook nodig:

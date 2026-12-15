@@ -70,10 +70,19 @@ def test_a_and_b_need_a_cell_island_on_the_controller_sys_side():  # audit 14-12
 
 def test_tower_drops_little():
     r = M.tower_resistance()
-    assert r == pytest.approx(24.0e-6, rel=0.02)
+    assert r == pytest.approx(12.0e-6, rel=0.02)  # 10 mm tower (HW-014); 24 uOhm at 20 mm
     assert 28.0**2 * r < 0.02  # < 20 mW at 28 A; contact faces dominate (VERIFY, F-05)
 
 
 def test_bypass_module_is_a_few_metres_of_cable():
     assert M.cable_loop_m(M.bypass_on_resistance(hot=False)) == pytest.approx(2.8, abs=0.1)
     assert M.cable_loop_m(M.bypass_on_resistance(hot=True)) == pytest.approx(12.2, abs=0.1)  # RDS limit 4 mOhm
+
+
+def test_short_tower_keeps_enough_m6_thread():  # HW-014 §3
+    import stack_study as S
+
+    assert S.HEIGHT["board_gap"][0] == M.TOWER_L
+    assert M.tower_thread_per_side() == pytest.approx(4.75)  # 10 mm: bolt below, socket above
+    assert M.tower_thread_per_side() >= M.THREAD_MIN
+    assert M.tower_thread_per_side(8.0) < M.THREAD_MIN  # 8 mm leaves 3.75 mm per side

@@ -8,7 +8,7 @@ SHOW_LID = true;
 
 BOARD_W = 50.0; BOARD_L = 82.5; PCB = 1.6;
 Z_PWR = 27.3;         // power board bottom: profile 15 + 12.3 (bracket v5)
-GAP = 20.0;           // board gap = brass M6 tower (Vincent 14-12)
+GAP = 10.0;           // board gap = brass M6 tower (HW-014, user 15-12; was 20 mm, Vincent 14-12)
 Z_CTRL = Z_PWR + PCB + GAP;
 LID = 70.0;
 BARRIER_Y = 37.0; BARRIER_GAP = 4.0;  // controller: SYS side y < BARRIER_Y

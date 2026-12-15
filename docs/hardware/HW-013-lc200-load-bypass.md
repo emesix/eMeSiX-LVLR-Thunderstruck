@@ -1,6 +1,6 @@
 # HW-013 — LC200: LOAD/BYPASS met één print (brainstorm, 14-12-2026)
 
-Status: **architectuur vastgesteld (besluit Vincent 14-12, §8).** J107 en de modecontrole zijn ingevoerd. De plaatsing volgt bij de herplaatsing. Geen architectuurwijzigingen meer, alleen nog componentselectie, plaatsing, routing, mechanische verificatie en kwalificatie. Aanleiding: overleg tussen Vincent en
+Status: **architectuur vastgesteld (besluit Vincent 14-12, §8).** J107 en de modecontrole zijn ingevoerd. De plaatsing volgt bij de herplaatsing. Geen architectuurwijzigingen meer, alleen nog componentselectie, plaatsing, routing, mechanische verificatie en kwalificatie. *Stackhoogte en koeling na de proefpassing: HW-014 (15-12).* Aanleiding: overleg tussen Vincent en
 ChatGPT ("Universal LOAD/BYPASS Configuration"). De modus wordt spanningsloos gekozen, met mechanische aansluitingen.
 Geen relais, geen extra FET's.
 
@@ -136,7 +136,7 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 ## 4b. Besluiten en controles Vincent (14-12)
 **Besluiten:**
 - **Het deksel wordt een patchpaneel**, met gaten boven de drie torens.
-- **De tussenruimte is 20 mm**: een standaard M6-afstandsbus (`stack_study.board_gap`, was 21 mm). De stack wordt
+- *(Vervalt als bindende maat, 15-12: HW-014 stelt 10 mm voor.)* **De tussenruimte is 20 mm**: een standaard M6-afstandsbus (`stack_study.board_gap`, was 21 mm). De stack wordt
   60,5 mm, dus 9,5 mm marge onder het deksel. De koelruimte boven de FET's verandert niet (38,8 mm; de controller
   ligt niet boven de FET's).
 - **Gevolg voor HW-012:**
@@ -423,7 +423,7 @@ bus, brug en Samtec-delen gekozen zijn.
   - busbarruimte;
   - de volgorde van in- en uitbouw;
   - de luchtstroom over de FET's;
-  - ruimte voor extra koeling: 38,8 mm boven de FET's, met de controller als grens.
+  - ruimte voor extra koeling: 38,8 mm boven de FET's, met de controller als grens. *(Onjuist, 15-12: de controller ligt boven de FET's. Zie HW-014 §2 en §4.)*
 
 ## 11. Proefpassing: printbare modellen en revisie (Vincent 14-12: GO controller, STL-proefmodellen)
 Opdracht 14-12: een complete STL-set 1:1 vanuit de actuele PCB- en CAD-bestanden, voor een fysieke proefpassing. De
@@ -462,8 +462,8 @@ definitieve mechanische vrijgave volgt pas daarna. Geen architectuurwijziging, g
 | Afstand tussen de tien modules | mal (twee helften) op het koellichaam; 7,0 mm in x, 1,7 mm in het middenblok (§10) |
 | Ruimte voor busbars en bedrading | mal + `lc200-rc2_10x-envelope.stl` in de scan |
 | LOAD/BYPASS | brug op A–B; L blijft vrij; geen brug naar een buurmodule mogelijk (getest, §10) |
-| Ruimte voor extra koeling van de FET's | 38,8 mm boven de FET's tot de controller (stack_study) |
-| Luchtstroom en bouwhoogte | assemblage 60,5 mm onder het deksel van 70 mm; alleen de stapelstift steekt erdoor |
+| Ruimte voor extra koeling van de FET's | *15-12:* reservering voor koelribben onder Q101/Q102, 9,3 mm hoog (HW-014 §4); boven de FET's 7,7 mm tot de controller |
+| Luchtstroom en bouwhoogte | gemeten 62,93 mm (MEASURED, 15-12; verklaring en nieuwe stack van 52,5 mm in HW-014 §1–2); luchtkanaal onder de vermogensprint (HW-014 §5) |
 | Eén module vervangen | brug, controller en vermogensprint los zonder de buren aan te raken |
 
 **Voorlopige routing** mag parallel lopen (Vincent 14-12). Die verandert de omtrek, gaten en onderdeelposities niet.

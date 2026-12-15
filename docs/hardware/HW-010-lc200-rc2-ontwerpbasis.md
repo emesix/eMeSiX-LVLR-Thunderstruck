@@ -95,10 +95,10 @@ Rekenwerk: `hardware/lc200/kicad/tools/stack_study.py`, tests `tests/test_stack_
 | Tussen de prints (standaard M6-toren, HW-013; was 21) | 20,0 | REQ |
 | Controllerprint | 1,6 | REQ |
 | SATA-systeemconnector met stekker (§2a) | 10,0 | ASSUME |
-| **Totaal / marge tot het deksel** | **60,5 / 9,5** | `test_rc2_stack_fits_the_70_mm_housing` |
+| **Totaal / marge tot het deksel** | **60,5 / 9,5** | *vervangen (15-12): de proefpassing gaf 62,93 mm; PS401 (12) was niet meegeteld. Nieuw budget met 10 mm tussenruimte: 52,5 / 17,5, HW-014 §2* |
 
 **Gevolgen:**
-- Boven Q101/Q102 blijft ~39 mm vrij (met bracket v5, §11), mits de controller niet boven de FET's ligt. Dat is ruim genoeg voor een eventueel
+- *(15-12, HW-014 §2: de controller ligt wél boven de FET's, beide printen zijn 50 × 82,5 mm. De koelreservering ligt nu onder de vermogensprint.)* Boven Q101/Q102 blijft ~39 mm vrij (met bracket v5, §11), mits de controller niet boven de FET's ligt. Dat is ruim genoeg voor een eventueel
   koellichaam aan CHASSIS en voor luchtstroming.
 - (Vervallen door §2a: de daisy wordt een SATA-connector.) Een flatcable die recht omhoog uit de daisy komt, paste niet goed in de marge. **Haakse daisy-headers** waren de
   KISS-oplossing (componentkeuze in RC2).
@@ -239,7 +239,7 @@ LC200-waarde herrekend met de nieuwe LDO-voeding (R4).
 - **Hoogte:** de onderkant van de vermogensprint ligt op 27,3 mm (12,3 mm boven de ribben).
   - Het hoogtebudget (§3) is daarmee 60,5 mm, met 9,5 mm marge, gerekend met een haakse SATA-connector plus stekker van
     ≤ 10 mm (ASSUME, VERIFY op het gekozen onderdeel).
-  - Boven de FET's blijft 38,8 mm vrij.
+  - Boven de FET's blijft 38,8 mm vrij. *(Vervallen 15-12: 7,7 mm tot de controller, HW-014 §2.)*
 
 ## 9. Volgorde en status
 1. Generator splitsen in twee KiCad-projecten (power/controller), met de correcties uit §6 en de DfR-onderdelen.

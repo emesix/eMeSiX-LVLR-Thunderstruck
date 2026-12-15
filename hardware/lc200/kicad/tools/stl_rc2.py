@@ -11,6 +11,7 @@ Output in hardware/lc200/mech/lc200-rc2-stl/, all in one ASSEMBLY frame (mm):
 - lc200-rc2_resistors_REFERENCE.stl: the resistor pair from its measured dimensions (mech_rev_a), wires ASSUME
 - lc200-rc2_*_VOORLOPIG.stl: parts not yet chosen (O-21, HW-012): towers, sockets, bridge, TSW pins, BCS bodies
 - lc200-rc2_lid_VOORLOPIG.stl: lid at 70 mm as a patch panel
+- lc200-rc2_cooling-reservation_VOORLOPIG.stl: reserved pin-fin envelope under Q101/Q102 (HW-014 §4), not a design
 - lc200-rc2_assembly.stl: everything above in one file (the lid excluded)
 - lc200-rc2_placement-jig.stl (+ two halves for a 256 mm bed): ten pair cut-outs on the heatsink face, module
   envelopes engraved; lc200-rc2_10x-envelope.stl: ten 70 mm module envelopes on the heatsink, for scan fitting
@@ -42,13 +43,13 @@ L, W = BR.BOARD_L, BR.BOARD_W
 PX, Y0 = (W - M.PAIR_W) / 2, (L - M.BODY_L) / 2
 PCB_T = S.HEIGHT["power_pcb"][0]
 Z_PWR = sum(S.HEIGHT[k][0] for k in ("pair_profile", "gap_under_power_board"))  # 27.3
-Z_CTRL = Z_PWR + PCB_T + S.HEIGHT["board_gap"][0]  # 48.9
+Z_CTRL = Z_PWR + PCB_T + S.HEIGHT["board_gap"][0]  # 38.9 (HW-014; 48.9 with the 20 mm gap)
 LID_Z = S.HOUSING_INNER
 NO_MODEL = {"power": ("J701A", "J701B", "J201", "J202"), "controller": ("J702A", "J702B")}  # J201/J202: NTC
 # pin-header placeholders (as in RC1); J70x drawn as VOORLOPIG parts instead
 BODIES = {  # parts without a KiCad 3D model: courtyard box x height above the board top (ASSUME, VOORLOPIG)
     "power": {"RS101": M.NO_MODEL_BODY["RS101"]},
-    "controller": {"PS401": M.NO_MODEL_BODY["PS401"], "J303": S.HEIGHT["system_connector_and_plug"][0]},
+    "controller": {"PS401": M.NO_MODEL_BODY["PS401"], "J303": S.ABOVE_CONTROLLER["system_connector_and_plug"][0]},
 }
 
 
@@ -129,9 +130,7 @@ def provisional_scad() -> str:
     s += f"translate([{ax}, {ay}, {zb + 6}]) cylinder(d=8, h=22, $fn=32);\n"
     for x, y in ((ax, ay), (bx_, by_)):
         s += f"translate([{x}, {y}, {zb - 4}]) cylinder(d=4, h=4, $fn=24);\n"
-    s += (
-        "// HW-012: TSW-1xx-20 (body 2.54, post 25.91, tail 3) on the power board, BCS-1xx-PE-BE bodies (7.37) on top\n"
-    )
+    s += f"// HW-012/HW-014: TSW (body 2.54, post {S.tsw_post_target():.2f} = target for the gap, lead style VERIFY, tail 3), BCS bodies (7.37)\n"
     for half, (px1, py1) in CM.B2B.items():
         n = 7 if half == "A" else 6
         x0, y0 = w(px1 - 1.27, py1 - 1.27 + n * 2.54)
@@ -140,8 +139,25 @@ def provisional_scad() -> str:
         for r in (0, 1):
             for i in range(n):
                 x, y = w(px1 + 2.54 * r, py1 + 2.54 * i)
-                s += f"translate([{x - 0.32}, {y - 0.32}, {Z_PWR - 3}]) cube([0.64, 0.64, {3 + PCB_T + S.TSW_BODY + S.TSW_POST['-20']}]);\n"
+                s += f"translate([{x - 0.32}, {y - 0.32}, {Z_PWR - 3}]) cube([0.64, 0.64, {3 + PCB_T + S.TSW_BODY + S.tsw_post_target():.2f}]);\n"
     return s
+
+
+# HW-014 §4: reserved, NOT designed: room for an electrically isolated pin-fin heatsink under Q101/Q102 (gap pad on
+# the CA-33 mask windows, fin at CHASSIS per TS-SAFE-12). Board coordinates (x0, y0, x1, y1); height down from the
+# power board underside. Pin fins: the air comes across the pair (outer columns) or along it (middle block).
+FET_REFS = ("Q101", "Q102")
+FIN_TO_CELL_METAL = S.ISO_CLEARANCE  # ASSUME: fin (CHASSIS) to exposed cell copper / tower bolt heads, as the barrier
+FIN_TO_RESISTOR = 3.0  # PROPOSED free air between the fin tips and the resistor bodies (flow + tolerance)
+FIN_ZONE = (13.1, 49.1, 33.5, 62.9)  # PROPOSED: Q101/Q102 courtyards, cut back to 4.0 from the J102 pad (x 37.5)
+FIN_H = S.HEIGHT["gap_under_power_board"][0] - FIN_TO_RESISTOR  # 9.3
+
+
+def cooling_reservation_scad() -> str:
+    x0, y0, x1, y1 = FIN_ZONE
+    (ax, ay), (bx, by) = w(x0, y1), w(x1, y0)
+    s = "// VOORLOPIG reservation (HW-014 §4): pin-fin envelope under Q101/Q102, nothing designed or chosen\n"
+    return s + f"translate([{ax}, {ay}, {Z_PWR - FIN_H}]) cube([{bx - ax}, {by - ay}, {FIN_H}]);\n"
 
 
 def bodies_scad() -> str:
@@ -308,6 +324,10 @@ def print_parts() -> dict:
     for i in range(4):
         s += f"translate([{i * 10}, 0, 0]) {_hex(STANDOFF_AF, gap, 3.2)}\n"
     p["standoffs-4x_ASSUME"] = s
+    fx, fy = FIN_ZONE[2] - FIN_ZONE[0], FIN_ZONE[3] - FIN_ZONE[1]
+    s = "// VOORLOPIG fin envelope dummy (HW-014 §4): hold it under the power board below Q101/Q102, check the air gap\n"
+    s += f"difference() {{ cube([{fx}, {fy}, {FIN_H}]); {_mark('FIN', 3, fx / 2, fy / 2, FIN_H - 0.4)}}}\n"
+    p["fin-envelope_VOORLOPIG"] = s
     pitch = CM.BRIDGE_PITCH
     s = "// VOORLOPIG banana set (O-21 not chosen): 3 socket collars, bridge bar with pins (pins up), stacking stem\n"
     for i in range(3):  # collar: through the 13 mm controller hole onto the tower, 5 mm above the board
@@ -386,7 +406,7 @@ def main():
         parts["frame"] = tmp / "frame.scad"
         sources = {"resistors_REFERENCE": resistors_scad(),
                    "provisional_VOORLOPIG": provisional_scad() + bodies_scad(), "standoffs_ASSUME": standoffs_scad(),
-                   "lid_VOORLOPIG": lid_scad(), "placement-jig": jig_scad(), "placement-jig_left": jig_scad(part="left"),
+                   "lid_VOORLOPIG": lid_scad(), "cooling-reservation_VOORLOPIG": cooling_reservation_scad(), "placement-jig": jig_scad(), "placement-jig_left": jig_scad(part="left"),
                    "placement-jig_right": jig_scad(part="right"), "10x-envelope": envelopes_scad()}  # fmt: skip
         for name, src in sources.items():
             (tmp / f"{name}.scad").write_text(src)
@@ -394,7 +414,15 @@ def main():
         printables["print/print_mockup-board-stack"] = mockup_stack_scad(
             printables["print/print_power-board"], printables["print/print_controller-board"]
         )
-        asm = ["frame", "resistors_REFERENCE", "power", "standoffs_ASSUME", "provisional_VOORLOPIG", "controller"]
+        asm = [
+            "frame",
+            "resistors_REFERENCE",
+            "power",
+            "standoffs_ASSUME",
+            "provisional_VOORLOPIG",
+            "controller",
+            "cooling-reservation_VOORLOPIG",
+        ]
         printables.update({f"print/print_{k}": v for k, v in print_parts().items()})
         for name, src in printables.items():
             (tmp / f"{name.split('/')[-1]}.scad").write_text(src)
@@ -411,7 +439,7 @@ def main():
             outputs[dest] = {"triangles": len(tris), "bbox_mm": [[round(a, 3), round(b, 3)] for a, b in bb]}
             print(f"{name:34s} {len(tris):7d} triangles  bbox {bb}")
         for name in ("provisional_VOORLOPIG", "standoffs_ASSUME", "lid_VOORLOPIG", "placement-jig", "10x-envelope",
-                     "resistors_REFERENCE"):  # fmt: skip
+                     "resistors_REFERENCE", "cooling-reservation_VOORLOPIG"):  # fmt: skip
             (OUT / f"{name}.scad").write_text(sources[name])  # small parametric sources next to the STLs
             outputs[OUT / f"{name}.scad"] = {}
         for name, src in printables.items():  # board sources import a temporary outline: keep the parts only

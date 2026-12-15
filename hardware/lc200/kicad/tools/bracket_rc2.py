@@ -53,6 +53,8 @@ COUPON_HOLES = (3.8, 4.0, 4.2)
 WIRE_PAD_B_SHIFT = 1.75  # PROPOSED HW-013 §9: B-end wire pads bent 1.75 mm outward, tower L between them
 TOWER_BOLT_HEAD_D = 10.5  # ASSUME ISO 7380-1 M6 button head (dk), bolt under tower L (HW-013 §9)
 TOWER_BOLT_HEAD_H = 3.3  # ASSUME ISO 7380-1 M6 (k)
+AIR_WALL = 2.0  # PROPOSED HW-014 §5: wall left around inserts and the tower pocket by the platform air windows
+AIR_SKIN = 2.0  # PROPOSED HW-014 §5: platform skin left under the PCB above an air window
 
 X0 = -(CLR + SIDE_T)  # outer face of the rails / side walls (frame is 42 + 2 x 2.7 wide)
 X1 = M.PAIR_W - X0
@@ -149,6 +151,9 @@ def frame_scad() -> str:
     for x in INSERT_X:
         z = Z_PCB - INSERT_DEPTH
         s += f"  translate([{x}, {INSERT_Y}, {z}]) cylinder(d={INSERT_D}, h={INSERT_DEPTH + 1}, $fn=48);\n"
+    for x0, x1, z0, z1 in platform_windows():  # HW-014 §5: air windows along the pair
+        size = f"[{x1 - x0}, {SLEEVE - Y_OUT + 2}, {z1 - z0 + 0.01}]"
+        s += f"  translate([{x0}, {Y_OUT - 1}, {z0 - 0.01}]) cube({size});\n"
     s += " }\n}\n"
     s += "difference() {\n union() {\n  clamp();\n"
     s += f"  translate([0, {M.BODY_L}, 0]) mirror([0, 1, 0]) clamp();\n"
@@ -165,6 +170,30 @@ def frame_scad() -> str:
     s += f"  translate([{px}, {py}, {Z_PCB - depth}]) cylinder(r={r}, h={depth + 1}, $fn=64);\n"
     s += M._label(M.PAIR_W / 2, SLEEVE - 1.8, "LC200 RC2", 1.8)
     return s + "}\n"
+
+
+def platform_windows() -> list[tuple]:
+    """HW-014 §5: air windows through the PCB platform along the pair, (x0, x1, z0, z1), the same at both ends.
+    They stay AIR_WALL clear of the inserts and the tower-L pocket and leave AIR_SKIN under the board; the clamp
+    itself (ceiling, end wall, side walls, flanges, rails) is not touched."""
+    px, _, r, _ = tower_pocket()
+    x_in = (INSERT_X[0] + INSERT_D / 2 + AIR_WALL, INSERT_X[1] - INSERT_D / 2 - AIR_WALL)
+    z = (Z_PLAT, Z_PCB - AIR_SKIN)
+    return [(x_in[0], px - r - AIR_WALL, *z), (px + r + AIR_WALL, x_in[1], *z)]
+
+
+def flow_areas() -> dict:
+    """HW-014 §5: free cross-sections (mm2) of the channel between the resistor tops and the power board.
+    across: perpendicular to the pair, over the free length between the sleeves (tower bolt heads ignored);
+    along: through one clamp end, i.e. the band between ceiling and platform beside the neck, plus the windows."""
+    band = (Z_PLAT - (Z_TOP + CEIL_T)) * (M.PAIR_W - NECK)
+    windows = sum((x1 - x0) * (z1 - z0) for x0, x1, z0, z1 in platform_windows())
+    return {
+        "across": (Z_PCB - M.PROFILE) * (M.BODY_L - 2 * SLEEVE),
+        "along_band": band,
+        "along_windows": windows,
+        "along": band + windows,
+    }
 
 
 def jig_scad() -> str:

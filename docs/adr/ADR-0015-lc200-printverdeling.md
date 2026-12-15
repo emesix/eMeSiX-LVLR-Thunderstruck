@@ -56,3 +56,6 @@ varianten onderzoeken:
 - TOLL-MOSFET's blijven. Geen nieuwe koelconstructies: eerst meten (O-35).
 - 15 complete sets: 10 operationeel, 5 reserve/ontwikkeling, 2 daarvan voor kwalificatie.
 - Geen bestelling of merge zonder Vincent.
+- *Aanvulling 15-12 (HW-014, voorstel):* na de proefpassing gaat de tussenruimte van 20 naar 10 mm (stack 52,5 mm) en
+  komt er een reservering voor koelribben onder de FET's met een luchtkanaal onder de vermogensprint. De printverdeling
+  verandert niet.

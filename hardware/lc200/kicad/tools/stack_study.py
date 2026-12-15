@@ -135,26 +135,78 @@ def respin_cost(variant: str, board: str) -> tuple[float, float]:
 
 # ---------------------------------------------------------------- RC2 (ADR-0015 accepted 13-12): height budget, cost
 HOUSING_INNER = 70.0  # REQ Vincent 13-12: inner height of the housing
-HEIGHT = {  # mm, bottom to top; (value, tag)
+HEIGHT = {  # mm, bottom to top up to the controller top; (value, tag)
     "pair_profile": (15.0, "MEASURED"),  # PR #2 addendum (mech_rev_a.PROFILE)
     "gap_under_power_board": (12.3, "PROPOSED"),  # bracket_rc2 v5: platform top at 27.3 mm = profile 15 + 12.3
     "power_pcb": (1.6, "REQ"),
-    "board_gap": (20.0, "REQ"),  # standard 20 mm M6 standoff = power tower (Vincent 14-12, HW-013); was 21
+    # HW-014 (user 15-12, after the fit check): 10 mm, the smallest standard length that keeps 4 mm of M6 thread per
+    # side in the tower (config_modes.tower_thread_per_side). Was 20.0 REQ (Vincent 14-12, HW-013 §4b).
+    "board_gap": (10.0, "PROPOSED"),
     "controller_pcb": (1.6, "REQ"),
-    "system_connector_and_plug": (10.0, "ASSUME"),  # SATA power, right-angle, with plug (HW-010 §2a): VERIFY
 }
+ABOVE_CONTROLLER = {  # tallest parts on the controller top; the stack ends at the highest one
+    "PS401": (12.0, "ASSUME"),  # = mech_rev_a.NO_MODEL_BODY["PS401"], no KiCad model (test_stack_study)
+    "system_connector_and_plug": (10.0, "ASSUME"),  # SATA power, right-angle, with plug (HW-010 §2a): VERIFY
+    "b2b_socket": (7.37, "VERIFY"),  # = BCS_BODY
+}
+TARGET_HEIGHT = 50.0  # REQ user 15-12: nominal module height ~50 mm, without optional extra cooling
 
 
-def stack_height() -> tuple[float, float]:
-    """(stack height, margin to the housing lid) in mm."""
-    h = sum(v for v, _ in HEIGHT.values())
+def stack_height(gap: float | None = None) -> tuple[float, float]:
+    """(stack height up to the tallest controller part, margin to the housing lid) in mm.
+
+    Until 15-12 this summed the SATA plug (10 mm) as the top and missed PS401 (12 mm): 60.5 instead of 62.5 (HW-014)."""
+    h = sum(v for k, (v, _) in HEIGHT.items() if k != "board_gap")
+    h += HEIGHT["board_gap"][0] if gap is None else gap
+    h += max(v for v, _ in ABOVE_CONTROLLER.values())
     return h, HOUSING_INNER - h
 
 
+# --- fit check 15-12 (HW-014 §1): three mock-ups (20 mm gap) on the GoodWe heatsink
+FIT_TOP_MEASURED = 62.93  # MEASURED user 15-12, caliper, heatsink face to the top of the PS401 block
+FIT_GAP = 20.0  # gap of the printed mock-up (print_mockup-board-stack, 6c508e0)
+
+
+def fit_explanation(ceiling_preload: float) -> dict:
+    """Split the measured mock-up height: nominal model, ceiling preload not taken up, rest (print tolerance)."""
+    nominal = stack_height(FIT_GAP)[0]
+    return {
+        "nominal": nominal,
+        "budget_error": ABOVE_CONTROLLER["PS401"][0] - ABOVE_CONTROLLER["system_connector_and_plug"][0],
+        "preload": ceiling_preload,  # loose mock-up: the flange screws do not press the ceiling 0.2 mm down
+        "rest": FIT_TOP_MEASURED - nominal - ceiling_preload,
+    }
+
+
 def free_above_fets(fet_height: float = 2.3) -> float:
-    """Room above Q101/Q102 with the controller off the FETs (HW-009 §9). TOLL body 2.3 mm (ASSUME)."""
-    under = sum(HEIGHT[k][0] for k in ("pair_profile", "gap_under_power_board", "power_pcb"))
-    return HOUSING_INNER - under - fet_height
+    """Room above Q101/Q102 up to the controller underside. TOLL body 2.3 mm (ASSUME).
+
+    Since RC2 both boards are 50 x 82.5 mm, so the controller IS above the FETs (HW-014 §2; the old "38.8 mm with the
+    controller off the FETs" from HW-009 §9 no longer applied)."""
+    return HEIGHT["board_gap"][0] - fet_height
+
+
+# --- vertical clearances in the gap (HW-014 §3)
+POWER_TOP_MAX = 3.0  # ASSUME RS101 body (mech_rev_a.NO_MODEL_BODY), the tallest part on the power board top
+CTRL_BOTTOM_MAX = 0.71  # from the KiCad models of the controller bottom side (test_stl_rc2 scans the STL)
+POWER_TOP_UNDER_SYS = 1.75  # tallest power-board part (KiCad models) under the controller SYS side (test_stl_rc2)
+MECH_MARGIN = 1.0  # ASSUME free air between the tallest parts, incl. board bow and stack tolerance
+ISO_CLEARANCE = 4.0  # REQ = config_modes.BARRIER_GAP, applied through the air: cell parts <-> controller SYS side
+STANDARD_LENGTHS = (8.0, 10.0, 12.0, 15.0, 20.0)  # ASSUME stock lengths of M3 and M6 hex standoffs (VERIFY supplier)
+
+
+def gap_limits(thread_min: float, thread_stop: float, power_top_under_sys: float = POWER_TOP_UNDER_SYS) -> dict:
+    """Lower limits for the board gap (mm) from parts, isolation and the M6 tower thread."""
+    return {
+        "parts": POWER_TOP_MAX + CTRL_BOTTOM_MAX + MECH_MARGIN,
+        "isolation": power_top_under_sys + ISO_CLEARANCE,
+        "tower_thread": 2 * thread_min + thread_stop,
+    }
+
+
+def smallest_standard_gap(limits: dict) -> float:
+    need = max(limits.values())
+    return min(x for x in STANDARD_LENGTHS if x >= need)
 
 
 # Board-to-board option (HW-012, Vincent 14-12): long male pins from the power board up through the controller into a
@@ -163,6 +215,9 @@ TSW_BODY = 2.54  # VERIFY Samtec TSW print: plastic body .100"
 TSW_POST = {"-19": 20.83, "-20": 25.91, "-21": 30.99}  # VERIFY TSW print table 1, "C" post length (straight)
 TSW_SWAY_DEG = 2.0  # VERIFY TSW print: "2 max sway (either direction)"
 BCS_BODY = 7.37  # VERIFY Samtec BCS print: body height -PE/-TE/-DE
+B2B_ENGAGEMENT = 6.85  # PROPOSED nominal post length inside the socket (as accepted for the 20 mm gap, HW-012)
+B2B_ENGAGEMENT_MIN = 4.0  # ASSUME minimum insertion in the BCS (VERIFY BCS print)
+STACK_TOL = 0.5  # ASSUME +-mm on the board gap (tower length + seating)
 
 
 def b2b_engagement(post: float, gap: float | None = None) -> float:
@@ -171,8 +226,23 @@ def b2b_engagement(post: float, gap: float | None = None) -> float:
     return TSW_BODY + post - gap - HEIGHT["controller_pcb"][0]
 
 
-def b2b_tip_offset(post: float = TSW_POST["-20"]) -> float:
+def tsw_post_target(gap: float | None = None) -> float:
+    """C post length that gives the nominal engagement at this gap."""
+    gap = HEIGHT["board_gap"][0] if gap is None else gap
+    return B2B_ENGAGEMENT + gap + HEIGHT["controller_pcb"][0] - TSW_BODY
+
+
+def tsw_post_window(gap: float | None = None) -> tuple[float, float]:
+    """(min, max) C post length: >= minimum insertion at gap + tol, tip not above the socket at gap - tol."""
+    gap = HEIGHT["board_gap"][0] if gap is None else gap
+    lo = B2B_ENGAGEMENT_MIN + gap + STACK_TOL + HEIGHT["controller_pcb"][0] - TSW_BODY
+    hi = BCS_BODY + gap - STACK_TOL + HEIGHT["controller_pcb"][0] - TSW_BODY
+    return lo, hi
+
+
+def b2b_tip_offset(post: float | None = None) -> float:
     """Worst-case lateral offset of the post tip from the print's sway tolerance, in mm."""
+    post = tsw_post_target() if post is None else post
     return post * math.tan(math.radians(TSW_SWAY_DEG))
 
 
@@ -200,6 +270,8 @@ def main():
         print(f"  15 sets: {lo:.0f}-{hi:.0f} USD = {lo / SETS:.1f}-{hi / SETS:.1f} USD/set")
     h, m = stack_height()
     print(f"RC2 stack {h:.1f} mm, margin {m:.1f} mm; above FETs {free_above_fets():.1f} mm; cost {rc2_cost()}")
+    gap = HEIGHT["board_gap"][0]
+    print(f"TSW post for the {gap} mm gap: target {tsw_post_target():.2f}, window {tsw_post_window()}")
 
 
 if __name__ == "__main__":

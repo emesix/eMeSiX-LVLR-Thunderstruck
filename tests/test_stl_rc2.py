@@ -14,6 +14,8 @@ CM = importlib.import_module("config_modes")
 PN = importlib.import_module("panel_rc2")
 S = importlib.import_module("stack_study")
 ST = importlib.import_module("stl_rc2")
+BR = importlib.import_module("bracket_rc2")
+parse = importlib.import_module("check_netlist").parse
 OUT = ST.OUT
 
 
@@ -23,9 +25,10 @@ def _bbox(name):
 
 def test_stack_heights_match_the_stack_study():
     assert pytest.approx(27.3) == ST.Z_PWR
-    assert pytest.approx(48.9) == ST.Z_CTRL
-    assert ST.Z_CTRL + ST.PCB_T + S.HEIGHT["system_connector_and_plug"][0] == pytest.approx(60.5)
-    assert pytest.approx(9.5) == ST.LID_Z - 60.5
+    assert pytest.approx(38.9) == ST.Z_CTRL  # HW-014: 10 mm gap (48.9 with 20 mm)
+    top = ST.Z_CTRL + ST.PCB_T + max(v for v, _ in S.ABOVE_CONTROLLER.values())
+    assert top == pytest.approx(S.stack_height()[0]) == pytest.approx(52.5)
+    assert pytest.approx(17.5) == ST.LID_Z - top
 
 
 def test_board_stls_sit_at_their_height():
@@ -117,7 +120,7 @@ def test_print_parts_lie_flat_and_keep_their_lengths():
     for rel, info in m.items():
         if rel.startswith("print/") and rel.endswith(".stl"):
             assert info["bbox_mm"][2][0] == pytest.approx(0, abs=1e-3), rel  # on the bed
-    assert m["print/print_towers-3x_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(gap)  # 20 mm, REQ
+    assert m["print/print_towers-3x_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(gap)  # 10 mm (HW-014)
     assert m["print/print_standoffs-4x_ASSUME.stl"]["bbox_mm"][2][1] == pytest.approx(gap)
     assert m["print/print_b2b-bodies_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(S.BCS_BODY)
     for board in ("power", "controller"):
@@ -165,3 +168,83 @@ def test_mockup_stack_is_both_boards_on_the_standoffs_without_links():
     assert z1 == pytest.approx(ctrl_top + ST.BODIES["controller"]["PS401"], abs=0.01)  # nothing above PS401
     src = ST.mockup_stack_scad("", "")
     assert src.count("$fn=6") == 4  # four M3 standoffs only: towers, B2B and banana set are not in the stack
+
+
+def _height_grid(tris, top: bool):
+    """Per 1 mm cell: highest (top) or lowest point of the triangles touching it."""
+    g = {}
+    for t in tris:
+        xs, ys, zs = zip(*t, strict=True)
+        z = max(zs) if top else min(zs)
+        for ix in range(math.floor(min(xs)), math.ceil(max(xs))):
+            for iy in range(math.floor(min(ys)), math.ceil(max(ys))):
+                k = (ix, iy)
+                g[k] = max(g.get(k, -1e9), z) if top else min(g.get(k, 1e9), z)
+    return g
+
+
+def test_parts_in_the_gap_match_the_stack_budget():  # HW-014 §3
+    top_p = ST.Z_PWR + ST.PCB_T
+    hp = {k: v - top_p for k, v in _height_grid(M.read_stl(OUT / "lc200-rc2_power.stl"), True).items() if v > top_p}
+    dc = {k: ST.Z_CTRL - v for k, v in _height_grid(M.read_stl(OUT / "lc200-rc2_controller.stl"), False).items()}
+    dc = {k: v for k, v in dc.items() if v > 0}
+    assert max(hp.values()) <= S.POWER_TOP_MAX  # KiCad models; RS101 (no model) is the 3.0 mm budget itself
+    assert ST.BODIES["power"]["RS101"] == S.POWER_TOP_MAX
+    assert max(dc.values()) <= S.CTRL_BOTTOM_MAX
+    sys_y = ST.L - CM.BARRIER_Y  # controller SYS side (board y < BARRIER_Y) in assembly y
+    assert max(v for (_, y), v in hp.items() if y >= sys_y) <= S.POWER_TOP_UNDER_SYS
+    gap = ST.Z_CTRL - top_p
+    assert gap - max(hp.get(k, 0) + dc.get(k, 0) for k in set(hp) | set(dc)) >= S.MECH_MARGIN
+
+
+def _bottom_metal(refs_prefix):
+    """Bottom-side pads of the power board: (ref, x0, y0, x1, y1) in board coordinates, square around each pad."""
+    out = []
+    for fp in parse(ST.PCBS["power"][0].read_text())[1:]:
+        if not (isinstance(fp, list) and fp and fp[0] == "footprint"):
+            continue
+        ref = next((x[2] for x in fp if isinstance(x, list) and x[:2] == ["property", "Reference"]), "")
+        if not ref.startswith(refs_prefix):
+            continue
+        at = next(x for x in fp if isinstance(x, list) and x[0] == "at")
+        fx, fy = float(at[1]), float(at[2])
+        th = math.radians(float(at[3])) if len(at) > 3 else 0.0
+        for pad in (x for x in fp if isinstance(x, list) and x and x[0] == "pad"):
+            layers = next(x for x in pad if isinstance(x, list) and x and x[0] == "layers")
+            if not any(lay in ("B.Cu", "*.Cu") for lay in layers[1:]):
+                continue
+            pat = next(x for x in pad if isinstance(x, list) and x[0] == "at")
+            size = next(x for x in pad if isinstance(x, list) and x[0] == "size")
+            lx, ly = float(pat[1]), float(pat[2])
+            px = fx + lx * math.cos(th) + ly * math.sin(th)
+            py = fy - lx * math.sin(th) + ly * math.cos(th)
+            h = max(float(size[1]), float(size[2])) / 2
+            out.append((ref, px - h, py - h, px + h, py + h))
+    return out
+
+
+def _rect_gap(a, b):
+    dx = max(b[0] - a[2], a[0] - b[2], 0)
+    dy = max(b[1] - a[3], a[1] - b[3], 0)
+    return math.hypot(dx, dy)
+
+
+def test_fin_reservation_sits_under_the_fets_and_clear_of_the_towers():  # HW-014 §4
+    fz = ST.FIN_ZONE
+    assert fz[1] < 56.0 < fz[3] and fz[0] < 18.4 and fz[2] > 31.6  # under both FET centres
+    for ref, *r in _bottom_metal(("J10",)):  # tower pads (PWR_A/B, RES_LO) and wire pads: cell potential
+        assert _rect_gap(fz, r) >= ST.FIN_TO_CELL_METAL - 1e-6, ref
+    for t, (bx, by) in CM.TERMINALS.items():  # tower bolt heads under the board
+        head = (bx - BR.TOWER_BOLT_HEAD_D / 2, by - BR.TOWER_BOLT_HEAD_D / 2,
+                bx + BR.TOWER_BOLT_HEAD_D / 2, by + BR.TOWER_BOLT_HEAD_D / 2)  # fmt: skip
+        assert _rect_gap(fz, head) >= ST.FIN_TO_CELL_METAL, t  # square around the round head: conservative
+    assert pytest.approx(9.3) == ST.FIN_H
+    assert pytest.approx(ST.FIN_TO_RESISTOR) == ST.Z_PWR - ST.FIN_H - M.PROFILE
+    (x0, x1), (y0, y1), (z0, z1) = _bbox("cooling-reservation_VOORLOPIG")
+    assert (z0, z1) == (pytest.approx(ST.Z_PWR - ST.FIN_H), pytest.approx(ST.Z_PWR))
+
+
+@pytest.mark.xfail(strict=True, reason="HW-014 §4: test pads under/next to the fin zone move at the power routing")
+def test_fin_reservation_is_clear_of_test_pads():
+    for ref, *r in _bottom_metal(("TP",)):
+        assert _rect_gap(ST.FIN_ZONE, r) >= ST.FIN_TO_CELL_METAL, ref
