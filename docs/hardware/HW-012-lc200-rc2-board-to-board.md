@@ -45,7 +45,7 @@ Samtec-prints zelf zijn als vertrouwelijk gemerkt en staan daarom niet in de rep
   - Daar staan nu signaalonderdelen (bijv. U201). Die moeten toch verhuizen: RA-002 M3 wil de INA naast de
     Kelvin-pads.
 - **Hoogte:** de socket (7,37 mm) op de controller is lager dan de SATA-connector met stekker (10 mm ASSUME), dus het
-  hoogtebudget verandert niet. *(15-12, HW-014 §3: tussenruimte 10 mm; nodig is een TSW met post-lengte C 15,91 mm,
+  hoogtebudget verandert niet. *(15-12, HW-014 §3 en §7: tussenruimte 10 mm, vastgesteld; nodig is een TSW met post-lengte C 15,91 mm,
   venster 13,56–15,93 mm. De lead style volgt uit de TSW-print: VERIFY. TSW-20 past dan niet meer.)*
   - Onder de controller hangt niets meer: geen box-header van 9,2 mm, geen stekker, geen kabel.
   - De pinstaarten steken ~3 mm onder de vermogensprint uit (VERIFY). Daaronder is 12,3 mm vrij.

@@ -148,6 +148,9 @@ reserve-I/O.
 ## 7. Thermische kwalificatie (op de 2 kwalificatie-exemplaren)
 - 28,0 A DC maximaal per LC200 (CA-44): continu apart kwalificeren met IR of thermokoppel op Q101/Q102, RS101 en de
   MCU-zone (O-35).
+- **Lucht:** meet bij elke thermische meting ook de in- en uitgaande luchttemperatuur (thermokoppel in de luchtstroom vóór
+  en na de module, besluit Vincent 15-12, HW-014 §7). Zo is de temperatuurstijging van de componenten terug te rekenen
+  naar de lucht die ze werkelijk krijgen, met en zonder centrale ventilator.
 - 39,6 A piek: alleen voor toekomstige AC-configuraties, als puls.
 - De primaire toepassing blijft kortstondige startmotorbelasting.
 - **Heartbeat-foutproef** (§2a): bron los met maximaal RS-485-verkeer, en HEARTBEAT kortgesloten naar A en naar B.

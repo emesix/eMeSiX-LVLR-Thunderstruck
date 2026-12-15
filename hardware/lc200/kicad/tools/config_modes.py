@@ -98,7 +98,7 @@ def clamp_inside_fet_rating(i_peak: float) -> bool:
 RHO_BRASS = 7.0e-8  # ASSUME ohm*m, CuZn39Pb3 order of magnitude (alloy of the chosen standoff: VERIFY)
 HEX_AF = 10.0  # VERIFY mm, common M6 standoff
 BORE = 6.0  # ASSUME mm, conservative: treat the M6 thread as a 6 mm through bore
-TOWER_L = 10.0  # PROPOSED = stack_study board gap (HW-014, user 15-12); was 20.0 (Vincent 14-12)
+TOWER_L = 10.0  # REQ = stack_study board gap (HW-014, GO Vincent 15-12); was 20.0 (Vincent 14-12)
 THREAD_MIN = 4.0  # ASSUME M6 engagement per side in the brass tower: 4 full threads at pitch 1.0 (VERIFY torque test)
 THREAD_STOP = 0.5  # ASSUME free space between the bolt end and the socket stud inside the tower
 

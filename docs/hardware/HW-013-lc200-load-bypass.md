@@ -136,7 +136,7 @@ gereedschap te wisselen en heeft bovenop een stapelbus voor de aanvoerkabel.
 ## 4b. Besluiten en controles Vincent (14-12)
 **Besluiten:**
 - **Het deksel wordt een patchpaneel**, met gaten boven de drie torens.
-- *(Vervalt als bindende maat, 15-12: HW-014 stelt 10 mm voor.)* **De tussenruimte is 20 mm**: een standaard M6-afstandsbus (`stack_study.board_gap`, was 21 mm). De stack wordt
+- *(Vervallen als bindende maat, 15-12: 10 mm, besluit Vincent, HW-014 §7.)* **De tussenruimte is 20 mm**: een standaard M6-afstandsbus (`stack_study.board_gap`, was 21 mm). De stack wordt
   60,5 mm, dus 9,5 mm marge onder het deksel. De koelruimte boven de FET's verandert niet (38,8 mm; de controller
   ligt niet boven de FET's).
 - **Gevolg voor HW-012:**

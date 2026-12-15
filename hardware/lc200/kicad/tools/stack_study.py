@@ -141,7 +141,7 @@ HEIGHT = {  # mm, bottom to top up to the controller top; (value, tag)
     "power_pcb": (1.6, "REQ"),
     # HW-014 (user 15-12, after the fit check): 10 mm, the smallest standard length that keeps 4 mm of M6 thread per
     # side in the tower (config_modes.tower_thread_per_side). Was 20.0 REQ (Vincent 14-12, HW-013 §4b).
-    "board_gap": (10.0, "PROPOSED"),
+    "board_gap": (10.0, "REQ"),  # Vincent 15-12: GO 10 mm (HW-014 §7)
     "controller_pcb": (1.6, "REQ"),
 }
 ABOVE_CONTROLLER = {  # tallest parts on the controller top; the stack ends at the highest one

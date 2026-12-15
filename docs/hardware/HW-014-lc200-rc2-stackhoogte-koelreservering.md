@@ -1,9 +1,9 @@
 # HW-014 — LC200 RC2: stackhoogte en koelreservering na de proefpassing (15-12-2026)
 
-Status: **voorstel (PROPOSED)**, opdracht van de gebruiker op 15-12, na de fysieke proefpassing. Dit is een mechanische
+Status: **vastgesteld: GO van Vincent op 15-12 voor 10 mm (§7)**. Opdracht van de gebruiker op 15-12, na de fysieke proefpassing. Dit is een mechanische
 en thermische optimalisatie. De elektrische architectuur verandert niet: geen nieuwe functies, geen extra
 beveiligingen, geen andere printverdeling (ADR-0015 blijft). Geen bestelling, geen merge. De tussenruimte van 20 mm
-(Vincent 14-12, HW-013 §4b) vervalt als bindende ontwerpmaat. De nieuwe waarde wordt pas vastgesteld na akkoord van Vincent.
+(Vincent 14-12, HW-013 §4b) vervalt als bindende ontwerpmaat. De nieuwe waarde van 10 mm is op 15-12 vastgesteld (§7).
 
 Rekenwerk:
 - `stack_study.py`: hoogtebudget, ondergrenzen van de tussenruimte, TSW-pinlengte;
@@ -142,7 +142,8 @@ Een rechte luchtstroom gaat dus bij één groep dwars door de modules en bij de 
   - De vier middenmodules krijgen langsstroom door twee klemeinden: 186 mm². Dat is de flessenhals (< 30 % van dwars).
 - **Alternatief:** een eigen luchtgeleiding of plenum per groep. Dat hoort bij het koelontwerp na O-35, niet nu.
 - **Warme lucht:** de lucht in het kanaal strijkt over de weerstandslichamen en wordt daar voorverwarmd. Geforceerde
-  koeling is effectiever dan vrije convectie, maar de FET's krijgen geen koude lucht. Meten (O-35).
+  koeling is effectiever dan vrije convectie, maar de FET's krijgen geen koude lucht. Meten (O-35), met de in- en
+  uitgaande luchttemperatuur (§7).
 
 **Klemconstructie geoptimaliseerd** (`platform_windows`, `test_platform_air_windows_keep_the_clamp_and_the_inserts`):
 - Er zijn twee luchtramen van 5,25 × 4 mm door elk printplatform, in de lengte van het paar. Dat geeft +29 %
@@ -156,7 +157,7 @@ Een rechte luchtstroom gaat dus bij één groep dwars door de modules en bij de 
 
 ## 6. Wat veranderd is en wat open blijft
 **Veranderd:**
-- `stack_study`: `board_gap` 10 (PROPOSED), `ABOVE_CONTROLLER`, fitverklaring, ondergrenzen, TSW-venster;
+- `stack_study`: `board_gap` 10 (REQ sinds 15-12, §7), `ABOVE_CONTROLLER`, fitverklaring, ondergrenzen, TSW-venster;
 - `config_modes.TOWER_L` is 10, plus het draadmodel;
 - `bracket_rc2`: luchtramen;
 - `stl_rc2`: hoogtes, TSW-pinnen, koelreservering en dummy;
@@ -168,7 +169,25 @@ Een rechte luchtstroom gaat dus bij één groep dwars door de modules en bij de 
 - minimale BCS-insteek;
 - beschikbaarheid van M6-torens van 10 mm en M3-afstandhouders van 10 mm;
 - hoogte van PS401;
+- M6-schroefdraadverbinding in de toren van 10 mm (draaglengte en aanhaalmoment, 4,0 mm per kant is ASSUME);
 - isolatieafstand cel ↔ CHASSIS voor een koellichaam;
 - TP101 verplaatsen en de CA-33-vensters op de RC2-vermogensprint (routing);
-- akkoord van Vincent op 10 mm;
 - een nieuwe proefpassing met de mock-ups van 10 mm.
+
+## 7. Besluit Vincent (15-12-2026)
+- **GO voor 10 mm PCB-tussenruimte als nieuwe nominale ontwerpmaat.** `stack_study.board_gap` en
+  `config_modes.TOWER_L` zijn nu REQ.
+- **Bouwhoogte 52,5 mm is acceptabel.** Blijkt PS401 lager, dan is dat meegenomen winst. Geen componentwijziging
+  alleen om de laatste 2,5 mm naar 50 mm te halen.
+- **Behouden:** de koelribreservering (§4), de luchtramen in de klem (§5) en de mogelijkheid voor centrale geforceerde
+  koeling (§5).
+- **Nog verifiëren (VERIFY, vóór de mechanische vrijgave):**
+  1. de werkelijke PS401-hoogte (datasheet of meting; `ABOVE_CONTROLLER["PS401"]`, nu 12 ASSUME);
+  2. de Samtec-pinlengte: TSW-lead style met C binnen 13,56–15,93 mm, plus de minimale BCS-insteek (§3);
+  3. de M6-schroefdraadverbinding in de toren van 10 mm: 4,75 mm draad per kant, minimaal 4,0 ASSUME (§3);
+  4. de isolatieafstand cel ↔ CHASSIS voor koelribben of een koellichaam (4,0 mm ASSUME, §4).
+- **Thermische kwalificatie** meet ook de **in- en uitgaande luchttemperatuur** (HW-010 §7).
+- De vermogensprint mag verder worden gerouteerd. TP101 uit de koelzone en de CA-33-vensters horen daarbij.
+- De gebruiker voert de nieuwe fysieke proefpassing uit met de beschikbare STL's (`~/Downloads/lc200-rc2-print/`).
+- **Geen verdere mechanische optimalisatie** zonder concrete aanleiding uit die proefpassing. Geen bestelling, geen
+  merge.
