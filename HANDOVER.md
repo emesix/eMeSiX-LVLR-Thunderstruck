@@ -21,6 +21,10 @@ opdracht. Volgende fase: de hoofdcontroller, zie **`HANDOVER-MAIN-CONTROLLER.md`
 | Handassemblage | `docs/hardware/WI-001-lc200-rc2-handassemblage.md` (Sn63Pb37/Sn60Pb40, voorlopige temperaturen) |
 | Kosten 15 sets | ≈ $530–615 exclusief btw, ≈ $35–41 per module (printen en verzending ASSUME, exacte prijs uit de offerte) |
 
+**Administratieve overdracht:** commit `e289474` (afsluiting en besluit HC-1), regressie vastgelegd in `5a04638`:
+488 passed, 3 xfailed; ruff schoon; generator reproduceert; ERC ×3 = 0; DRC + pariteit ×3 = 0/0/0. Deze regel is
+daarna toegevoegd.
+
 **Fabricagekandidaat getagd:** `lc200-rc2-fab-candidate` → `04c0b4f`.
 - Het is de commit waarop de regressie draaide.
 - KiCad-bestanden en fab-pakket zijn identiek aan broncommit `2a6e2db`. Daarna zijn alleen de STL's en één STL-test
