@@ -11,6 +11,7 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   Vincent); de controller is opnieuw gerouteerd (sweepuitkomst `passes` 50).
 - **F-3:** eerst de DFM-beoordeling van de Gerbers door JLCPCB in de offerte (I-4), geen strengere regels vooraf.
 - **F-4:** LED-polariteit expliciet in `*_polarity.csv`, getest tegen de CPL.
+- **Handassemblage:** `docs/hardware/WI-001-lc200-rc2-handassemblage.md` (Sn63Pb37, voorlopige temperaturen).
 - **Kosten 15 sets:** ≈ $530–615 exclusief btw (printen en verzending ASSUME). Exacte prijs volgt uit de offerte.
 - **Niet bestellen, niet mergen** zonder Vincents expliciete opdracht.
 
