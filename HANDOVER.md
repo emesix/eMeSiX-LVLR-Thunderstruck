@@ -9,8 +9,12 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Route A gekozen:** MCB (hoofdcontroller, `SYS_GND`) + CH11-print (CH11 + IMD, `ISO_GND_11`) via JLCPCB; zekering,
   scheider en busbars los ingekocht; MSP alleen een aansluiting.
 - **Voorstel, niet aanvaard:** `docs/hardware/HW-017-hoofdcontroller-systeemarchitectuur.md` (architectuur, interfaces,
-  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-25). Rekenwerk: `main_controller.py`,
+  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-26). Rekenwerk: `main_controller.py`,
   `tests/test_main_controller.py`.
+- **Review ChatGPT op PR #4 verwerkt (16-12):** AGREE met route A; vier correcties (CA-51…CA-56): de verificatie
+  vergelijkt nu CH11-U én -I per masker met nulpunt- en geldigheidscontrole; bankstroom zonder MSP 279,8 A DC /
+  395,7 A piek; N-1 per pad en bron (`residual_path_verdict`); heartbeatherstel pas na verse bevestiging van alle
+  modules (S-26). Open punten O-56…O-60. Volgende stap na de besluiten: requirements en componentselectie.
 - **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), D-14 (bedrag), N-1…N-4 (HW-017 §8).
 - Geen componentselectie vóór die besluiten.
 

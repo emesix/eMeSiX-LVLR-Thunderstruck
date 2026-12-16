@@ -25,6 +25,17 @@ RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdco
 
 Geplande besteldatum LC200 RC2: **16-01-2027**. Niet bestellen zonder Vincents expliciete opdracht.
 
+## Hoofdcontroller: open punten uit de review van PR #4 (16-12-2026)
+Architectuur: HW-017, faalwijzen: SFMEA-001. Correcties in het register CA-51…CA-56.
+
+| ID | Onderwerp | Wat is nodig | Blokkeert |
+|---|---|---|---|
+| O-56 | Laag stroombereik CH11 via de RD6006-uitlezing (N-2 optie 3) | meting tegen een onafhankelijke referentie: nulpunt, punten tot 3 A, σ, offset, herhaalbaarheid, insteltijd, CV/CC, uitlezing per masker, linkuitval | CH11-schema (DNP-terugval optie 2) |
+| O-57 | IMD-dekking | wat de brug ziet met de scheider open/dicht; zwevende segmenten achter open cellen via de V-sense-delers kwantificeren (HW-017 §5.1, S-15) | CH11-schema |
+| O-58 | Heartbeat: foutisolatie en herstel | HW-010 §7 op beide armen met verkeer; laatste flank, opstart, afvaltijd; herstelproef met hoog gehouden `GATE_CMD` (S-5, S-6, S-26) | kwalificatie, firmware |
+| O-59 | Gedeeld domein CH11 + IMD | referentieverschuiving met geldige frames, stilstaande data, open Kelvin-draad apart beproeven (S-13, D-10) | kwalificatie |
+| O-60 | Aansluiting RD6006 en onbedoelde retouren | aansluitwijze tijdens de topologietest; retour via USB/netaarde van de RD6006, scoopaarde (HW-017 §5.1) | CH11-schema |
+
 ## Register (historie, stand tot 13-12-2026)
 
 | ID | Onderwerp | Wat is nodig | Blokkeert |

@@ -36,6 +36,7 @@ class Tolerance:
     abs_v: float = 0.10  # V
     abs_i: float = 0.20  # A  (5 sigma of sigma_i: keeps false rejects negligible over ~500 comparisons)
     rel: float = 0.05
+    zero_abs_i: float = 0.50  # A  raw all-OFF current must be a plausible offset (> offset_i + noise) - ASSUME
 
 
 def instance(n: int, hw: Hardware, ts: TestSetup, rng: random.Random) -> tuple[dict[int, float], dict[int, float]]:
@@ -75,6 +76,16 @@ def verify(
     """
     full = 2**n - 1
     issues = []
+    values = [x for cells, src in data for x in (*(c for cell in cells for c in cell), *src)]
+    if len(data) != len(masks) or any(len(cells) != n for cells, _ in data) or not all(map(math.isfinite, values)):
+        return ["invalid or incomplete measurement set"]  # SFMEA-001 S-11/S-12: no verdict on missing data
+    if auto_zero and 0 in masks:
+        cells0, src0 = data[masks.index(0)]
+        for k, (_, ci) in enumerate(cells0):
+            if abs(ci) > tol.zero_abs_i:
+                issues.append(f"all-off CH{k + 1:02d} raw I {ci:+.3f}: implausible zero")
+        if abs(src0[1]) > tol.zero_abs_i:
+            issues.append(f"all-off CH11 raw I {src0[1]:+.3f}: implausible zero")
     if auto_zero and 0 in masks:
         cells0, src0 = data[masks.index(0)]
         z = [ci for _, ci in cells0]
@@ -91,6 +102,8 @@ def verify(
                 issues.append(f"mask {m:#05x} CH{k + 1:02d} V {v:+.3f} vs {pv:+.3f}")
         if abs(src[1] - pred_src[1]) > tol.abs_i + tol.rel * abs(pred_src[1]):
             issues.append(f"mask {m:#05x} CH11 I {src[1]:.3f} vs {pred_src[1]:.3f}")
+        if abs(src[0] - pred_src[0]) > tol.abs_v + tol.rel * abs(pred_src[0]):  # HW-017 §5: CH11 U per mask
+            issues.append(f"mask {m:#05x} CH11 V {src[0]:.3f} vs {pred_src[0]:.3f}")
     return issues
 
 

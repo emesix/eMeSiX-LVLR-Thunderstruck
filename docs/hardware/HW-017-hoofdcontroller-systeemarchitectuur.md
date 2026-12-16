@@ -34,11 +34,17 @@ Labels: **U** gebruikersbesluit, **P** voorstel, **O** open; bewijsklassen zoals
                                                  │ CH11 ±400 A, U_DUT           │
                                                  │ IMD-brug + zelftest          │
                                                  └──────┬─────────────┬─────────┘
-                                                        │ Kelvin      │ hoogohmig
-   DUT+ ─ hoofdzekering ─ DC-scheider ─ [MSP-plek] ─ busbar ─ patchpaneel ─ 10 × LC200 ─ busbar ─ CH11-shunt ─ DUT−
-                                                                          │
-                                                    koellichaam = CHASSIS (zwevend, bewaakt door de IMD)
+                                                        │ Kelvin + U  │ hoogohmig (DUT+, DUT− ↔ CHASSIS)
+                                         ┌──────────────┘             │
+   DUT+ ─ hoofdzekering ─┬─────────── scheider pool 1 ─ [MSP-plek] ─ busbar+ ─┐
+                         │ U-tap                                              patchpaneel ─ 10 × LC200
+   DUT− ─ CH11-shunt ────┴─────────── scheider pool 2 ─ [MSP-plek] ─ busbar− ─┘      │
+         (DUT-zijde van de scheider)                                    koellichaam = CHASSIS (zwevend, IMD)
 ```
+
+**Positie van shunt en spanningstaps (P, review PR #4):** shunt en U-taps aan de **DUT-zijde** van de tweepolige
+scheider. Dan ziet CH11 de bronspanning ook met de scheider open (arm-check T-11 vóór het sluiten) en blijft
+`ISO_GND_11` aan DUT− gerefereerd in elke schakelstand. Wat de IMD in elke stand ziet: §5.1.
 
 **Twee printen voor JLCPCB in deze bestelling:**
 
@@ -101,13 +107,33 @@ deels af.
   definitieve waarde volgt in het schema, met toleranties en het gekozen bronniveau (HC-3).
 - **Frequentie:** ≤ 1 kHz (`F_HB_MAX`), periode korter dan de kortste timeout (1,9 ms, ASSUME); minimale frequentie
   VERIFY op het prototype (HW-002 §4.3).
-- **Hoofdlus en vastgelopen logica (nieuw, SFMEA S-1):** TS-PROT-11 eist de heartbeat uit de hoofdlus. Een lus die
-  nog draait terwijl een bewakingstaak vastzit, zou de heartbeat toch laten doorlopen. Voorstel: de toggle gebeurt pas
-  als elke bewakingstaak in die ronde een vinkje heeft gezet (programmaverloopcontrole), plus de interne
-  window-watchdog van de MCU. Geen extra BOM.
+- **Hoofdlus en vastgelopen logica (SFMEA S-1):** TS-PROT-11 eist de heartbeat uit de hoofdlus, maar een draaiende
+  lus bewijst niet dat de bewaking verse resultaten heeft. Voorstel (geen extra BOM):
+  - de toestemming om te togglen wordt **per ronde verbruikt**;
+  - elke bewakingstaak levert per ronde een **vers, geldig resultaat binnen haar eigen deadline**. Een oude vlag, een
+    herhaald frame of een antwoord van een andere node vervangt geen ontbrekende deelnemer (sequentienummer + node-ID);
+  - plus de interne window-watchdog van de MCU;
+  - test: één taak bevriezen terwijl bus en UI doorlopen → heartbeat stopt.
+- **Herstel na een stop (SFMEA S-26, review PR #4):** in de LC200 is `GATE_EN = HB_OK & UVLO_OK & GATE_CMD` (U503); FAULT
+  zit daar niet in. Een module die nog gevoed is maar stilstaat, kan `GATE_CMD` hoog houden. **Komt de gedeelde
+  heartbeat terug, dan gaat die module weer aan met het oude commando.** Regels (P):
+  - de heartbeat wordt pas hersteld als **alle tien** modules vers (met nonce) "uit" hebben bevestigd;
+  - een module die niet bevestigt of een onbekende uitstand heeft → heartbeat blijft uit; herstel alleen via een
+    power cycle van de 24 V (MCU-reset → R512 trekt `GATE_CMD` laag);
+  - geen automatische hervatting, ook niet na een nieuwe deelnemerslijst;
+  - eis aan de LC200-firmware (nog niet geschreven; geen hardwarewijziging): bij het wegvallen van HB_OK zet de MCU
+    `GATE_CMD` laag en wacht op een nieuw, expliciet commando;
+  - herstelproef op het prototype: DUT los, `GATE_CMD` hoog gehouden, beide armen hersteld → de gate mag niet aangaan
+    zonder de bevestigingsronde (NEEDS-MEASUREMENT).
 - **Interlockingangen (P):** IMD_OK (van de CH11-print, via de isolator), hulpcontact van de scheider (als de scheider
-  er een heeft, D-06), een reserve-ingang voor de MSP, en een DNP-jumper voor tests. Elke ingang wordt vóór het armen
-  één keer geforceerd (interlocktest, FMEA-001 M-10).
+  er een heeft, D-06), een reserve-ingang voor de MSP, en een DNP-jumper voor tests. Een vast hoog `INTERLOCK_OK` vóór
+  de AND laat `HB_SW` gewoon door (latent, S-4). Daarom wordt vóór het armen **elke ingang apart** geforceerd en het
+  effect op **beide fysieke uitgangen** gecontroleerd (FMEA-001 M-10).
+- **Grenzen van het bewijs:** de tests rekenen de last en het R_out-budget door, niet de foutisolatie. Eén RS-485-bus
+  bedient beide armen; R_out begrenst de bufferstroom maar isoleert de bus niet. Een teruglezing op de MCB ziet geen
+  breuk achter het meetpunt. De proef van HW-010 §7 gebeurt daarom op **beide armen met verkeer**, met HB_OK gemeten aan
+  het verre eind, op de andere arm en op de gedeelde rail. Ook de laatste flank, de opstart en de werkelijke
+  afvaltijd meten (de timeouttest rekent vanaf een aangenomen beginspanning).
 - De interlock gate alleen de heartbeat; zonder MSP is er geen tweede uitgang.
 
 ### 4.3 RS-485
@@ -128,8 +154,13 @@ deels af.
 
 ### 4.5 UI (HC-10, voorstel)
 USB-serieel naar een PC of laptop: geen display, geen extra BOM. Testprofielen worden op de MCB geladen en draaien
-daar. **Verlies van de PC-verbinding tijdens een test = afbreken** (veilig, voorstel). WebUI (bijv. via de donor
-HF-LPB100) blijft een latere softwarestap.
+daar. **Hostverlies = verlopen sessie**: de MCB breekt de test af en hervat nooit automatisch; een nieuwe sessie
+begint opnieuw bij de precheck (voorstel N-3). WebUI (bijv. via de donor HF-LPB100) blijft een latere softwarestap.
+
+### 4.6 Service
+Twee aparte proeven, niet verwarren:
+- **communicatietest**: alleen 24 V en een USB-RS485-adapter (discovery, registry, heartbeat zonder last);
+- **functietest**: met een bekende belasting en een bekende isolatieweerstand (topologie, CH11, IMD-zelftest).
 
 ## 5. CH11-print
 
@@ -144,36 +175,86 @@ HF-LPB100) blijft een latere softwarestap.
 `test_ch11_dynamic_range_is_80_db`). Over 50 µΩ is 40 mA maar 2 µV, over 100 µΩ 4 µV
 (`test_ch11_single_shunt_needs_microvolt_resolution`). Dat vraagt offset en drift op µV-niveau. TS-VER-07 staat een apart
 meetbereik toe. Drie opties voor het beslispakket (N-2):
-1. **Eén shunt en een hoge-resolutie-ADC** (bijv. de INA228 uit PL240): geen extra vermogensdelen; µV-offset VERIFY.
-2. **Een aparte kleine shunt in het testpad van de RD6006**, alleen tijdens de topologietest in de kring.
+1. **Eén shunt en een hoge-resolutie-ADC** (bijv. de INA228 uit PL240): geen extra vermogensdelen; vraagt een
+   sluitend onzekerheidsbudget op µV-niveau (VERIFY).
+2. **Een aparte kleine shunt in het testpad van de RD6006**: alleen zinvol als de teststroom er werkelijk door loopt en
+   de DUT-stroom er nooit door kan.
 3. **De eigen stroomuitlezing van de RD6006 gebruiken** (bestaande hardware, scope-regel "eerst bestaande hardware").
-   Onafhankelijk van de cellen, maar de nauwkeurigheid is VERIFY in de fabrikantgegevens, en het vraagt een
-   datakoppeling MCB ↔ RD6006.
+   Onafhankelijk van de cellen, maar NEEDS-MEASUREMENT: tegen een onafhankelijke referentie, nulpunt en meerdere punten
+   tot 3 A; σ, offset, herhaalbaarheid, insteltijd, CV/CC-overgang, echte uitlezing per masker en uitval van de link.
+   Vraagt een datakoppeling MCB ↔ RD6006.
 
-**Open voor het schema:** hoe de RD6006 tijdens de topologietest wordt aangesloten (handmatig op de DUT-klemmen met de
-DUT los, of anders), en hoe de IMD meet als de scheider open staat (een actieve meetspanning is dan nodig, de
-DUT-spanning ontbreekt).
+Met optie 2 of 3 test de topologietest het hoge bereik (400 A) van CH11 **niet** mee.
 
-**Ingebouwde controle:** de topologietest (T-8) verwacht ≈ 5 V en een bekende stroom. Een dode of sterk verkeerde
-CH11-meting faalt die test en blokkeert het armen. Dat dekt het lage bereik, niet het bereik van 400 A (SFMEA S-11).
+**Wat de topologietest over CH11 bewijst (gecorrigeerd na review PR #4).** De eerdere tekst ("verwacht ≈ 5 V, dus een
+dode CH11 faalt") klopte niet:
+- 5 V is de instelling van de bron; in 10P1S bij 3 A levert de bron constante stroom en geeft all-on 0,1827 V
+  (`test_ch11_voltage_is_not_5_v_in_10p1s`);
+- `verification.verify` vergeleek de CH11-spanning niet, en de auto-zero haalde een constante stroomoffset weg. Een
+  CH11-spanning die altijd 0 V is, een offset van +1 A of NaN gaf een lege foutenlijst (tegenvoorbeeld ChatGPT).
+
+**Aangepast in het model** (`verification.verify`, `test_verification_rejects_a_dead_or_offset_ch11`, de bestaande
+Monte-Carlo-tests blijven zonder valse afkeur):
+- eerst geldigheid en volledigheid: ontbrekende maskers of niet-eindige waarden → geen oordeel, afkeur;
+- de **ruwe** all-off-stroom van elke cel en van CH11 moet een plausibel nulpunt zijn (≤ 0,5 A, ASSUME), vóór de
+  auto-zero;
+- **U én I** van CH11 per masker tegen de voorspelling.
+
+**Regels voor de firmware (P):** na een bronwissel opnieuw nulpunt, bronspanning (T-11) en isolatie (T-13); na een
+patchwijziging vervalt de hele verificatie. De vergelijking met de open-klemspanning van een LC200 (single-open) werkt
+alleen in LOAD: met de A–B-brug in BYPASS is V_A−V_B per definitie nul (HW-013).
+
+### 5.1 Wat CH11 en de IMD zien per toestand
+
+Shunt en U-taps aan de DUT-zijde van de tweepolige scheider (§2). Stand van kennis; de open punten bepalen het
+CH11-schema.
+
+| Toestand | CH11 U | CH11 I | IMD ziet | Open |
+|---|---|---|---|---|
+| Scheider open, DUT aan | bronspanning (T-11 mogelijk) | ≈ 0: nulpuntcontrole | alleen DUT+/DUT− ↔ CHASSIS-pad buiten de bank; **de bank niet** | — |
+| Scheider dicht, alle cellen uit | bronspanning | lekstroom | DUT + bank; segmenten achter open cellen alleen via de V-sense-delers (~100 kΩ per cel, ASSUME) | dekking van zwevende segmenten kwantificeren |
+| RD6006 op de DUT-klemmen (topologietest) | klemspanning RD6006 | teststroom | idem, met de RD6006 als bron | aansluitwijze RD6006; retour via zijn USB/aarde (VERIFY) |
+| Bronwissel RD6006 → DUT | opnieuw T-11 | opnieuw nulpunt | opnieuw T-13 | — |
+| DUT-bedrijf | gesynchroniseerd U/I | gesynchroniseerd | periodiek (schakelbare brug) | meetfrequentie IMD |
+
+**Onbedoelde retouren** controleren in het schema: USB van de MCB (alleen `SYS_GND`, gescheiden van `ISO_GND_11`),
+instrumentaarde van een scoop op de DUT, en de USB- of netaarde van de RD6006. Een geaarde DUT-pool is volgens SFA-001
+een normale conditie; de IMD meldt dan lage isolatie op die pool.
+
+**Gedeeld domein CH11 + IMD (D-10):** uitval van de link is iets anders dan een referentie die verschuift terwijl de
+link geldige frames en IMD_OK blijft leveren. Op het prototype apart beproeven: voeding, referentie, stilstaande
+meetdata, open Kelvin-draad; IMD op beide polen en bij symmetrische verslechtering, met het effect op de werkelijke
+heartbeatuitgangen (NEEDS-MEASUREMENT).
 
 ## 6. Centrale vermogensketen (los ingekocht)
 
 | Element | Eis | Status |
 |---|---|---|
 | Hoofdzekering | DC-afschakelvermogen ≥ 7,3 kA (accu), **≥ 9,6 kA zolang de HiCap-ESR niet gemeten is**; in DUT+ (bij AC/beide polariteiten: O-28) | U (ADR-0004, TS-PROT-08); part O |
-| DC-scheider | tweepolig, I_th ≥ 278 A, I_cw gecoördineerd met de zekering, liefst een vooreilend hulpcontact | U (TS-SAFE-06), D-06 O |
-| Busbars | 278 A DC / 393 A piek | U (ADR-0007 §3) |
+| DC-scheider | tweepolig, I_th boven de bankstroom hieronder, I_cw gecoördineerd met de zekering. **Zonder MSP maakt niets hem stroomloos: hij moet zijn functie als DC-lastscheider zelf aankunnen.** Een hulpcontact meldt de stand, maar bewijst niet dat hij stroomloos opent | U (TS-SAFE-06), D-06 O |
+| Busbars | bankstroom hieronder | U (ADR-0007 §3) |
 | MSP-plek | ruimte in de kast + aansluiting op de MCB | P (D-01) |
+
+**Bankstroom zonder MSP** (gecorrigeerd na review PR #4; 278 A / 393 A was het voorbeeld mét MSP):
+`msp.bank_r_min(with_msp=False)` = 0,05719 Ω → **279,8 A DC** bij 16 V en **395,7 A piek** bij √2 × 16 V
+(`test_bank_current_without_msp`). Met de afgeronde 22,6 V uit TS-SAFE-10 is het 395,2 A. Voor dimensionering geldt de
+ongeronde (hogere) waarde; de arm-check blijft 22,6 V. Dit zijn modelwaarden vóór extra padweerstand: geen toegelaten
+bron, geen continue gebruiksstroom en geen gekozen rating.
 
 Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
 
 ## 7. Wat zonder MSP niet is opgelost (eerlijk restrisico)
 
-1. **Een lokale fout in BYPASS** voegt de weerstand in, de kring loopt door (HW-013 §4, FMEA-001 L-14; tot 449 W in R,
-   `test_config_modes`). Zonder elektronische centrale schakelaar kan het instrument dat niet zelf onderbreken: het
-   stopt de heartbeat, meldt, en de scheider is handwerk. Dat botst met TS-SAFE-05 **voor bronnen zonder energiegrens**.
-   Beslispunt N-1.
+1. **"Alle gates uit" is niet hetzelfde als "veilig vóór menselijke interventie"** (TS-SAFE-05). Een gezonde, geopende
+   LOAD in serie onderbreekt. Een BYPASS voegt R in, en zijn shunt meet alleen de FET-tak (HW-013 §4). Er blijven paden
+   geleiden, bijvoorbeeld:
+   - één BYPASS-weerstand over de bron: tot 449 W in R (FMEA-001 L-14, `test_config_modes`);
+   - een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS: 16 V over 2 × 0,6 Ω = 13,3 A, terwijl de
+     BYPASS-shunt 0 A ziet (`test_stuck_load_in_series_with_bypass`).
+
+   Zonder centrale elektronische schakelaar kan het instrument dat niet zelf onderbreken. Beslispunt N-1: per
+   resterend pad het vermogen bij onbeperkte duur of de energie van de bron toetsen, met dezelfde regel als
+   `safety.single_cell_string_verdict` (`main_controller.residual_path_verdict`).
 2. **10P1S met de accu** blijft verboden (TS-SAFE-11, C-16).
 3. **Een bypass stroomafwaarts** tijdens bedrijf: alleen de zekering (TS-PROT-08).
 
@@ -189,9 +270,9 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
 | D-11, D-12 | RSP = LC200; HDA-002-correcties | formeel sluiten (ingehaald door RC2) | administratie |
 | D-14 | budget | **ik heb een bedrag nodig** voor de MCB + CH11-print + de losse inkoop | componentkeuze |
 | D-02/03/04/07/08/13/15 | MSP-details, RLC-klem, accu in 10P1S | uitstellen tot de MSP | — |
-| **N-1** | BYPASS zonder MSP | bedrijfsbeperking: BYPASS alleen met een energiebegrensde bron (labvoeding, HiCap), niet met de accu, tot de MSP er is; afgedwongen via het testprofiel (zoals TS-SAFE-11) | firmware-eis |
-| **N-2** | laag stroombereik CH11 | eerst optie 3 (RD6006-uitlezing) onderzoeken, terugval optie 2 als DNP op de CH11-print | CH11-schema |
-| **N-3** | UI | USB-serieel naar een PC; PC-verlies = afbreken | MCB-schema |
+| **N-1** | geleidende paden zonder MSP | per pad en bron het oordeel van `residual_path_verdict`: *permitted* toegelaten, *refused* geweigerd, *open* geweigerd tot de pulsgrens gekwalificeerd is (O-26, O-33). Voorbeeld: één BYPASS-R over de bron is toegelaten met de labvoeding (stroombegrensd), geweigerd met de accu, open met de HiCap. 10P1S met accu blijft geweigerd. Afgedwongen via het testprofiel | firmware-eis |
+| **N-2** | laag stroombereik CH11 | eerst optie 3 (RD6006-uitlezing) meten volgens §5; terugval optie 2 als DNP op de CH11-print | CH11-schema |
+| **N-3** | UI | USB-serieel naar een PC; hostverlies = verlopen sessie, afbreken, geen automatische hervatting | MCB-schema |
 | **N-4** | failsafe-bias (HC-3) | op de MCB; JP302/JP303 open op alle LC200's | MCB-schema |
 
 ## 9. Planning naar 16-01-2027

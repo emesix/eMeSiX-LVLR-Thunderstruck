@@ -5,6 +5,8 @@ import math
 import pytest
 
 from thunderstruck import main_controller as M
+from thunderstruck import safety as S
+from thunderstruck import topology as T
 from thunderstruck import verification as V
 
 CA_IS3742_VIH = 2.0  # V, checked in tests/test_rc2_controller.py (CA-IS3742 datasheet)
@@ -38,3 +40,56 @@ def test_ch11_dynamic_range_is_80_db():  # HW-017 §5
     dr = M.dynamic_range(I_CH11_PEAK, I_TOPO_SIGMA)
     assert dr == pytest.approx(1e4)
     assert 20 * math.log10(dr) == pytest.approx(80.0)
+
+
+# --------------------------------------------------------------------------- review PR #4 (ChatGPT, 16-12)
+
+LAB, BATTERY, HICAP = S.SOURCES
+
+
+def _clean(p, s):
+    ts = T.TestSetup()
+    masks = T.structured_masks(10)
+    cfg = V.expected_config(p, s)
+    return cfg, masks, ts, [T.measure_raw(cfg, m, 10, ts) for m in masks]
+
+
+@pytest.mark.parametrize("name", list(V.STANDARD))
+def test_verification_rejects_a_dead_or_offset_ch11(name):  # SFMEA-001 S-11/S-12 (reviewer counterexample)
+    cfg, masks, ts, data = _clean(*V.STANDARD[name])
+    tol = V.Tolerance()
+    assert V.verify(cfg, data, masks, 10, ts, tol) == []
+    dead_u = [(c, (0.0, i)) for c, (_, i) in data]
+    dead_i = [(c, (u, 0.0)) for c, (u, _) in data]
+    offset_i = [(c, (u, i + 1.0)) for c, (u, i) in data]
+    nan_i = [(c, (u, math.nan)) for c, (u, _) in data]
+    for bad in (dead_u, dead_i, offset_i, nan_i):
+        assert V.verify(cfg, bad, masks, 10, ts, tol)
+    assert V.verify(cfg, data[:-1], masks, 10, ts, tol)  # incomplete set
+
+
+def test_ch11_voltage_is_not_5_v_in_10p1s():  # HW-017 §5 correction: the source runs in CC at 3 A
+    cfg, masks, ts, data = _clean(10, 1)
+    u_all_on = data[masks.index(2**10 - 1)][1][0]
+    assert u_all_on == pytest.approx(0.1827, abs=1e-4)
+
+
+def test_bank_current_without_msp():  # HW-017 §6 (was 278/393 A, the with-MSP example)
+    b = M.bank_current_bounds_without_msp()
+    assert b["r_bank"] == pytest.approx(0.05719, abs=1e-5)
+    assert b["i_dc"] == pytest.approx(279.77, abs=0.01)
+    assert b["i_peak"] == pytest.approx(395.65, abs=0.01)
+    assert b["i_peak_22v6"] == pytest.approx(395.17, abs=0.01)
+
+
+def test_stuck_load_in_series_with_bypass():  # SFMEA-001 S-16: reviewer example, BYPASS shunt sees 0 A
+    r_path = 0.6 + 0.6  # stuck LOAD cell (R in series) + inserted BYPASS resistor
+    assert 16.0 / r_path == pytest.approx(13.33, abs=0.01)
+    assert all(M.residual_path_verdict(src, r_path) == "permitted" for src in S.SOURCES)
+
+
+def test_single_bypass_resistor_across_the_source():  # SFMEA-001 S-16, L-14 (449 W at 0.57 Ohm)
+    assert M.residual_path_verdict(LAB, 0.6) == "permitted"  # current limited
+    assert M.residual_path_verdict(BATTERY, 0.6) == "refused"  # no energy limit
+    assert M.residual_path_verdict(HICAP, 0.6) == "open"  # O-33: refused until the pulse rating is qualified
+    assert M.residual_path_verdict(HICAP, 0.6) == S.single_cell_string_verdict(HICAP)  # same rule

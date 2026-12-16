@@ -1,6 +1,6 @@
 # SFMEA-001 — Systeem-FMEA hoofdcontroller en centrale keten (16-12-2026)
 
-**Status: VOORSTEL, modelniveau.** Architectuur: HW-017 (route A, zonder MSP). Zelfde opzet als FMEA-001: **geen
+**Status: VOORSTEL, modelniveau.** Bijgewerkt na de review van ChatGPT op PR #4 (16-12). Architectuur: HW-017 (route A, zonder MSP). Zelfde opzet als FMEA-001: **geen
 RPN-getallen**, want de kansen zijn onbekend en worden niet verzonnen. Per regel: effect, detectie, maatregel, bewijs.
 Wat al in SFA-001 (framefouten, vastgelopen cel-FET, overspanning) of FMEA-001 (M-1…M-20 MSP, L-1…L-15 LC200 RC2)
 staat, wordt hier alleen aangehaald.
@@ -27,49 +27,56 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
 
 | # | Item / faalwijze | Systeemeffect | Detectie | Maatregel | SF | Bewijs |
 |---|---|---|---|---|---|---|
-| S-1 | MCU-hoofdlus draait, maar een bewakingstaak hangt (bijv. wacht op CH11) | heartbeat loopt door terwijl een bewaking stilstaat | — zonder maatregel | toggle alleen na het vinkje van elke taak (programmaverloopcontrole) + interne window-watchdog (HW-017 §4.2) | SF-1 | firmwaretest, fault-injectie proto |
+| S-1 | MCU-hoofdlus draait, maar een bewakingstaak hangt of levert oude data | heartbeat loopt door terwijl een bewaking stilstaat | — zonder maatregel | toestemming per ronde verbruikt; per taak een vers, geldig resultaat binnen de eigen deadline; oude vlag, herhaald frame of antwoord van een andere node telt niet (sequentienummer + node-ID); interne window-watchdog (HW-017 §4.2) | SF-1 | firmwaretest: één taak bevriezen terwijl bus en UI doorlopen |
 | S-2 | MCU hangt helemaal / reset / brown-out | heartbeat stopt → alle cellen uit | LC200 HB_OK | pull-down op HB_SW; GPIO bij reset hoogohmig | SF-1 | TS-PROT-09/11, proto |
-| S-3 | AND-poort of buffer vast hoog/laag | statisch niveau → cellen uit | geen antwoord-/statusverlies; interlocktest | ladingspomp in de LC200 (statisch = uit) | SF-1, SF-3 | ADR-0004 #6, `test_heartbeat_loss…` |
-| S-4 | Interlock vast "ok" (logica kort naar hoog) | SF-3 vervalt latent | interlocktest vóór het armen (elke ingang één keer geforceerd) | FMEA-001 M-10 | SF-3 | proto |
-| S-5 | Heartbeat-uitgang oscilleert zelf (fout in de buffer, koppeling) | heartbeat zonder software | — | dicht bij de bron gaten; HEARTBEAT naast SYS_GND in de kabel; MCU leest de arm terug (DNP-optie) | SF-1 | L-6, kwalificatieproef HB (HW-010 §7) |
-| S-6 | Heartbeatader van één arm kort naar A/B/SYS_GND | die arm: HB_OK valt af (veilig); andere arm werkt | communicatie- en statusverlies op die arm → HC-1: afbreken, beide armen stoppen | aparte buffer + R_out per arm (`test_heartbeat_series_resistor_budget`) | SF-1 | L-7, proto |
+| S-3 | AND-poort of buffer vast hoog/laag (na de AND) | statisch niveau → cellen uit | geen antwoord-/statusverlies; interlocktest | ladingspomp in de LC200 (C505 blokkeert DC, C506 ontlaadt via R510) | SF-1, SF-3 | ADR-0004 #6, `test_heartbeat_loss…` (vanaf aangenomen beginspanning); laatste flank, opstart en afvaltijd meten |
+| S-4 | `INTERLOCK_OK` vast hoog vóór de AND (logica kort naar hoog) | `HB_SW` gaat gewoon door: SF-3 vervalt latent | interlocktest vóór het armen: **elke ingang apart** forceren, effect op **beide fysieke uitgangen** controleren | FMEA-001 M-10 | SF-3 | proto |
+| S-5 | Heartbeat-uitgang oscilleert zelf, of breuk/sluiting naar A/B waarbij dataflanken de pomp voeden | heartbeat zonder software; ook bij werkende communicatie kan HB ontbreken of vals aanwezig zijn | — (een teruglezing op de MCB ziet geen breuk achter het meetpunt) | HEARTBEAT naast SYS_GND in de kabel; HW-010 §7 op **beide armen met verkeer**, HB_OK gemeten aan het verre eind, op de andere arm en op de gedeelde rail | SF-1 | L-6, NEEDS-MEASUREMENT |
+| S-6 | Heartbeatader van één arm kort naar A/B/SYS_GND | die arm: HB_OK valt af of krijgt valse flanken (L-7); de andere arm deelt dezelfde RS-485-bus | communicatie- en statusverlies → HC-1: afbreken, beide armen stoppen | aparte buffer + R_out per arm begrenst de bufferstroom (`test_heartbeat_series_resistor_budget`), maar **isoleert de bus niet**; foutisolatie niet bewezen | SF-1 | L-7, NEEDS-MEASUREMENT |
 | S-7 | RS-485 dood (master vast zendend, module vast dominant, kabel open) | geen commando's | timeouts | HC-1: actieve test afbreken, beide heartbeats stoppen | SF-1 | L-15, proto |
 | S-8 | 24 V te hoog (> 26,4 V) | alle tien PS401's tegelijk buiten bereik: **common cause** | AUX-meting MCB → armen geweigerd, heartbeat stop | gestabiliseerde voeding ingesteld 24,0 ± 0,5 V; voorstel TVS + zekering per arm | SF-2 | HW-010 §10, proto |
 | S-9 | 24 V weg of te laag | LC200 UVLO → uit; MCB brown-out | AUX-meting | default-off overal | SF-1 | TS-SYS-04 |
 | S-10 | Kortsluiting in één SATA-arm (24 V ↔ SYS_GND) | arm valt uit → 5 modules uit | zekering per arm; communicatieverlies → HC-1 | zekering per arm (HW-017 §4.4) | SF-1 | proto |
-| S-11 | CH11-stroom verkeerd: offset of versterkingsfout | verkeerde balanscontrole (T-14), verkeerde CH11-referentie | **laag bereik:** topologietest faalt bij een grove fout. **Hoog bereik:** alleen plausibiliteit Σ P / KVL | kalibratie; T-8 als functionele zelftest; plausibiliteit | SF-2 | `test_ch11_…`, proto |
-| S-12 | CH11-spanning leest te laag (deler open, ADC-fout) | **T-11 keurt een te hoge bron goed** | topologietest verwacht ≈ 5 V → faalt bij 0 V of grote fout; kleine fout niet | arm-check alleen na geslaagde topologietest in dezelfde sessie; tweede spanningsbron ter vergelijking: LC200 V_A–V_B van de open cel (single-open) | SF-2, SF-6 | ADR-0010, proto |
-| S-13 | Geïsoleerde voeding of link van de CH11-print weg | geen CH11 en geen IMD | link-timeout; IMD_OK laag (actief-hoog) | armen geweigerd; tijdens test: afbreken | SF-2, SF-3 | proto |
+| S-11 | CH11-stroom verkeerd: offset, versterkingsfout, dode meting, NaN | verkeerde balanscontrole (T-14), verkeerde referentie | **laag bereik:** ruwe nulpuntcontrole vóór auto-zero, geldigheid en volledigheid, I per masker (`test_verification_rejects_a_dead_or_offset_ch11`). **Hoog bereik:** alleen plausibiliteit Σ P / KVL | kalibratie; nulpunt- en geldigheidscontrole in de verificatie | SF-2 | model (test), proto |
+| S-12 | CH11-spanning leest verkeerd (deler open, ADC-fout) | **T-11 keurt een te hoge bron goed** | U per masker tegen de voorspelling (model aangepast; vóór de review vergeleek `verify` de spanning niet, tegenvoorbeeld ChatGPT). Kleine fouten binnen het venster blijven onzichtbaar | arm-check alleen na geslaagde verificatie in dezelfde sessie; in LOAD extra vergelijking met de open-klemspanning van een LC200 (single-open); **niet in BYPASS** (V_A−V_B = 0) | SF-2, SF-6 | `test_verification_rejects_a_dead_or_offset_ch11`, proto |
+| S-13 | Geïsoleerde voeding of link van de CH11-print weg — of: de gedeelde referentie verschuift terwijl de link geldige frames en IMD_OK levert | geen of verkeerde CH11 en IMD | uitval: link-timeout, IMD_OK laag (actief-hoog). Verschuiving: alleen via plausibiliteit en IMD-zelftest | armen geweigerd; tijdens test: afbreken. Voeding, referentie, stilstaande data en open Kelvin-draad apart beproeven | SF-2, SF-3 | NEEDS-MEASUREMENT |
 | S-14 | IMD-brug defect (open of verloopt) | eerste framefout onzichtbaar (latent) | IMD-zelftest met bekende testweerstand bij elk armen | TS-SAFE-09 | SF-3 | M-15, proto |
-| S-15 | IMD meet niet met scheider open (geen DUT-spanning) | pre-arm isolatietest onbetrouwbaar | — | actieve meetspanning of meten na sluiten scheider vóór de cellen aan (ontwerpkeuze CH11-schema) | SF-3 | O (HW-017 §5) |
-| S-16 | Lokale fout in BYPASS | R ingevoegd, kring loopt door (tot 449 W in R) tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit" | **N-1:** BYPASS alleen met energiebegrensde bron tot de MSP | — (geen centrale afschakeling) | L-14, `test_config_modes` |
+| S-15 | IMD ziet de bank niet met de scheider open; segmenten achter open cellen alleen via de V-sense-delers | pre-arm isolatietest onvolledig | — | isolatietest met de scheider dicht en de cellen uit; dekking van zwevende segmenten kwantificeren (HW-017 §5.1) | SF-3 | O |
+| S-16 | Geleidend pad met alle gates uit: één BYPASS-R over de bron (tot 449 W), of een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS (13,3 A bij 16 V) | stroom loopt door tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit"; de BYPASS-shunt ziet 0 A (meet alleen de FET-tak) | **N-1:** per pad en bron `residual_path_verdict`; *refused* en *open* → profiel geweigerd | — (geen centrale afschakeling) | L-14, `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source` |
 | S-17 | Externe bypass ontstaat tijdens bedrijf | kA-foutstroom | — | hoofdzekering ≥ 9,6 kA DC (fabrikantgegevens) | SF-4 | TS-PROT-08, ADR-0004 |
 | S-18 | Verkeerde zekering geplaatst (bijv. ANL bij vervanging) | SF-4 te zwak | — | label met type en afschakelvermogen bij de houder; restrisico | SF-4 | — |
 | S-19 | Patchen met gesloten scheider | aanraakspanning ≤ 16 V; vonk/boog bij een geladen HiCap | hulpcontact scheider (als aanwezig) | bedieningsvoorschrift; testprofiel vraagt "scheider open" vóór patchwijziging | — | TS-MSP-09 (analoog) |
-| S-20 | Bronklasse verkeerd opgegeven in het testprofiel | 10P1S + accu kan doorgaan | hardwaredetectie "stroom terwijl uit" (LC200) + zoemer | voorzienbaar verkeerd gebruik; SFA-001 tweede laag | SF-2 | SFA-001 |
-| S-21 | PC-verbinding weg tijdens een test | geen UI | MCB ziet geen host | afbreken (voorstel N-3); profiel draait op de MCB, nooit op de PC | SF-1 | firmware |
-| S-22 | Registry/flash van de MCB corrupt | posities ↔ serienummers verkeerd | CRC; plausibiliteit T-4 | armen geweigerd; topologietest vangt verwisseling | SF-2 | `identity.py`-patroon, proto |
+| S-20 | Bronklasse verkeerd opgegeven in het testprofiel | een geweigerde combinatie kan doorgaan | "stroom terwijl uit" in de LC200 die de stroom door zijn FET-tak voert (een vastgelopen LOAD-cel); **een BYPASS-module ziet niets** (shunt in de FET-tak); CH11 | voorzienbaar verkeerd gebruik; SFA-001 tweede laag | SF-2 | SFA-001 |
+| S-21 | PC-verbinding weg tijdens een test | geen UI | MCB ziet geen host | hostverlies = verlopen sessie: afbreken, geen automatische hervatting; profiel draait op de MCB (N-3) | SF-1 | firmware |
+| S-22 | Registry/flash van de MCB corrupt | posities ↔ serienummers verkeerd | CRC; TS-ID-08 (leidend) | armen geweigerd. De topologietest herkent de volgorde binnen een string niet (TS-VER-04), dus geen vangrail voor verwisseling | SF-2 | `identity.py`-patroon, proto |
 | S-23 | Failsafe-bias ontbreekt of dubbel (JP302/JP303 verkeerd) | onbepaalde ruststand → CRC-fouten | discovery/CRC | bias op de MCB, op alle modules open (N-4) | — | L-13 |
 | S-24 | Ventilator stopt | warmere weerstanden/FET's | NTC's in de modules → T-15 derating/inhibit | ventilatorzekering; optioneel tacho | SF-5 | TS-THERM-06 |
 | S-25 | Connector tussen MCB en CH11-print los | geen IMD_OK, geen meting | actief-hoog → interlock "niet ok" | gecodeerde connector, vergrendeling | SF-3 | M-9 |
+| S-26 | Heartbeat komt terug terwijl een gevoede, stilgevallen module `GATE_CMD` hoog houdt | de module gaat weer aan met het oude commando (`GATE_EN = HB_OK & UVLO_OK & GATE_CMD`, U503; FAULT zit er niet in) | geen antwoord/bevestiging van die module | herstel pas na verse bevestiging "uit" van alle tien; anders power cycle 24 V; geen automatische hervatting; eis LC200-firmware: HB_OK weg → `GATE_CMD` laag tot een nieuw commando (HW-017 §4.2) | SF-1 | herstelproef proto (NEEDS-MEASUREMENT) |
 
 ## 3. Bevindingen
 
-1. **Zonder MSP heeft het systeem geen centrale elektronische afschakeling.** SF-4 is alleen de zekering, en een fout
-   in BYPASS (S-16) leunt op menselijke reactie voor bronnen zonder energiegrens. Dat botst met TS-SAFE-05. Voorstel
-   N-1 (bedrijfsbeperking) totdat de MSP er is. Dit is het belangrijkste argument vóór D-01 "ja" in een volgende fase.
+1. **Zonder MSP heeft het systeem geen centrale elektronische afschakeling.** SF-4 is alleen de zekering. "Alle gates
+   uit" is niet "veilig vóór menselijke interventie": in BYPASS en bij een vastgeleidende LOAD blijven paden geleiden
+   (S-16). Voorstel N-1: per pad en bron toetsen met dezelfde regel als `single_cell_string_verdict`; onbewezen
+   combinaties weigeren, tot de MSP er is. Dit is het belangrijkste argument vóór D-01 "ja" in een volgende fase.
 2. **S-1 is nieuw en niet gedekt door TS-PROT-11.** Een hoofdlus is geen bewijs dat de bewaking leeft. Programma-
    verloopcontrole kost geen hardware. Voorstel voor een requirement in de requirementsfase.
-3. **De heartbeatketen is robuust tegen statische fouten** (S-3, S-6, S-25), omdat de LC200 flanken nodig heeft. Het
-   restrisico zit in fouten die zelf flanken maken (S-5, L-6). Daarom de kabelregel (HEARTBEAT naast SYS_GND) en de
-   kwalificatieproef van HW-010 §7.
-4. **CH11 is één punt voor twee armchecks** (T-8 en T-11) en, met de IMD op hetzelfde domein, ook voor SF-3. De
-   topologietest werkt als functionele zelftest voor grove fouten (S-11, S-12). Kleine fouten in de spanningsmeting
-   blijven een restrisico voor de overspanningscontrole. Voorstel: vergelijken met de open-klemspanning die de LC200
-   bij single-open meet.
+3. **De heartbeatketen is robuust tegen een statisch signaal aan de ontvanger** (S-3, S-25), omdat de LC200 flanken
+   nodig heeft. Uitzondering: een vast "ok" vóór de AND (S-4) laat de heartbeat juist door. Het restrisico zit in
+   fouten die flanken maken (S-5, S-6, L-6/L-7); de foutisolatie tussen de armen is niet bewezen. Daarom de kabelregel
+   (HEARTBEAT naast SYS_GND) en de proef van HW-010 §7 op beide armen met verkeer.
+4. **CH11 is één punt voor twee armchecks** (T-8 en T-11) en, met de IMD op hetzelfde domein, ook voor SF-3. De eerste
+   versie van deze SFMEA claimde dat de topologietest een dode CH11 vindt. **Dat klopte niet** (review PR #4): de
+   vergelijker keek niet naar de spanning en de auto-zero verborg een stroomoffset. Het model vergelijkt nu U én I per
+   masker en controleert eerst nulpunt, geldigheid en volledigheid. Kleine fouten binnen het venster en het bereik van
+   400 A blijven restrisico.
 5. **Common cause via de 24 V** (S-8): één verkeerd ingestelde voeding raakt alle modules. Detectie kan, bescherming
    kost een TVS + zekering per arm (componentfase).
-6. **Restrisico's die blijven en zo benoemd worden:** S-18 (verkeerde zekering), S-19 (patchen onder spanning), S-20
+6. **Herstel na een stop (S-26)** is een eigen toestand: de gedeelde heartbeat terugzetten kan een oud commando in
+   een stilgevallen module opnieuw doorlaten. Opgelost in de controllerregels (bevestigingsronde, power cycle), niet in
+   de RC2-hardware.
+7. **Restrisico's die blijven en zo benoemd worden:** S-18 (verkeerde zekering), S-19 (patchen onder spanning), S-20
    (bronklasse verkeerd). Ook de LC200 RC2 is nog niet gebouwd: de controller wordt ontworpen tegen een interface die
    alleen op papier bestaat (O-53, SATA-pinout).
 

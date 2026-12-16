@@ -43,3 +43,38 @@ def shunt_signal(i: float, r_shunt: float) -> float:
 
 def dynamic_range(i_full_scale: float, i_resolution: float) -> float:
     return i_full_scale / i_resolution
+
+
+def bank_current_bounds_without_msp() -> dict[str, float]:
+    """10P1S upper bound without MSP (lowest resistances, cold switches), before extra path resistance.
+
+    Model value for sizing busbars, disconnect and CH11 margin; not a permitted source, use current or rating.
+    """
+    from thunderstruck import msp, safety
+
+    r = msp.bank_r_min(with_msp=False)
+    return {
+        "r_bank": r,
+        "i_dc": safety.V_DC_MAX / r,
+        "i_peak": safety.V_PEAK_MAX / r,  # unrounded sqrt(2) x 16 V: the larger value, used for sizing
+        "i_peak_22v6": 22.6 / r,  # TS-SAFE-10 arm-check limit as written (rounded)
+    }
+
+
+def residual_path_verdict(
+    src, r_path: float, r_element: float = 0.6, p_element_rated: float = 200.0, e_element_max: float | None = None
+) -> str:
+    """N-1: is a path that keeps conducting with all gates off safe before human intervention (TS-SAFE-05)?
+
+    Same rule as safety.single_cell_string_verdict, for an arbitrary remaining path (e.g. one BYPASS resistor
+    across the source, or a stuck LOAD in series with an inserted BYPASS resistor). 'open' = energy-limited
+    overload whose pulse rating is not yet qualified (O-26, O-33): refused until proven.
+    """
+    i = src.v / r_path if src.i_lim is None else min(src.v / r_path, src.i_lim)
+    if i * i * r_element <= p_element_rated:
+        return "permitted"
+    if src.energy is None:
+        return "refused"
+    if e_element_max is None:
+        return "open"
+    return "permitted" if src.energy * r_element / r_path <= e_element_max else "refused"

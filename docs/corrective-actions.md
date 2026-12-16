@@ -56,5 +56,11 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-48 | RA-001 R4 | LDO-dissipatie op één werkpunt gerekend | maximum gerekend; grotere weerstanden | `test_primary_ldo_worst_case_is_below_the_tx_current` | IMPLEMENTED (model); schema OPEN |
 | CA-49 | RA-001 R6/R8 | RS-485-failsafe 139 mV; RX zweeft tijdens zenden | bias 390 Ω; pull-up RX_SYS | — | OPEN |
 | CA-50 | RA-001 R21 (audit ChatGPT) | AUX-maximum niet vastgelegd; PS401 21,6–26,4 V | REQ AUX gereguleerd 24 V ± 10 %; bevestiging Vincent | `test_aux_feed_stays_inside_the_ps401_input_range` | IMPLEMENTED (eis); bevestiging OPEN |
+| CA-51 | review PR #4 (ChatGPT) S-11/S-12 | `verification.verify` vergeleek de CH11-spanning niet; de auto-zero verborg een stroomoffset; 0 V, +1 A of NaN gaf een lege foutenlijst | U én I per masker; ruwe nulpuntcontrole vóór de auto-zero; geldigheid en volledigheid | `test_verification_rejects_a_dead_or_offset_ch11` | IMPLEMENTED (model); firmware OPEN |
+| CA-52 | review PR #4 HW-017 §6 | 278 A / 393 A (voorbeeld mét MSP) gebruikt zonder MSP | 279,8 A DC / 395,7 A piek zonder MSP; afronding TS-SAFE-10 vastgelegd | `test_bank_current_without_msp` | IMPLEMENTED (model, docs) |
+| CA-53 | review PR #4 S-16/S-20/N-1 | "energiebegrensde bron" als criterium; de BYPASS-shunt ziet de stroom van een resterend pad niet | per pad en bron `residual_path_verdict` (regel van `single_cell_string_verdict`); onbewezen combinaties weigeren | `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source` | IMPLEMENTED (model); firmware OPEN |
+| CA-54 | review PR #4 S-26 | herstel van de gedeelde heartbeat kan een oud `GATE_CMD` in een stilgevallen module opnieuw doorlaten (U503) | herstel pas na verse bevestiging van alle modules; anders power cycle; LC200-firmware: HB_OK weg → `GATE_CMD` laag | herstelproef proto | OPEN |
+| CA-55 | review PR #4 S-1 | een draaiende hoofdlus bewijst geen verse bewaking (TS-PROT-11) | toestemming per ronde, verse resultaten per taak binnen deadline, test met bevroren taak | firmwaretest | OPEN |
+| CA-56 | review PR #4 S-11/S-12 (eigen fout) | HW-017 §5 "topologietest verwacht ≈ 5 V" | 5 V is de instelling; 10P1S all-on 0,1827 V (CC) | `test_ch11_voltage_is_not_5_v_in_10p1s` | IMPLEMENTED (docs) |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.
