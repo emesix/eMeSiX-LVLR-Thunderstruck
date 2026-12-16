@@ -204,3 +204,68 @@ def test_stack_test_pads_are_reachable_from_the_long_sides(pcb):  # RA-002 M7, H
         assert _side(fps[ref]) == "B.Cu", ref
         assert min(x, 50.0 - x) <= 3.0, (ref, x)
         assert Y0 + 4.75 <= y <= L - Y0 - 4.75, (ref, y)  # beside the body, clear of the frame platforms
+
+
+def _pad_xy(fp, num):
+    x0, y0 = _xy(fp)
+    a = _get(fp, "at")
+    rot = math.radians(float(a[3])) if len(a) > 3 else 0.0
+    p = next(p for p in _items(fp, "pad") if p[1] == num)
+    px, py = float(_get(p, "at")[1]), float(_get(p, "at")[2])
+    return x0 + px * math.cos(rot) + py * math.sin(rot), y0 - px * math.sin(rot) + py * math.cos(rot)
+
+
+def _segments(tree, net):
+    out = []
+    for s in _items(tree, "segment"):
+        if str(_get(s, "net")[1]).split("/")[-1] == net:
+            a, b = _get(s, "start"), _get(s, "end")
+            out.append(((float(a[1]), float(a[2])), (float(b[1]), float(b[2])), _get(s, "locked") is not None))
+    return out
+
+
+def test_gate_driver_next_to_the_q101_gate(pcb):  # HW-015 §2: gate loop first (16-12 placement order)
+    fps = _fps(pcb)
+    gx, gy = _pad_xy(fps["Q101"], "1")
+    ux, uy = _xy(fps["U101"])
+    assert math.hypot(ux - gx, uy - gy) <= 8.0, ((ux, uy), (gx, gy))  # 16-12: 7.2 (R18: 6.4)
+
+
+def test_kelvin_pair_is_prerouted_to_the_filter(pcb):  # HW-015 §2: SHUNT_KP/KN locked from RS101 to R201/R202
+    fps = _fps(pcb)
+    for net, ref in (("SHUNT_KP", "R201"), ("SHUNT_KN", "R202")):
+        segs = [s for s in _segments(pcb, net) if s[2]]
+        ends = {(round(x, 3), round(y, 3)) for a, b, _ in segs for x, y in (a, b)}
+        tx, ty = _pad_xy(fps[ref], "1")
+        assert (round(tx, 3), round(ty, 3)) in ends, (net, (tx, ty))
+
+
+def test_th201_near_q101_over_the_agnd_plane(pcb):  # lc200_design "NTC bij de FET's"; HW-015 §6 deviation
+    fps = _fps(pcb)
+    x, y = _xy(fps["TH201"])
+    gx, gy = _pad_xy(fps["Q101"], "1")
+    assert math.hypot(x - gx, y - gy) <= 16.0, (x, y)
+    on_in1 = ("RES_LO_POCKET", "RES_LO_L", "RES_LO_STRIP", "PWR_B_POCKET", "ISO_GND", "ISO_GND_RS", "SRC_B")
+    in1_power = [r for _, name, r in _zone_rects(pcb) if name in on_in1]  # everywhere else In1 is ISO_AGND
+    assert len(in1_power) == len(on_in1)
+    for px, py in _pads(fps["TH201"]):
+        assert not any(r[0] <= px <= r[2] and r[1] <= py <= r[3] for r in in1_power), (px, py)
+
+
+def test_ntc_filters_at_the_stack_connector(pcb):  # 16-12: the RC sits at the ADC pin (J701B), not across the board
+    fps = _fps(pcb)
+    pins = _pads(fps["J701B"])
+    for ref in ("R231", "R233", "R235", "C230", "C231", "C232"):
+        x, y = _xy(fps[ref])
+        assert min(math.hypot(x - px, y - py) for px, py in pins) <= 15.0, (ref, x, y)  # 16-12: 11..14 (was up to 36)
+
+
+def test_no_test_pad_in_a_power_pocket(pcb):  # 16-12: TP401 in ISO_GND_RS was boxed in by the track keep-out
+    fps = _fps(pcb)
+    names = ("RES_LO_POCKET", "RES_LO_L", "RES_LO_STRIP", "PWR_B_POCKET", "ISO_GND", "ISO_GND_RS")
+    pockets = [r for _, name, r in _zone_rects(pcb) if name in names]
+    assert len(pockets) == 6
+    for ref, fp in fps.items():
+        if ref.startswith("TP"):
+            x, y = _xy(fp)
+            assert not any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in pockets), (ref, x, y)

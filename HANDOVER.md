@@ -1,7 +1,36 @@
-# HANDOVER — actuele stand (bijgewerkt 14-12-2026, Claude)
+# HANDOVER — actuele stand (bijgewerkt 16-12-2026, Claude)
 
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
+
+## Stand 16-12-2026 (RC2, PR #3): release candidate voor de Final Design Review
+- **Ingang voor de review: `docs/hardware/HW-015-lc200-rc2-release-candidate.md`** (routing, koper, DfR,
+  productievoorbereiding, afwijkingen, bevindingen A/B/C/D, bewezen/aangenomen/fysiek).
+- **Beide printen volledig gerouteerd:** DRC (alle ernstniveaus), open verbindingen en schematic-pariteit 0/0/0. ERC
+  van beide schema's 0 fouten, 0 waarschuwingen.
+- **Vermogensprint: plaatsing aangepast** (opdracht Vincent 16-12). Vast gebleven: maten, gaten, aansluitingen,
+  interboard en tussenruimte, koel- en isolatiezones. Wat er veranderd is:
+  - satellieten direct na hun anker, met de gate-lus eerst;
+  - U401 bij de 12V-ingang;
+  - de NTC-filters bij J701B;
+  - TH201 boven de Q101-source (afwijking, HW-015 §6);
+  - het Kelvin-paar compleet voorgerouteerd;
+  - een F.Cu-keep-out over ISO_GND_RS.
+
+  Het routeerpunt (`PACK_MARGIN` 0,375 / `ROUTE_MARGIN` 0,015) is een selectie uit een sweep. Na een wijziging opnieuw
+  sweepen (HW-015 §2, D-2). De eigen maze-router is gestopt en uit de kandidaat gehaald.
+- **Fabricagepakket (kandidaat, geen bestelling):** `hardware/lc200/kicad-rc2/fab/{power,controller}/`.
+- **Orderstops (HW-015 §7.1):**
+  - A-1 Samtec-footprints;
+  - A-2 SATA-onderdeel;
+  - A-3 koperopbouw 2 oz / 1 oz;
+  - A-4 bus en brug;
+  - A-5 connectorfootprints tegen tekening;
+  - A-6 PS401-hoogte;
+  - A-7 pin-1-controle in de FDR.
+- **Kandidaatcommit:** CANDIDATE_SHA (de commit "Check results for …" van deze kandidaat).
+- Herstelpunt vóór de herplaatsing: 630f4b5 (18 open).
+- **Niet bestellen, niet mergen** zonder Vincents definitieve akkoord.
 
 ## Stand 15-12-2026 (RC2, PR #3): proefpassing en HW-014
 - **Proefpassing:** drie mock-ups op het GoodWe-koellichaam, gemeten 62,93 mm (MEASURED). Dat is te krap onder 70 mm.
@@ -17,8 +46,7 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - Thermische kwalificatie meet ook de in- en uitgaande luchttemperatuur (HW-010 §7).
   - Geen verdere mechanische optimalisatie zonder aanleiding uit de nieuwe proefpassing.
 - **Vermogensprint (16-12):** TP101 uit de koelzone en de CA-33-vensters zijn gedaan, en de generator is verbeterd
-  (vias, In1-vlak, randkeepout). De routing heeft nog ~23 open verbindingen in de vermogenstrap; stand in HW-013 §11.
-  Vastgelegd als geplaatst.
+  (vias, In1-vlak, randkeepout). De routing had toen nog ~23 open verbindingen (inmiddels 0, zie 16-12).
 - **STL's** voor Bambu Studio staan ook in `~/Downloads/lc200-rc2-print/` (geen repo-pad).
 
 ## Stand 14-12-2026 (RC2, PR #3)

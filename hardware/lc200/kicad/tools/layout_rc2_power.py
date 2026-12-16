@@ -114,6 +114,10 @@ STACK_TPS = (
     "TP510",
 )  # GATE, ISO_DRV_GND, I_FAST, ISO_AGND, OC_N, GATE_CMD
 STACK_TP_EDGE = 3.0
+ROUTE_MARGIN = 0.015  # freerouting works to the clearance + this, KiCad checks the clearance (rounded pads)
+PACK_MARGIN = 0.375  # extra gap between courtyards (they already carry 0.25 mm): routing room. 16-12 sweep 0.1..0.6:
+# >= 0.5 does not place, 0.1 left 26 open. Freerouting is deterministic but chaotic in these two parameters: the pair
+# 0.375 / 0.015 routes completely (0 open, 0 DRC); neighbours leave 1..10 open (HW-015 §2)
 VIA = (0.5, 0.25)  # RA-002 m9 (JLCPCB 4-layer min 0.3/0.15, VERIFY at order)
 EDGE_CLEARANCE = 0.5  # RA-002 m9
 
@@ -131,11 +135,19 @@ NEAR |= {
     "R201": ("U201", "3"),  # Kelvin filter at the INA (both legs equal); the pair leaves the shunt pre-routed
     "R202": ("U201", "4"),
     "C201": ("U201", "3"),
+    "U401": ("J701A", "1"),  # 16-12: isolated supply at the 12V_ISO entry (the net crossed the whole field)
     "R407": ("U401", "5"),
     "C404": ("U401", "5"),
+    "FB401": ("R407", "2"),  # LDO -> R407 -> ferrite -> 3V3A: one chain at U401
+    "C405": ("FB401", "2"),  # 3V3A bulk + HF behind the ferrite (16-12: no attractor, C406 ended at the edge)
+    "C406": ("FB401", "2"),
     "R527": ("J701A", "6"),
     "C527": ("J701A", "6"),
 }
+# NTC3 "bij de FET's" (lc200_design, DNP): just above the Q101 source leads, over the In1 ISO_AGND plane. 16-12: the gap
+# between Q101 and Q102 is boxed in by power copper on all layers (no ISO_AGND via possible, open in R18)
+SPOTS = {"TH201": (16.0, 47.5)}
+NTC_FILTERS = ("R231", "R233", "R235", "C230", "C231", "C232")  # 16-12: RC at the ADC pin, not across the board
 BIG = {"3V3_ISO", "3V3A", "ISO_DGND", "ISO_AGND", "ISO_GND", "12V_ISO", "PWR_A", "PWR_B", "RES_LO", "SRC_B"}
 NETCLASSES = {
     "Power": (0.6, 0.3, ("PWR_A", "RES_LO", "PWR_B", "SRC_B", "ISO_GND")),
@@ -146,7 +158,7 @@ NETCLASSES = {
 
 
 def stack_near(design):
-    """R3 series resistors next to the J701A/B pin of their MCU-side net."""
+    """R3 series resistors and the NTC ADC filters next to the J701A/B pin of their MCU-side net."""
     j701 = {}
     for half, logical in R.STACK_SPLIT.items():
         for i, n in enumerate(logical):
@@ -154,14 +166,14 @@ def stack_near(design):
                 j701[R.STACK_PINOUT[str(n)]] = ("J701" + half, str(i + 1))
     out = {}
     for p in design.PARTS:
-        if p.ref.startswith("R52") and p.ref != "R527":
+        if (p.ref.startswith("R52") and p.ref != "R527") or p.ref in NTC_FILTERS:
             mcu = next(n for n in p.pins.values() if n in j701)
             out[p.ref] = j701[mcu]
     return out
 
 
 def place_all(design, fps):
-    pk = LY.Packer(margin=0.1)  # courtyards already carry 0.25 mm
+    pk = LY.Packer(margin=PACK_MARGIN)
     placed = set()
     part = {p.ref: p for p in design.PARTS}
     nets = design.nets()
@@ -209,10 +221,13 @@ def place_all(design, fps):
     for rect in TOP_RESERVED:
         pk.block(rect)
     pk.block(TOP_RESERVED[0], bottom=True)  # gate vias in the corridor: no test pads under them
-    for rect in PWR_A_PATH + PWR_B_PATH:  # no test pads in the bottom current paths
+    for rect in PWR_A_PATH + PWR_B_PATH + tuple(POWER[n][1] for n in POCKETS):  # no test pads in the bottom
+        # current paths (16-12: TP401 sat in ISO_GND_RS, boxed in by its track keep-out: 12V_ISO did not route)
         pk.block(rect, bottom=True)
 
     def attractor(ref):
+        if ref in SPOTS:
+            return SPOTS[ref]
         if ref in near:
             a, pad = near[ref]
             return LY.pad_xy(fps[a], pad) if a in placed else None
@@ -233,9 +248,27 @@ def place_all(design, fps):
 
     top = sorted((r for r in part if r not in placed and not r.startswith("TP")), key=lambda r: -area(r))
     region = (EDGE, EDGE, W - EDGE, L - EDGE)
-    for ref in top:  # largest first, so the small parts fill the gaps (no deferral: it fragments the space)
+    satellites = {}  # anchor -> parts that belong at one of its pads (decoupling, gate/series resistors)
+    for ref, (anchor, _) in near.items():
+        satellites.setdefault(anchor, []).append(ref)
+
+    def put(ref):
         pk.place(fps[ref], attractor(ref) or (W / 2, 42.0), [region], rmax=60.0)
         placed.add(ref)
+        for sat in sorted(satellites.get(ref, ()), key=lambda r: -area(r)):  # 16-12: before the space fills up
+            if sat not in placed:
+                put(sat)
+
+    first = ("Q101", "RS101")  # gate loop, then Kelvin/INA: before the J701 satellites take the space (16-12)
+    for ref in first + tuple(SPOTS) + tuple(sorted(placed - set(first))):  # sorted: set order is not reproducible
+        if ref in SPOTS:
+            put(ref)
+        for sat in sorted(satellites.get(ref, ()), key=lambda r: -area(r)):
+            if sat not in placed and not sat.startswith("TP"):
+                put(sat)
+    for ref in top:  # largest first, so the small parts fill the gaps (no deferral: it fragments the space)
+        if ref not in placed:
+            put(ref)
     strips = [
         (EDGE, BODY_ZONE[0], STACK_TP_EDGE + 0.5, BODY_ZONE[1]),
         (W - STACK_TP_EDGE - 0.5, BODY_ZONE[0], W - EDGE, BODY_ZONE[1]),
@@ -454,7 +487,8 @@ def current_paths(board):
         _keepout(board, r, (pcbnew.B_Cu,), "PATH_PWR_B")
     for name in POCKETS:
         _keepout(board, POWER[name][1], (pcbnew.In2_Cu, pcbnew.B_Cu), f"PATH_{name}")
-    for name in POCKETS[:4]:  # F.Cu too, 1 mm in from the edge so the own tap stubs (0.6 in) still enter
+    for name in POCKETS[:4] + ("ISO_GND_RS",):  # F.Cu too, 1 mm in from the edge so the own tap stubs (0.6 in)
+        # still enter. ISO_GND_RS: 16-12 freerouting cut the RS101 return in two on F.Cu (V_A_ADC through the pour)
         x0, y0, x1, y1 = POWER[name][1]
         _keepout(board, (x0 + 1.0, y0 + 1.0, x1 - 1.0, y1 - 1.0), (pcbnew.F_Cu,), f"PATH_{name}_F")
     for r in SOURCE_LINKS:
@@ -510,6 +544,16 @@ def tap_target(board, ref, pad, targets, w=0.3, inset=0.6):
     p = _pad(board, ref, pad)
     a = _xy(p)
     net = p.GetNetname()
+    others = _obstacles(board, net)
+    for target in targets:
+        for b in sorted(_candidates(board, target, inset), key=lambda c: math.hypot(c[0] - a[0], c[1] - a[1])):
+            if _segment_clear(board, net, a, b, w, others):
+                return a, (round(b[0], 3), round(b[1], 3))
+    raise SystemExit(f"no clear tap stub for {ref}.{pad} -> {targets}")
+
+
+def _obstacles(board, net):
+    """F.Cu bounding boxes of foreign pads and tracks, plus the source links."""
     others = []
     for fp in board.GetFootprints():
         for q in fp.Pads():
@@ -523,11 +567,24 @@ def tap_target(board, ref, pad, targets, w=0.3, inset=0.6):
             xs = (pcbnew.ToMM(t.GetStart().x), pcbnew.ToMM(t.GetEnd().x))
             ys = (pcbnew.ToMM(t.GetStart().y), pcbnew.ToMM(t.GetEnd().y))
             others.append((min(xs) - h, min(ys) - h, max(xs) + h, max(ys) + h))  # bbox: exact for straight runs
-    for target in targets:
-        for b in sorted(_candidates(board, target, inset), key=lambda c: math.hypot(c[0] - a[0], c[1] - a[1])):
-            if _segment_clear(board, net, a, b, w, others):
-                return a, (round(b[0], 3), round(b[1], 3))
-    raise SystemExit(f"no clear tap stub for {ref}.{pad} -> {targets}")
+    return others
+
+
+def kelvin_pair(board, w=0.25):
+    """SHUNT_KP/KN from the exit above the shunt to their filter resistor (R201/R202) as one L each, F.Cu, locked:
+    the Kelvin pair is not left to freerouting (16-12: SHUNT_KN stayed open in most placement variants)."""
+    for num, (ex, ey) in KELVIN.items():
+        net = _pad(board, "RS101", num).GetNetname()
+        t = next(q for q in board.GetPads()
+                 if q.GetNetname() == net and q.GetParentFootprint().GetReference() != "RS101")
+        tx, ty = _xy(t)
+        others = _obstacles(board, net)
+        for path in ([(ex, ey), (tx, ey), (tx, ty)], [(ex, ey), (ex, ty), (tx, ty)]):
+            if all(_segment_clear(board, net, a, b, w, others) for a, b in zip(path, path[1:], strict=False)):
+                _track(board, net, pcbnew.F_Cu, path, w)
+                break
+        else:
+            print(f"kelvin_pair: no clear L for {net}, left to the router")
 
 
 def _candidates(board, target, inset):
@@ -563,6 +620,7 @@ def preroute(board):
         p = _pad(board, "RS101", num)
         px, py = _xy(p)
         _track(board, p.GetNet(), pcbnew.F_Cu, [(px, py), (ex, py), (ex, ey)], 0.25)
+    kelvin_pair(board)
     for ref, num, targets in TAPS:
         a, b = tap_target(board, ref, num, targets)
         _track(board, _pad(board, ref, num).GetNet(), pcbnew.F_Cu, [a, b], 0.3)
@@ -622,7 +680,16 @@ def labels(board):
 
 def finish(board, passes):
     """Route the placed board (freerouting) and pour the late planes; returns the board."""
+    ns = board.GetDesignSettings().m_NetSettings
+    classes = [ns.GetDefaultNetclass()] + [ns.GetNetClassByName(n) for n in NETCLASSES]
+    rules = [nc.GetClearance() for nc in classes]
+    for nc, cl in zip(classes, rules, strict=True):  # 16-12: freerouting rounds pads, 0.131..0.146 vs 0.15
+        nc.SetClearance(cl + pcbnew.FromMM(ROUTE_MARGIN))
+    ns.RecomputeEffectiveNetclasses()
     C.route(board, passes)
+    for nc, cl in zip(classes, rules, strict=True):
+        nc.SetClearance(cl)
+    ns.RecomputeEffectiveNetclasses()
     print(f"fixed {fix_router_vias(board)} router vias")
     print(f"widened {C.widen_necks(board)} neck-downs")
     late_pours(board)
@@ -632,7 +699,7 @@ def finish(board, passes):
     return board
 
 
-def main(passes: int = 60):
+def main(passes: int = 30):
     C.OUT, C.PROJECT, C.PCB = OUT, PROJECT, PCB  # reuse the controller loaders for this project
     design = R.boards()[0]
     board = C.board_new()
@@ -677,4 +744,4 @@ def main(passes: int = 60):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 60)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 30)
