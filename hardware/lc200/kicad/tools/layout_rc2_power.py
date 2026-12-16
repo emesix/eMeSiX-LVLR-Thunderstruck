@@ -575,8 +575,9 @@ def kelvin_pair(board, w=0.25):
     the Kelvin pair is not left to freerouting (16-12: SHUNT_KN stayed open in most placement variants)."""
     for num, (ex, ey) in KELVIN.items():
         net = _pad(board, "RS101", num).GetNetname()
-        t = next(q for q in board.GetPads()
-                 if q.GetNetname() == net and q.GetParentFootprint().GetReference() != "RS101")
+        t = next(
+            q for q in board.GetPads() if q.GetNetname() == net and q.GetParentFootprint().GetReference() != "RS101"
+        )
         tx, ty = _xy(t)
         others = _obstacles(board, net)
         for path in ([(ex, ey), (tx, ey), (tx, ty)], [(ex, ey), (ex, ty), (tx, ty)]):
