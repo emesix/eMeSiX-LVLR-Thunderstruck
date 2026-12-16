@@ -335,4 +335,23 @@ veranderd.
   tot de bodem.
 - C-16: de SATA-stekker op de overstekende connector, en de trekontlasting via de gesoldeerde board-lock-pennen.
 
-**Regressie na de afsluiting:** zie §8, bijgewerkt op de commit die dit document bevat (`docs/sync/results/`).
+**Regressie na de afsluiting** (`tools/check_all.sh` op `04c0b4f`, vastgelegd in `docs/sync/results/`):
+
+| Controle | Uitslag |
+|---|---|
+| pytest | 488 passed, 3 xfailed |
+| ruff check + format | schoon |
+| generator reproduceert de KiCad-bestanden | ja |
+| ERC: rev A, RC2 vermogensprint, RC2 controller | elk 0 fouten, 0 waarschuwingen |
+| DRC + pariteit: rev A, RC2 controller, RC2 vermogensprint | elk 0 overtredingen, 0 open, 0 footprintfouten |
+
+**Definitief fabricagepakket** (`hardware/lc200/kicad-rc2/fab/{power,controller}/`, gegenereerd uit `2a6e2db`). Per print:
+- Gerbers, boorbestanden en het jobbestand (2 oz / 1 oz, revisie RC2);
+- JLCPCB-BOM en -CPL;
+- `*_polarity.csv`;
+- assemblagetekeningen.
+
+Machinaal geplaatst: 91 (vermogensprint) en 37 (controller), handmontage 11 en 4.
+
+Het pakket is vrijgegeven voor de JLCPCB-offerte en de DFM-beoordeling, **niet** voor een bestelling zonder Vincents
+opdracht.
