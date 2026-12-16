@@ -1,5 +1,5 @@
-== commit: 5791017 clean
-[OK]   pytest: 460 passed, 3 xfailed in 8.08s
+== commit: 0c5c50b clean
+[OK]   pytest: 476 passed, 3 xfailed in 8.63s
 [OK]   ruff check + format
 [OK]   generator reproduces the committed KiCad files
 [OK]   KiCad ERC (10.0.8):  ** ERC messages: 0  Errors 0  Warnings 0
@@ -7,4 +7,4 @@
 [OK]   KiCad ERC RC2 lc200_ctrl:  ** ERC messages: 0  Errors 0  Warnings 0
 [OK]   KiCad DRC + schematic parity: 0 DRC violations,0 unconnected pads,0 Footprint errors
 [OK]   KiCad DRC RC2 lc200_ctrl.kicad_pcb: 0 DRC violations,0 unconnected pads,0 Footprint errors
-[WARN] KiCad DRC RC2 lc200_power.kicad_pcb (placement only, not routed): 0 DRC violations,223 unconnected pads,0 Footprint errors
+[OK]   KiCad DRC RC2 lc200_power.kicad_pcb: 0 DRC violations,0 unconnected pads,0 Footprint errors
