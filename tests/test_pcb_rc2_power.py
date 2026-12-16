@@ -168,3 +168,39 @@ def test_ca33_mask_windows_under_the_fets_inside_the_fin_zone(pcb):  # CA-33, HW
         assert len(hit) == 1, q
         (_, sx, sy), (_, ex, ey) = _get(hit[0], "start"), _get(hit[0], "end")
         assert x0 < float(sx) and float(ex) < x1 and y0 < float(sy) and float(ey) < y1, q
+
+
+def _zone_rects(pcb):
+    out = []
+    for z in _items(pcb, "zone"):
+        if _get(z, "keepout") is not None or _get(z, "net") is None:
+            continue
+        name = _get(z, "name")
+        pts = [(float(x[1]), float(x[2])) for x in _get(_get(z, "polygon"), "pts")[1:]]
+        xs, ys = [x for x, _ in pts], [y for _, y in pts]
+        out.append((str(_get(z, "net")[1]), name[1] if name else "", (min(xs), min(ys), max(xs), max(ys))))
+    return out
+
+
+def test_same_net_power_zones_overlap(pcb):  # 16-12: touching zones do not join; the 28 A path must be continuous
+    power = ("RES_LO", "PWR_B", "ISO_GND", "SRC_B", "PWR_A")
+    for net in power:
+        rects = [r for n, name, r in _zone_rects(pcb) if n.split("/")[-1] == net and name]
+        assert rects, net
+        joined, todo = [rects[0]], rects[1:]
+        while todo:
+            nxt = [r for r in todo
+                   if any(min(r[2], j[2]) - max(r[0], j[0]) >= 1.0 and min(r[3], j[3]) - max(r[1], j[1]) >= 1.0
+                          for j in joined)]  # fmt: skip
+            assert nxt, (net, todo)
+            joined += nxt
+            todo = [r for r in todo if r not in nxt]
+
+
+def test_stack_test_pads_are_reachable_from_the_long_sides(pcb):  # RA-002 M7, HW-015 §4
+    fps = _fps(pcb)
+    for ref in ("TP101", "TP106", "TP201", "TP405", "TP501", "TP510"):
+        x, y = _xy(fps[ref])
+        assert _side(fps[ref]) == "B.Cu", ref
+        assert min(x, 50.0 - x) <= 3.0, (ref, x)
+        assert Y0 + 4.75 <= y <= L - Y0 - 4.75, (ref, y)  # beside the body, clear of the frame platforms

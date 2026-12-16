@@ -1,3 +1,4 @@
-Plaatsingsfase (HW-013 §9, 14-12-2026): geplaatst, nog niet gerouteerd.
+Tussenresultaat (herstelpunt R18, 16-12-2026): gedeeltelijk gerouteerd, 18 open verbindingen, 0 DRC-fouten.
+Recept: layout_rc2_power.py 30 -> tweede freerouting-pass (30) -> maze_rc2.complete(rounds=3), F.Cu/In2/B.
 check_all eist 0 DRC-overtredingen en 0 footprintfouten; ontbrekende verbindingen zijn hier een WARN.
-Verwijder dit bestand zodra de print gerouteerd is.
+Verwijder dit bestand zodra de print volledig gerouteerd is.

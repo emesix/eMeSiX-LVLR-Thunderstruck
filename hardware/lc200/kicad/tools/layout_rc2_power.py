@@ -64,19 +64,58 @@ FIN_KEEPOUT = (
     S.FIN_ZONE[3] + S.ISO_CLEARANCE,
 )
 
-# power copper (PROPOSED): name -> (net, rect, layers)
+# power copper (PROPOSED): name -> (net, rect, layers). Same-net zones overlap by OVL: zones that only touch along an
+# edge do not join when filled (16-12: Q101 sources were cut off from RS101, the PWR_B pocket from J102)
+OVL = 1.0
+ZI = 0.6  # pour inset from the board edge: RA-002 m9 edge clearance 0.5 + 0.1
 POWER = {
-    "RES_LO_POCKET": ("RES_LO", (PX + 8.6, 63.6 + DY + SS, PX + 20.0, L - 0.4), LAYERS),
-    "RES_LO_L": ("RES_LO", (PX + 15.0, 70.4, PX + 27.0, L - 0.4), LAYERS),  # tower L foot
-    "RES_LO_STRIP": ("RES_LO", (0.4, 79.6 + 2 * DY, W - 0.4, L - 0.4), LAYERS),  # follows the wire pads (full shift)
+    "RES_LO_POCKET": ("RES_LO", (PX + 8.6, 63.6 + DY + SS, PX + 20.0, L - ZI), LAYERS),
+    "RES_LO_L": ("RES_LO", (PX + 15.0, 70.4, PX + 27.0, L - ZI), LAYERS),  # tower L foot
+    "RES_LO_STRIP": ("RES_LO", (ZI, 79.6 + 2 * DY, W - ZI, L - ZI), LAYERS),  # follows the wire pads (full shift)
     "PWR_B_POCKET": ("PWR_B", (PX + 22.0, 63.6 + DY + SS, PX + 34.0, 78.8 + 2 * DY + SS), LAYERS),
-    "PWR_B_CHANNEL": ("PWR_B", (PX + 22.0, 38.6 + DY, W - 0.4, 63.6 + DY + SS), (pcbnew.In2_Cu, pcbnew.B_Cu)),
+    "PWR_B_LINK": ("PWR_B", (PX + 32.0, 54.4, PX + 38.5, 58.5), (pcbnew.F_Cu,)),  # F.Cu pocket -> J102 pad (16-12)
+    "PWR_B_CHANNEL": ("PWR_B", (PX + 22.0, 38.6 + DY, W - ZI, 63.6 + DY + SS + OVL), (pcbnew.In2_Cu, pcbnew.B_Cu)),
     "ISO_GND": ("ISO_GND", (PX + 9.6, 57.0 + DY + SS, PX + 20.6, 62.6 + DY + SS), LAYERS),  # Q101 sources
-    "ISO_GND_RS": ("ISO_GND", (PX + 15.8, 49.4 + DY + SS, PX + 20.6, 57.0 + DY + SS), LAYERS),  # up to RS101 pin 1
+    "ISO_GND_RS": ("ISO_GND", (PX + 15.8, 49.4 + DY + SS, PX + 20.6, 57.0 + DY + SS + OVL), LAYERS),  # to RS101 pin 1
     "SRC_B": ("SRC_B", (PX + 22.4, 48.6 + DY + SS, PX + 33.4, 62.6 + DY + SS), (pcbnew.F_Cu, pcbnew.In1_Cu)),
-    "PWR_A": ("PWR_A", (0.4, 0.4, W - 0.4, 35.6 + DY), (pcbnew.In2_Cu, pcbnew.B_Cu)),
+    "PWR_A": ("PWR_A", (ZI, ZI, W - ZI, 35.6 + DY), (pcbnew.In2_Cu, pcbnew.B_Cu)),
 }
 TOP_BLOCKS = [r for n, r, ly in POWER.values() if pcbnew.F_Cu in ly]
+
+# --- power routing (16-12, mandate Vincent 15-12): protected current paths and pre-routed critical nets -------------
+# Freerouting cuts pours freely (16-12: 331 track segments through PWR_A on In2/B). The 28 A paths therefore get
+# track keep-outs (vias allowed); the critical nets are laid down and locked before freerouting runs.
+PWR_A_PATH = ((ZI, ZI, W - ZI, 6.0), (26.0, ZI, 38.0, 31.5), (26.0, 23.4, W - ZI, 31.5))  # B.Cu wire pads -> J101
+PWR_B_PATH = ((26.0, 43.5, W - ZI, 63.6 + DY + SS + OVL),)  # B.Cu pocket -> J102
+SOURCE_LINKS = ((26.4, 47.7, 37.4, 49.3), (15.5, 47.7, 24.6, 49.3))  # F.Cu RS101 <-> FET sources (SRC_B, ISO_GND)
+POCKETS = ("RES_LO_POCKET", "RES_LO_L", "RES_LO_STRIP", "PWR_B_POCKET", "ISO_GND", "ISO_GND_RS")  # In2/B: no tracks
+GATE_X = 25.3  # gate trunk corridor: ISO_GND x1 24.6 | PWR_B channel x0 26.0 (In2/B), SRC_B x0 26.4 (F.Cu)
+GATE_Y0 = 40.3  # top of the In2 trunk (above ISO_GND_RS y0 40.9); freerouting joins the driver side here
+KELVIN = {"3": (27.5, 40.0), "4": (28.1, 40.6)}  # RS101 tap -> exit above the shunt body (pair, 0.6 mm pitch)
+TAPS = (  # (ref, pad, target): short F.Cu stub from a tap pad into its own power zone or tower pad
+    ("NT101", "1", ("J101",)), ("NT102", "1", ("J102",)), ("NT103", "1", ("RES_LO_POCKET",)),
+    ("DZ101", "2", ("ISO_GND_RS",)), ("R103", "2", ("ISO_GND",)),
+)  # fmt: skip
+TOP_RESERVED = ((24.6, 39.5, 26.4, 54.1), (26.8, 39.4, 28.7, 41.4), (20.9, 39.2, 21.5, 41.0))  # gate, Kelvin, DZ stub
+# ISO_GND star column on the left edge of ISO_GND_RS (x0 19.8, RS101 pad 1 from x 22.2): pad 1 (ISO_GND) in the
+# pour, pad 2 out to the left (ADR-0002)
+STARS = {"NT104": 42.2, "NT401": 43.6, "NT201": 45.0}  # driver return, digital ground, analog ground
+STAR_X = 20.2
+DZ_XY = (22.85, 38.6)  # gate clamp: pad 2 (ISO_GND) x 21.2 down into the pour, pad 1 (GATE) at the trunk via
+# RA-002 M7 / HW-013 §6 DfR: probe points reachable in the mounted stack. The 12.3 mm space under the power board is
+# open along both long sides (air channel, HW-014 §5), so a bottom test pad <= 3 mm from a long edge can be probed
+# from the side. V_DS(Q101) = tower L (RES_LO) against TP106.
+STACK_TPS = (
+    "TP101",
+    "TP106",
+    "TP201",
+    "TP405",
+    "TP501",
+    "TP510",
+)  # GATE, ISO_DRV_GND, I_FAST, ISO_AGND, OC_N, GATE_CMD
+STACK_TP_EDGE = 3.0
+VIA = (0.5, 0.25)  # RA-002 m9 (JLCPCB 4-layer min 0.3/0.15, VERIFY at order)
+EDGE_CLEARANCE = 0.5  # RA-002 m9
 
 NEAR = {k: v for k, v in LY.NEAR.items() if k[0] in "CN" or k == "D101"}
 NEAR |= {
@@ -88,9 +127,9 @@ NEAR |= {
     "R106": ("U101", "6"),
     "R107": ("U101", "1"),
     "U101": ("Q101", "1"),
-    "U201": ("RS101", "3"),
-    "R201": ("RS101", "3"),
-    "R202": ("RS101", "4"),
+    "U201": ("RS101", "4"),  # INA above the shunt, right of the Kelvin exit
+    "R201": ("U201", "3"),  # Kelvin filter at the INA (both legs equal); the pair leaves the shunt pre-routed
+    "R202": ("U201", "4"),
     "C201": ("U201", "3"),
     "R407": ("U401", "5"),
     "C404": ("U401", "5"),
@@ -100,7 +139,7 @@ NEAR |= {
 BIG = {"3V3_ISO", "3V3A", "ISO_DGND", "ISO_AGND", "ISO_GND", "12V_ISO", "PWR_A", "PWR_B", "RES_LO", "SRC_B"}
 NETCLASSES = {
     "Power": (0.6, 0.3, ("PWR_A", "RES_LO", "PWR_B", "SRC_B", "ISO_GND")),
-    "Supply": (0.4, 0.15, ("12V_ISO", "DRV_VDD", "3V3_ISO", "3V3_ISO_REG", "3V3A", "ISO_DGND", "ISO_AGND")
+    "Supply": (0.3, 0.15, ("12V_ISO", "DRV_VDD", "3V3_ISO", "3V3_ISO_REG", "3V3A", "ISO_DGND", "ISO_AGND")
                + ("ISO_DRV_GND", "GATE", "GATE_H", "GATE_L")),
     "Kelvin": (0.25, 0.15, ("SHUNT_KP", "SHUNT_KN", "INA_P", "INA_N")),
 }  # fmt: skip
@@ -150,6 +189,12 @@ def place_all(design, fps):
     fix("Q102", 27.6, 64.5 + SS, 270)  # sources up, drain tab down into the PWR_B pocket
     fix("RS101", 23.7, 53.0 + SS, 0)
     fix("D101", 21.0, 66.4, 0, dy=0)  # under the FET tabs, above tower L; K (RES_LO) left, A (PWR_B) right
+    for ref, y in STARS.items():
+        fix(ref, STAR_X - PX, y, 180, dy=0)
+    fix("DZ101", DZ_XY[0] - PX, DZ_XY[1], 180, dy=0)
+    fix("R103", 25.1 - PX, 53.0, 270, dy=0)  # gate pull-down in the corridor, GATE pad up at the gate via
+    fix("C103", 33.5 - PX, 67.65, 90, dy=0)  # DNP snubber next to D101: C103.2 in the PWR_B pocket
+    fix("R104", 32.0 - PX, 71.6, 0, dy=0)  # R104.1 in RES_LO_L; SNUB between them (pre-routed)
     fix("J201", 19.6, 38.0, 0, bottom=True)  # NTC pads over resistor 1 (x 6..21), wire down to the body
     fix("J202", 23.4, 38.0, 0, bottom=True)  # over resistor 2 (x 21..36)
     for hx, hy in HOLES + ACCESS:
@@ -161,6 +206,11 @@ def place_all(design, fps):
         x, y = LY.pad_xy(fps[ref], "1")
         pk.block((x - NUT_R, y - NUT_R, x + NUT_R, y + NUT_R), bottom=True)
     pk.block(FIN_KEEPOUT, bottom=True)
+    for rect in TOP_RESERVED:
+        pk.block(rect)
+    pk.block(TOP_RESERVED[0], bottom=True)  # gate vias in the corridor: no test pads under them
+    for rect in PWR_A_PATH + PWR_B_PATH:  # no test pads in the bottom current paths
+        pk.block(rect, bottom=True)
 
     def attractor(ref):
         if ref in near:
@@ -186,14 +236,21 @@ def place_all(design, fps):
     for ref in top:  # largest first, so the small parts fill the gaps (no deferral: it fragments the space)
         pk.place(fps[ref], attractor(ref) or (W / 2, 42.0), [region], rmax=60.0)
         placed.add(ref)
+    strips = [
+        (EDGE, BODY_ZONE[0], STACK_TP_EDGE + 0.5, BODY_ZONE[1]),
+        (W - STACK_TP_EDGE - 0.5, BODY_ZONE[0], W - EDGE, BODY_ZONE[1]),
+    ]  # pad centre <= 3 mm from the edge
+    for ref in STACK_TPS:
+        place_bottom(pk, fps[ref], attractor(ref) or (W / 2, 42.0), strips)
+        placed.add(ref)
     bottom_region = (EDGE, BODY_ZONE[0], W - EDGE, BODY_ZONE[1])
-    for ref in sorted(r for r in part if r.startswith("TP")):
+    for ref in sorted(r for r in part if r.startswith("TP") and r not in STACK_TPS):
         t = attractor(ref) or (W / 2, 42.0)
-        place_bottom(pk, fps[ref], t, bottom_region)
+        place_bottom(pk, fps[ref], t, [bottom_region])
     return pk
 
 
-def place_bottom(pk, fp, target, region, step=0.25, rmax=60.0):
+def place_bottom(pk, fp, target, regions, step=0.25, rmax=60.0):
     """Packer.place for the bottom side (test pads): nearest free spot to target."""
     LY.at(fp, 0, 0, 0, True)
     x0, y0, x1, y1 = LY.crt_box(fp)
@@ -204,7 +261,7 @@ def place_bottom(pk, fp, target, region, step=0.25, rmax=60.0):
             a = 2 * math.pi * k / max(1, 8 * ring)
             x, y = round((target[0] + r * math.cos(a)) * 4) / 4, round((target[1] + r * math.sin(a)) * 4) / 4
             box = (x + x0, y + y0, x + x1, y + y1)
-            if pk.free(box, [region], bottom=True):
+            if pk.free(box, regions, bottom=True):
                 d = math.hypot(x - target[0], y - target[1])
                 if best is None or d < best[0]:
                     best = (d, x, y, box)
@@ -252,7 +309,7 @@ def _hole(board, ref, name, value, x, y):
 def pours(board):
     for i, (name, (net, rect, layers)) in enumerate(POWER.items()):
         CU.zone(board, net, CU.box(rect), layers, 10 + i, clearance=0.3, name=name)
-    CU.zone(board, "ISO_AGND", CU.box((0.4, 0.4, W - 0.4, L - 0.4)), (pcbnew.In1_Cu,), 1, clearance=0.3, full=False)
+    CU.zone(board, "ISO_AGND", CU.box((ZI, ZI, W - ZI, L - ZI)), (pcbnew.In1_Cu,), 1, clearance=0.3, full=False)
 
 
 def stitch(board, pitch=1.6, via=0.8, drill=0.4):
@@ -277,7 +334,7 @@ def stitch(board, pitch=1.6, via=0.8, drill=0.4):
                             and pcbnew.ToMM(bb.GetTop()) - m < y < pcbnew.ToMM(bb.GetBottom()) + m):  # fmt: skip
                         ok = False
                         break
-                if ok and CU._clear(board, x, y, via / 2, ni.GetNetname(), [], vv, tt):
+                if ok and CU._clear(board, x, y, via / 2 + 0.06, ni.GetNetname(), [], vv, tt):  # Power 0.3
                     v = pcbnew.PCB_VIA(board)
                     v.SetPosition(pcbnew.VECTOR2I_MM(x, y))
                     v.SetWidth(pcbnew.FromMM(via))
@@ -292,7 +349,7 @@ def stitch(board, pitch=1.6, via=0.8, drill=0.4):
     return n
 
 
-def fanout(board, net="ISO_AGND", via=0.45, drill=0.2):  # JLCPCB 4-layer min via 0.3/0.15 (VERIFY at order)
+def fanout(board, net="ISO_AGND", via=VIA[0], drill=VIA[1]):
     """Via + short track from every SMD pad of the L2 plane net down to the plane (RC1 copper_rev_a.fanout)."""
     no_plane = [rect for _, rect, layers in POWER.values() if pcbnew.In1_Cu in layers]
     rings = HOLES + ACCESS
@@ -381,6 +438,140 @@ def thermal_windows(board):
             setter(False)
 
 
+def _keepout(board, rect, layers, name):
+    z = CU.zone(board, None, CU.box(rect), layers, 0, name=name)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowTracks(True)
+    for setter in (z.SetDoNotAllowVias, z.SetDoNotAllowZoneFills, z.SetDoNotAllowPads, z.SetDoNotAllowFootprints):
+        setter(False)
+
+
+def current_paths(board):
+    """Track keep-outs over the 28 A paths: B.Cu PWR_A and PWR_B, In2/B of the pockets, F.Cu source links."""
+    for r in PWR_A_PATH:
+        _keepout(board, r, (pcbnew.B_Cu,), "PATH_PWR_A")
+    for r in PWR_B_PATH:
+        _keepout(board, r, (pcbnew.B_Cu,), "PATH_PWR_B")
+    for name in POCKETS:
+        _keepout(board, POWER[name][1], (pcbnew.In2_Cu, pcbnew.B_Cu), f"PATH_{name}")
+    for name in POCKETS[:4]:  # F.Cu too, 1 mm in from the edge so the own tap stubs (0.6 in) still enter
+        x0, y0, x1, y1 = POWER[name][1]
+        _keepout(board, (x0 + 1.0, y0 + 1.0, x1 - 1.0, y1 - 1.0), (pcbnew.F_Cu,), f"PATH_{name}_F")
+    for r in SOURCE_LINKS:
+        _keepout(board, r, (pcbnew.F_Cu,), "PATH_SOURCE_LINK")
+
+
+def _pad(board, ref, num):
+    return next(p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == num)
+
+
+def _xy(item):
+    return pcbnew.ToMM(item.GetPosition().x), pcbnew.ToMM(item.GetPosition().y)
+
+
+def _track(board, net, layer, pts, w):
+    ni = CU.findnet(board, net) if isinstance(net, str) else net
+    for a, b in zip(pts, pts[1:], strict=False):
+        t = pcbnew.PCB_TRACK(board)
+        t.SetStart(pcbnew.VECTOR2I_MM(*a))
+        t.SetEnd(pcbnew.VECTOR2I_MM(*b))
+        t.SetWidth(pcbnew.FromMM(w))
+        t.SetLayer(layer)
+        t.SetNet(ni)
+        t.SetLocked(True)
+        board.Add(t)
+
+
+def _via(board, net, xy):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(pcbnew.VECTOR2I_MM(*xy))
+    v.SetWidth(pcbnew.FromMM(VIA[0]))
+    v.SetDrill(pcbnew.FromMM(VIA[1]))
+    v.SetNet(CU.findnet(board, net) if isinstance(net, str) else net)
+    v.SetLocked(True)
+    board.Add(v)
+
+
+def _segment_clear(board, net, a, b, w, others, gap=0.2):
+    """No foreign F.Cu pad and no track keep-out within w/2 + gap of the segment a-b (sampled every 0.1 mm)."""
+    n = max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1))
+    m = w / 2 + gap
+    for k in range(n + 1):
+        x, y = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+        for x0, y0, x1, y1 in others:
+            if x0 - m < x < x1 + m and y0 - m < y < y1 + m:
+                return False
+    return True
+
+
+def tap_target(board, ref, pad, targets, w=0.3, inset=0.6):
+    """Shortest clear straight stub from a tap pad into the first reachable target: a power zone rect (inset), a
+    tower pad, or a (ref, pad) of the same net that is already tapped."""
+    p = _pad(board, ref, pad)
+    a = _xy(p)
+    net = p.GetNetname()
+    others = []
+    for fp in board.GetFootprints():
+        for q in fp.Pads():
+            if q.GetNetname() != net and q.IsOnLayer(pcbnew.F_Cu):
+                bb = q.GetBoundingBox()
+                others.append(tuple(pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom())))
+    others += [r for r in SOURCE_LINKS]
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_TRACK" and t.GetLayer() == pcbnew.F_Cu and t.GetNetname() != net:
+            h = pcbnew.ToMM(t.GetWidth()) / 2
+            xs = (pcbnew.ToMM(t.GetStart().x), pcbnew.ToMM(t.GetEnd().x))
+            ys = (pcbnew.ToMM(t.GetStart().y), pcbnew.ToMM(t.GetEnd().y))
+            others.append((min(xs) - h, min(ys) - h, max(xs) + h, max(ys) + h))  # bbox: exact for straight runs
+    for target in targets:
+        for b in sorted(_candidates(board, target, inset), key=lambda c: math.hypot(c[0] - a[0], c[1] - a[1])):
+            if _segment_clear(board, net, a, b, w, others):
+                return a, (round(b[0], 3), round(b[1], 3))
+    raise SystemExit(f"no clear tap stub for {ref}.{pad} -> {targets}")
+
+
+def _candidates(board, target, inset):
+    if isinstance(target, tuple):
+        return [_xy(_pad(board, *target))]
+    if target in TOWERS:
+        cx, cy = _xy(_pad(board, target, "1"))
+        r = pcbnew.ToMM(_pad(board, target, "1").GetSize(pcbnew.F_Cu).x) / 2 - inset
+        cands = [(cx + r * math.cos(t * math.pi / 36), cy + r * math.sin(t * math.pi / 36)) for t in range(72)]
+    else:
+        x0, y0, x1, y1 = POWER[target][1]
+        xs = [x0 + inset + 0.25 * i for i in range(int((x1 - x0 - 2 * inset) / 0.25) + 1)]
+        ys = [y0 + inset + 0.25 * i for i in range(int((y1 - y0 - 2 * inset) / 0.25) + 1)]
+        cands = [(x, y0 + inset) for x in xs] + [(x, y1 - inset) for x in xs]
+        cands += [(x0 + inset, y) for y in ys] + [(x1 - inset, y) for y in ys]
+    return cands
+
+
+def preroute(board):
+    """Locked copper laid down before freerouting (HW-015 §2): gate trunk, Kelvin exits, power taps, snubber."""
+    g = _pad(board, "Q101", "1").GetNet()
+    (q1x, gy), (q2x, _) = _xy(_pad(board, "Q101", "1")), _xy(_pad(board, "Q102", "1"))
+    vg, vq2 = (GATE_X, gy), (q2x + 1.0, gy)
+    _track(board, g, pcbnew.F_Cu, [(q1x, gy), vg], 0.4)  # Q101 gate out of the ISO_GND pour into the corridor
+    _track(board, g, pcbnew.F_Cu, [vg, _xy(_pad(board, "R103", "1"))], 0.4)
+    _track(board, g, pcbnew.F_Cu, [(q2x, gy), vq2], 0.4)  # Q102 gate out of the SRC_B pour (J102 blocks the side)
+    _via(board, g, vg)
+    _via(board, g, vq2)
+    _via(board, g, (GATE_X, GATE_Y0))
+    _track(board, g, pcbnew.F_Cu, [_xy(_pad(board, "DZ101", "1")), (GATE_X, GATE_Y0)], 0.4)
+    _track(board, g, pcbnew.In2_Cu, [(GATE_X, GATE_Y0), vg, vq2], 0.4)
+    for num, (ex, ey) in KELVIN.items():
+        p = _pad(board, "RS101", num)
+        px, py = _xy(p)
+        _track(board, p.GetNet(), pcbnew.F_Cu, [(px, py), (ex, py), (ex, ey)], 0.25)
+    for ref, num, targets in TAPS:
+        a, b = tap_target(board, ref, num, targets)
+        _track(board, _pad(board, ref, num).GetNet(), pcbnew.F_Cu, [a, b], 0.3)
+        if ref == "R103":  # the gate escape cuts this corner of the ISO_GND pour off on F.Cu: via to the inner layers
+            _via(board, _pad(board, ref, num).GetNet(), b)
+    s = _pad(board, "C103", "1")
+    _track(board, s.GetNet(), pcbnew.F_Cu, [_xy(s), _xy(_pad(board, "R104", "2"))], 0.4)
+
+
 def fix_router_vias(board, ring=0.125, drill_min=0.2):
     """Freerouting places 0.45/0.3 vias (ring 0.075 < JLCPCB 0.1): shrink the drill, keep the pad."""
     n = 0
@@ -406,7 +597,7 @@ def edge_keepout(board, w=0.55):
 
 def late_pours(board):
     for layer in (pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu):
-        z = CU.zone(board, "ISO_DGND", CU.box((0.4, 0.4, W - 0.4, L - 0.4)), (layer,), 1, clearance=0.3, full=False)
+        z = CU.zone(board, "ISO_DGND", CU.box((ZI, ZI, W - ZI, L - ZI)), (layer,), 1, clearance=0.3, full=False)
         z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)  # logic ground, small pads: no starved thermals
 
 
@@ -449,11 +640,12 @@ def main(passes: int = 60):
     ds.SetCopperLayerCount(4)
     board.SetCopperLayerCount(4)
     board.SetLayerType(pcbnew.In1_Cu, pcbnew.LT_POWER)  # ISO_AGND plane: freerouting must not cut it with signals
-    ds.m_ViasMinSize = pcbnew.FromMM(0.45)  # JLCPCB 4-layer min 0.3/0.15 (VERIFY at order)
+    ds.m_ViasMinSize = pcbnew.FromMM(VIA[0])
     ds.m_MinThroughDrill = pcbnew.FromMM(0.2)
+    ds.m_CopperEdgeClearance = pcbnew.FromMM(EDGE_CLEARANCE)
     nc = ds.m_NetSettings.GetDefaultNetclass()
-    nc.SetViaDiameter(pcbnew.FromMM(0.45))
-    nc.SetViaDrill(pcbnew.FromMM(0.2))
+    nc.SetViaDiameter(pcbnew.FromMM(VIA[0]))
+    nc.SetViaDrill(pcbnew.FromMM(VIA[1]))
     fps = C.load_parts(board, design)
     place_all(design, fps)
     holes(board)
@@ -462,11 +654,14 @@ def main(passes: int = 60):
     C.W = W
     C.outline(board)
     labels(board)
-    C.NETCLASSES = NETCLASSES
+    C.NETCLASSES, C.VIA = NETCLASSES, VIA  # one via padstack: freerouting picks the smallest, KiCad the class drill
     C.netclasses(board)
     ns = board.GetDesignSettings().m_NetSettings
     ns.GetDefaultNetclass().SetClearance(pcbnew.FromMM(0.15))  # U502/U503 0.5 mm pitch; JLCPCB min 0.1 (VERIFY)
+    ns.GetDefaultNetclass().SetTrackWidth(pcbnew.FromMM(0.2))  # signals (mA): room in the dense field; JLCPCB min 0.09
     ns.RecomputeEffectiveNetclasses()
+    current_paths(board)
+    preroute(board)
     pours(board)
     print(f"{stitch(board)} stitching vias")
     nf, miss = fanout(board)

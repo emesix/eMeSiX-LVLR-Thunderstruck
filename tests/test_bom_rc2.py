@@ -1,0 +1,34 @@
+"""LC200 RC2: JLCPCB availability snapshot (HW-015 §5). Offline: reads the committed snapshot."""
+
+import importlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hardware" / "lc200" / "kicad" / "tools"))
+BR = importlib.import_module("bom_rc2")
+
+
+def test_every_lcsc_line_is_in_the_snapshot_and_found():
+    for board in BR.BOARDS:
+        snap = {r["LCSC"] for r in BR.load(board) if r["Library"] != "NOT_FOUND"}
+        need = {r["LCSC"].strip() for r in BR.bom(board) if r["LCSC"].strip() and not r["DNP"].strip()}
+        assert need <= snap, (board, sorted(need - snap))
+
+
+def test_stock_covers_15_sets_twice():
+    for board in BR.BOARDS:
+        assert not BR.shortfalls(board), board
+
+
+def test_parts_without_lcsc_are_the_known_hand_parts():  # VERIFY list in HW-015 §5
+    known = {"J101", "J102", "J103", "J104", "J105", "J106", "J107", "J201", "J202", "J701A", "J701B",
+             "J303", "J702A", "J702B"}  # fmt: skip
+    found = {d.strip() for b in BR.BOARDS for r in BR.without_lcsc(b) for d in r["Designator"].split(",")}
+    assert found == known
+
+
+def test_jlcpcb_model_and_package_match_the_bom_mpn_and_footprint():
+    for board in BR.BOARDS:
+        bad, unchecked = BR.package_mismatches(board)
+        assert not bad, (board, bad)
+        assert {u[0] for u in unchecked} <= {"C22438102", "C5369469"}, unchecked  # J601, PS401: by drawing (HW-011 §5)

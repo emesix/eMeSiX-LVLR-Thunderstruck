@@ -49,6 +49,8 @@ BARRIER_Y = 41.0 + DY + CD  # PROPOSED (37.0)
 BARRIER_GAP = LY.BARRIER_GAP  # 4 mm, CA-IS374x SOIC16-NB creepage
 PAIR_HOLES = tuple((x, Y_BODY0 + y) for y in (BR.INSERT_Y, BR.M.BODY_L - BR.INSERT_Y) for x in BR.INSERT_X)
 HOLES = tuple((x + PX, y) for x, y in PAIR_HOLES)  # board coordinates
+HOLE_RING = 3.25  # RA-002 m7 (deviation, HW-015 §6): copper-free r = M3 screw head 2.75 + 0.5; r 4 does not place
+EDGE_CLEARANCE = 0.5  # RA-002 m9; pours inset EDGE_CLEARANCE + 0.1, track/via keep-out 0.55 along the edge
 HOLE_KEEPOUT = 3.0  # M3 cylinder head (DIN 912, 5.5 mm) + 0.25 on top; nylon standoff hex below
 SYS_REGION = (EDGE, EDGE, W - EDGE, BARRIER_Y - BARRIER_GAP / 2 - 0.3)
 CELL_REGION = (EDGE, BARRIER_Y + BARRIER_GAP / 2 + 0.3, W - EDGE, L - EDGE)
@@ -95,13 +97,13 @@ def board_new():
     board.SetCopperLayerCount(2)
     nc = ds.m_NetSettings.GetDefaultNetclass()
     nc.SetClearance(pcbnew.FromMM(0.2))
-    nc.SetTrackWidth(pcbnew.FromMM(0.25))
+    nc.SetTrackWidth(pcbnew.FromMM(0.2))  # signals (mA); JLCPCB 2-layer min 0.127 (VERIFY at order)
     nc.SetViaDiameter(pcbnew.FromMM(0.6))
     nc.SetViaDrill(pcbnew.FromMM(0.3))
     ds.m_MinThroughDrill = pcbnew.FromMM(0.3)
     ds.m_ViasMinSize = pcbnew.FromMM(0.5)
     ds.m_TrackMinWidth = pcbnew.FromMM(0.15)  # LQFP neck-downs; JLCPCB 2-layer min 0.127 (VERIFY at order)
-    ds.m_CopperEdgeClearance = pcbnew.FromMM(0.3)
+    ds.m_CopperEdgeClearance = pcbnew.FromMM(EDGE_CLEARANCE)
     return board
 
 
@@ -205,10 +207,11 @@ def place_all(design, fps):
         k = KEEPOUT_SYS if t in CM.sys_side_terminals() else KEEPOUT_CELL
         for side in (False, True):
             pk.block((tx - k, ty - k, tx + k, ty + k), bottom=side)
-    for hx, hy in HOLES:
-        k = HOLE_KEEPOUT
-        pk.block((hx - k, hy - k, hx + k, hy + k))
-        pk.block((hx - k, hy - k, hx + k, hy + k), bottom=True)
+    for hx, hy in HOLES:  # no pads inside the copper-free ring: a cross of two rects covers the circle
+        k, c = HOLE_RING, 0.725 * HOLE_RING  # c > r / sqrt(2)
+        for side in (False, True):
+            pk.block((hx - k, hy - c, hx + k, hy + c), bottom=side)
+            pk.block((hx - c, hy - k, hx + c, hy + k), bottom=side)
 
     def attractor(ref):
         if ref in NEAR:
@@ -343,14 +346,17 @@ def labels(board, fps):
     board.Add(s)
 
 
+VIA = (0.6, 0.3)  # netclass via (diameter, drill); the power board sets RA-002 m9 0.5/0.25
+
+
 def netclasses(board):
     ns = board.GetDesignSettings().m_NetSettings
     for name, (tw, cl, members) in NETCLASSES.items():
         nc = pcbnew.NETCLASS(name)
         nc.SetTrackWidth(pcbnew.FromMM(tw))
         nc.SetClearance(pcbnew.FromMM(cl))
-        nc.SetViaDiameter(pcbnew.FromMM(0.6))
-        nc.SetViaDrill(pcbnew.FromMM(0.3))
+        nc.SetViaDiameter(pcbnew.FromMM(VIA[0]))
+        nc.SetViaDrill(pcbnew.FromMM(VIA[1]))
         ns.SetNetclass(name, nc)
         for n in members:
             ns.SetNetclassPatternAssignment(n, name)
@@ -378,9 +384,33 @@ def barrier(board):
 
 
 def ground_pours(board):
-    b, g = BARRIER_Y, BARRIER_GAP / 2
-    CU.zone(board, "SYS_GND", CU.box((0.4, 0.4, W - 0.4, b - g)), TWO, 1, clearance=0.25, full=True)
-    CU.zone(board, "ISO_DGND", CU.box((0.4, b + g, W - 0.4, L - 0.4)), TWO, 1, clearance=0.25, full=True)
+    b, g, e = BARRIER_Y, BARRIER_GAP / 2, EDGE_CLEARANCE + 0.1
+    CU.zone(board, "SYS_GND", CU.box((e, e, W - e, b - g)), TWO, 1, clearance=0.25, full=True)
+    CU.zone(board, "ISO_DGND", CU.box((e, b + g, W - e, L - e)), TWO, 1, clearance=0.25, full=True)
+
+
+def _rule_area(board, pts, name, fills=True):
+    z = CU.zone(board, None, pts, TWO, 0, name=name)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowTracks(True)
+    z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowZoneFills(fills)
+    z.SetDoNotAllowPads(False)
+    z.SetDoNotAllowFootprints(False)
+
+
+def hole_rings(board):
+    """RA-002 m7: no copper within HOLE_RING of the M3 holes (screw head on top, standoff below)."""
+    for hx, hy in HOLES:
+        n = 24
+        a = [2 * math.pi * k / n for k in range(n)]
+        _rule_area(board, [(hx + HOLE_RING * math.cos(t), hy + HOLE_RING * math.sin(t)) for t in a], "R1_RING")
+
+
+def edge_keepout(board, w=0.55):
+    """Freerouting ignores the copper-to-edge rule: no tracks or vias within w of the outline."""
+    for r in ((0, 0, W, w), (0, L - w, W, L), (0, 0, w, L), (W - w, 0, W, L)):
+        _rule_area(board, CU.box(r), "EDGE_KEEPOUT", fills=False)
 
 
 def widen_necks(board, w_min=0.15):
@@ -420,6 +450,8 @@ def main(passes: int = 40):
     tower_cutouts(board)
     netclasses(board)
     barrier(board)
+    hole_rings(board)
+    edge_keepout(board)
     board.GetDesignSettings().SetAuxOrigin(pcbnew.VECTOR2I_MM(0, L))
     board.Save(str(PCB))
     if passes:

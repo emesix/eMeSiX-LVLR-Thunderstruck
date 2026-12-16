@@ -49,94 +49,44 @@ def bom_refs(bom: Path) -> list[str]:
         return [r for row in csv.DictReader(f) for r in row["Designator"].split(",")]
 
 
-def main(out: Path):
+def package(
+    pcb: Path, bom_dir: Path, project: str, out: Path, name: str, hand: set[str] = frozenset(), layers: str = LAYERS
+) -> int:
+    """Gerbers + drill (zip), JLCPCB BOM + CPL, assembly PDFs for one board; BOM refs must equal CPL refs minus
+    the hand-soldered parts in `hand` (not in the JLCPCB BOM). Returns the number of machine-placed parts."""
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
         g = t / "gerber"
         g.mkdir()
-        run(
-            "pcb",
-            "export",
-            "gerbers",
-            "--layers",
-            LAYERS,
-            "--subtract-soldermask",
-            "--use-drill-file-origin",
-            "-o",
-            str(g),
-            str(PCB),
-        )
-        run(
-            "pcb",
-            "export",
-            "drill",
-            "--format",
-            "excellon",
-            "--excellon-units",
-            "mm",
-            "--excellon-separate-th",
-            "--generate-map",
-            "--map-format",
-            "pdf",
-            "--drill-origin",
-            "plot",
-            "-o",
-            str(g) + "/",
-            str(PCB),
-        )
-        with zipfile.ZipFile(out / "lc200-rev-a-rc1_gerber.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        run("pcb", "export", "gerbers", "--layers", layers, "--subtract-soldermask", "--use-drill-file-origin",
+            "-o", str(g), str(pcb))  # fmt: skip
+        run("pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm", "--excellon-separate-th",
+            "--generate-map", "--map-format", "pdf", "--drill-origin", "plot",
+            "-o", str(g) + "/", str(pcb))  # fmt: skip
+        with zipfile.ZipFile(out / f"{name}_gerber.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted(g.iterdir()):
                 z.write(f, f.name)
         pos = t / "pos.csv"
-        run(
-            "pcb",
-            "export",
-            "pos",
-            "--format",
-            "csv",
-            "--units",
-            "mm",
-            "--side",
-            "both",
-            "--exclude-dnp",
-            "--use-drill-file-origin",
-            "-o",
-            str(pos),
-            str(PCB),
-        )
-        refs = cpl(pos, out / "lc200-rev-a-rc1_cpl_jlcpcb.csv")
-    shutil.copy(KICAD / "bom" / "lc200_bom_jlcpcb.csv", out / "lc200-rev-a-rc1_bom_jlcpcb.csv")
-    shutil.copy(KICAD / "bom" / "lc200_bom_full.csv", out / "lc200-rev-a-rc1_bom_full.csv")
-    run(
-        "pcb",
-        "export",
-        "pdf",
-        "--layers",
-        "F.Fab,Edge.Cuts",
-        "--mode-single",
-        "--include-border-title",
-        "-o",
-        str(out / "lc200-rev-a-rc1_assembly_top.pdf"),
-        str(PCB),
-    )
-    run(
-        "pcb",
-        "export",
-        "pdf",
-        "--layers",
-        "B.Fab,B.Silkscreen,Edge.Cuts",
-        "--mode-single",
-        "--mirror",
-        "-o",
-        str(out / "lc200-rev-a-rc1_assembly_bottom.pdf"),
-        str(PCB),
-    )
-    b = set(bom_refs(out / "lc200-rev-a-rc1_bom_jlcpcb.csv"))
-    c = set(refs)
+        run("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--exclude-dnp",
+            "--use-drill-file-origin", "-o", str(pos), str(pcb))  # fmt: skip
+        refs = cpl(pos, out / f"{name}_cpl_jlcpcb.csv")
+    shutil.copy(bom_dir / f"{project}_bom_jlcpcb.csv", out / f"{name}_bom_jlcpcb.csv")
+    shutil.copy(bom_dir / f"{project}_bom_full.csv", out / f"{name}_bom_full.csv")
+    run("pcb", "export", "pdf", "--layers", "F.Fab,Edge.Cuts", "--mode-single", "--include-border-title",
+        "-o", str(out / f"{name}_assembly_top.pdf"), str(pcb))  # fmt: skip
+    run("pcb", "export", "pdf", "--layers", "B.Fab,B.Silkscreen,Edge.Cuts", "--mode-single", "--mirror",
+        "-o", str(out / f"{name}_assembly_bottom.pdf"), str(pcb))  # fmt: skip
+    b = set(bom_refs(out / f"{name}_bom_jlcpcb.csv"))
+    c = set(refs) - set(hand)
     if b != c:
-        raise SystemExit(f"BOM/CPL mismatch: only BOM {sorted(b - c)}, only CPL {sorted(c - b)}")
-    print(f"fab package: {out} ({len(b)} placed parts, BOM = CPL)")
+        raise SystemExit(f"{name}: BOM/CPL mismatch: only BOM {sorted(b - c)}, only CPL {sorted(c - b)}")
+    return len(b)
+
+
+def main(out: Path):
+    n = package(PCB, KICAD / "bom", "lc200", out, "lc200-rev-a-rc1")
+    print(f"fab package: {out} ({n} placed parts, BOM = CPL)")
 
 
 if __name__ == "__main__":
