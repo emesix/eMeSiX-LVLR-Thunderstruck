@@ -290,6 +290,29 @@ JLCPCB** in de offerte (4 lagen, 2 oz / 1 oz, 15 st). Keurt JLCPCB de 0,15 / 0,1
 F-3 weer een blokkade en volgt een herroutering met strengere regels. Pas daarna wordt er besteld, en alleen met
 Vincents expliciete opdracht.
 
+**Akkoord Vincent (16-12, avond):** GO voor fabricage onder voorbehoud van de JLCPCB-acceptatie. Geen nieuwe
+ontwikkelopdracht. Vóór de bestelling staan nog:
+
+1. **Bestelpakket en JLCPCB-offerte met DFM-beoordeling van de Gerbers** (I-4, F-3).
+2. **Fysieke controle van de SATA-pinout aan een echt exemplaar** van C56202643. De sleutelkant van P1 is nu
+   afgeleid uit het KiCad 3D-model van een ander merk (Amphenol 10029364). Dat is geen onafhankelijk bewijs van de
+   elektrische pinout. Dit is een **orderstop**, geen kwalificatiepunt: een gespiegelde pinout is niet met rework te
+   herstellen. Controle: de sleutel (L-vorm) zit aan de kant van P1. Op de controller ligt P1 aan de kant van H2
+   (x = 33,89, net RS485_A), zie `*_polarity.csv` en de assemblagetekening.
+3. **Fabricageakkoord van Vincent.**
+
+**Opmerkingen bij de handmontage** (Vincent, datasheetcontrole CES):
+- Het CES-insteekvenster 2,62–4,06 mm is bevestigd.
+- Samtec vermeldt beperkte compatibiliteit met loodvrije soldeerprocessen. Bij het handsolderen van J702A/B houden
+  we daar rekening mee: korte contacttijd en geen reflow. De precieze grens staat in de Samtec-datasheet (VERIFY bij
+  de montage).
+- Is de insteekmarge in de praktijk te krap (C-15), dan kunnen we dat mechanisch corrigeren met dunne
+  afstandsringen onder de standoffs. Daarvoor is geen nieuwe print nodig. Tot 10,5 mm tussenruimte blijft de
+  insteek ≥ 2,96 mm (`test_low_profile_socket_under_the_controller`).
+
+**Kosten per complete module:** $530–615 / 15 = **$35,33–41** exclusief btw, voor twee printen met de genoemde
+onderdelen. Daar zitten de banaanbussen, torens en bruggen (I-3) nog niet bij.
+
 *Eerste advies (vóór §10), als historie:* NO-GO, om F-1, F-2 en F-3.
 
 ## 10. Afsluiting van de blokkades (16-12-2026, na akkoord Vincent)
