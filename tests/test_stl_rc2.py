@@ -19,6 +19,10 @@ parse = importlib.import_module("check_netlist").parse
 OUT = ST.OUT
 
 
+# HW-016 F-2: the J303 courtyard front sits 8.50 ahead of its contact row at board y 5.45: 3.05 past the top edge
+SATA_OVERHANG = 8.50 - 5.45
+
+
 def _bbox(name):
     return M.bbox(M.read_stl(OUT / f"lc200-rc2_{name}.stl"))
 
@@ -123,9 +127,9 @@ def test_print_parts_lie_flat_and_keep_their_lengths():
     assert m["print/print_towers-3x_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(gap)  # 10 mm (HW-014)
     assert m["print/print_standoffs-4x_ASSUME.stl"]["bbox_mm"][2][1] == pytest.approx(gap)
     assert m["print/print_b2b-bodies_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(S.CES_BODY)
-    for board in ("power", "controller"):
+    for board, over in (("power", 0.0), ("controller", SATA_OVERHANG)):
         (x0, x1), (y0, y1), _ = m[f"print/print_{board}-board.stl"]["bbox_mm"]
-        assert (x1 - x0, y1 - y0) == (pytest.approx(ST.W), pytest.approx(ST.L))
+        assert (x1 - x0, y1 - y0) == (pytest.approx(ST.W), pytest.approx(ST.L + over, abs=0.05))
 
 
 def test_standoffs_sit_on_the_mount_holes_of_both_boards():
@@ -163,7 +167,8 @@ def test_printable_stls_are_closed_manifolds(path):
 
 def test_mockup_stack_is_both_boards_on_the_standoffs_without_links():
     (x0, x1), (y0, y1), (z0, z1) = M.bbox(M.read_stl(OUT / "print" / "print_mockup-board-stack.stl"))
-    assert (x0, x1, y0, y1, z0) == pytest.approx((0, ST.W, 0, ST.L, 0), abs=1e-3)  # power board flat on the bed
+    assert (x0, x1, z0) == pytest.approx((0, ST.W, 0), abs=1e-3)  # power board flat on the bed
+    assert (y0, y1) == (pytest.approx(0, abs=1e-3), pytest.approx(ST.L + SATA_OVERHANG, abs=0.05))  # J303 overhang
     ctrl_top = ST.Z_CTRL - ST.Z_PWR + ST.PCB_T
     assert z1 == pytest.approx(ctrl_top + ST.BODIES["controller"]["PS401"], abs=0.01)  # nothing above PS401
     src = ST.mockup_stack_scad("", "")
