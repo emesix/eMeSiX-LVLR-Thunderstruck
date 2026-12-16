@@ -1,14 +1,14 @@
 {
  "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
- "generated_utc": "2026-12-16T05:07:15Z",
- "source_commit": "630f4b5",
+ "generated_utc": "2026-12-16T07:19:24Z",
+ "source_commit": "cf3913c",
  "sources_uncommitted_at_generation": false,
  "tools": {
   "kicad-cli": "10.0.8",
   "openscad": "OpenSCAD version 2021.01"
  },
  "sources": {
-  "hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb": "0137b2fbe737851d50a4ac159b237e7074aa8e216757a402ca5ec750b8122103",
+  "hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb": "ff4681aad205b37e07ee7fe71579c511eeef9168c3cd1c40762b530a559b0552",
   "hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_pcb": "a5de764b35ae6d03038ab988b3061d2c4c3341848b07201aac97db6bc76517a0",
   "hardware/lc200/mech/lc200-rc2-bracket/lc200-rc2_frame.stl": "191dc6c1dc04e908ffefd8c528f59ff2236baf9bc4848322f2336f88aba26bdc",
   "hardware/lc200/kicad/tools/stl_rc2.py": "0d82f75e2336debe5e96106fd7c4ba30300b34b533133cbf22e97c92ecd1c0e8",
@@ -44,7 +44,7 @@
    ]
   },
   "lc200-rc2_assembly.stl": {
-   "sha256": "6e737c8026b5096de849050a737511cb3f3de9e07b13aafd5eb65c13e45edacc",
+   "sha256": "61c5251498c1274109cc6514fd659bf69ecca704cb9770e8e63d2450588a8c6a",
    "triangles": 58208,
    "bbox_mm": [
     [
@@ -188,7 +188,7 @@
    ]
   },
   "lc200-rc2_power.stl": {
-   "sha256": "70433e801553828a5fa8b988fd6f16c167f037933eb4d7d544cde215c494904b",
+   "sha256": "0c96aacb2d177934a9a469714b4f42039b63e3060e3c1a47836a25ce0ef4fb82",
    "triangles": 33752,
    "bbox_mm": [
     [
@@ -368,7 +368,7 @@
    ]
   },
   "print/print_mockup-board-stack.stl": {
-   "sha256": "ae31e0346c16b91b6853efeb13afc2fb7d46eda11e9220d3bcdfcea9a1d5e331",
+   "sha256": "703274ad09e1ae0f878bd4dff51ee9db72ebd5c2718814b2df6dc3230c4e98d4",
    "triangles": 12702,
    "bbox_mm": [
     [
@@ -386,7 +386,7 @@
    ]
   },
   "print/print_power-board.stl": {
-   "sha256": "87f869d5a2e4ca4cbe851c1e03f030f0d31a65c64e7dbd62b93a9a5aa06e7d75",
+   "sha256": "e96bf9886d6ece3a36bc643a135de16812260575db10a4074cb73b6dc6eca37c",
    "triangles": 5340,
    "bbox_mm": [
     [
