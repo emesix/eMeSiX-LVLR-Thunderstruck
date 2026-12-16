@@ -3,6 +3,17 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
+## Start fase hoofdcontroller (16-12-2026, branch `claude/main-controller`)
+- **Randvoorwaarden (Vincent):** bestelmoment JLCPCB **16-01-2027**, samen met LC200 RC2; budget op; modulair en
+  repareerbaar is een must; proportioneel (hobby-/labinstrument, geen industriële overkill).
+- **Route A gekozen:** MCB (hoofdcontroller, `SYS_GND`) + CH11-print (CH11 + IMD, `ISO_GND_11`) via JLCPCB; zekering,
+  scheider en busbars los ingekocht; MSP alleen een aansluiting.
+- **Voorstel, niet aanvaard:** `docs/hardware/HW-017-hoofdcontroller-systeemarchitectuur.md` (architectuur, interfaces,
+  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-25). Rekenwerk: `main_controller.py`,
+  `tests/test_main_controller.py`.
+- **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), D-14 (bedrag), N-1…N-4 (HW-017 §8).
+- Geen componentselectie vóór die besluiten.
+
 ## Afsluiting ontwikkelfase LC200 RC2 (16-12-2026, opdracht Vincent)
 **LC200 RC2 is bevroren.** Geen ontwerpwijzigingen meer, geen bestelling en geen merge zonder Vincents expliciete
 opdracht. Volgende fase: de hoofdcontroller, zie **`HANDOVER-MAIN-CONTROLLER.md`**.
