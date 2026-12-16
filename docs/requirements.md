@@ -6,6 +6,10 @@ aan hardware.
 
 > **Intended use:** zie `docs/scope.md`. Requirements worden aan die scope getoetst.
 
+> **Stand 16-12-2026:** de ontwikkelfase LC200 RC2 is afgesloten. Per requirement staat het bewijs en het open
+> kwalificatiepunt in de verificatiematrix `docs/verification/VM-001-lc200-rc2.md`. Requirements voor de hoofdcontroller:
+> zie `HANDOVER-MAIN-CONTROLLER.md`.
+
 ## Systeem
 
 | ID | St | Requirement | Toets |
@@ -70,8 +74,8 @@ aan hardware.
 | TS-PROT-07 | U | Hardware-heartbeat: EN als pulstrein via de isolator; valt die weg, dan gaat de cel uit. | proto |
 | TS-PROT-08 | U | Een externe bypass ligt buiten elke module. Alleen de centrale bronbeveiliging in het CH11-pad kan die onderbreken: DC-afschakelvermogen ≥ 1,5 × de bypassstroom van de **zwaarste toegelaten bron**. Accu: 4,87 kA → 7,3 kA. HiCap (16 V, ESR 2 mΩ ASSUME): 6,4 kA → **9,6 kA zolang de ESR niet gemeten is**; bij een gemeten ESR ≥ 2,8 mΩ blijft de accu dimensionerend (7,3 kA). De eindige energie van de HiCap geeft geen korting: op de tijdschaal van een zekering zakt de spanning < 2,5 % (HDA-05, O-32). Bewijs via fabrikantgegevens, geen kA-beproeving. | `test_external_bypass…`, `test_central_breaking_capacity_depends_on_hicap_esr`, `test_hicap_is_a_stiff_source…` |
 | TS-PROT-09 | U | Brown-out en reset: tijdens een MCU-reset, brown-out, AUX-uitval of firmwarehang blijven de gates uit (pull-downs, BOR actief); een vergrendelde fout blijft zichtbaar (rode LED via de hardware) (CDR F-10). | schematic review, fault-injectie |
-| TS-PROT-10 | P | Load steps worden deterministisch uitgevoerd op een SYNC-trigger (ADR-0003), niet op het moment dat het RS-485-bericht binnenkomt. Communicatieverlies → heartbeat-timeout → uit (CDR F-10). | firmware, proto |
-| TS-PROT-11 | U | De heartbeat wordt gegenereerd door de **controllersoftware** in zijn hoofdlus, niet door een vrijlopende hardwaretimer. Een vastgelopen controller stopt dan de heartbeat. Een vastgelopen MCU in de cel ziet de controller (geen antwoord) → heartbeat naar die cel stopt (REVIEW-002 M7). | firmware review, fault-injectie |
+| TS-PROT-10 | P | Load steps worden deterministisch uitgevoerd op een SYNC-trigger (ADR-0003), niet op het moment dat het RS-485-bericht binnenkomt. Communicatieverlies → heartbeat-timeout → uit (CDR F-10). *(13-12: geen SYNC-ader; de trigger is een broadcastframe over RS-485, ADR-0003 A + C.)* | firmware, proto |
+| TS-PROT-11 | U | De heartbeat wordt gegenereerd door de **controllersoftware** in zijn hoofdlus, niet door een vrijlopende hardwaretimer. Een vastgelopen controller stopt dan de heartbeat. Een vastgelopen MCU in de cel ziet de controller (geen antwoord) → heartbeat naar die cel stopt (REVIEW-002 M7). *(**Herzien 16-12, besluit Vincent (HC-1):** in RC2 is HEARTBEAT één gedeelde ader per kabelarm. Individuele modules worden via RS-485 bestuurd en uitgeschakeld. Bij verlies van communicatie met een module de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen. Geen wijziging aan LC200 RC2.)* | firmware review, fault-injectie |
 | TS-PROT-12 | U | UVLO van de gatevoeding ligt **boven** de spanning waarbij de FET volledig in geleiding is (V_GS waarbij de RDS(on)-specificatie geldt), zodat een wegzakkende rail de FET's niet lineair aanstuurt. Worstcase lineair: V²/4R ≈ 107 W per cel (REVIEW-002 M7). Rev. A: externe comparator-UVLO 7,9 V op / 7,6 V af, boven het 6 V-specificatiepunt (1,7 mΩ max) en onder de laagste 12 V-rail (10,1 V); de interne UVLO van de UCC27511 (max 4,65 V) is te laag (HW-002). | `test_uvlo_sits_between…`, schematic review |
 
 ## Isolatie en massa
@@ -87,14 +91,15 @@ aan hardware.
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-LC-01 | U | Zelfstandige module: 2 × 1,2 Ω / 100 W, PCB, 3D-printbaar draagframe, 2 × 4 mm banaanbus bovenop. Zonder aanpassing van andere modules te vervangen. | review, proto |
+| TS-LC-01 | U | Zelfstandige module: 2 × 1,2 Ω / 100 W, PCB, 3D-printbaar draagframe, 2 × 4 mm banaanbus bovenop. Zonder aanpassing van andere modules te vervangen. *(RC2: drie 4 mm-aansluitingen A/B/L op M6-torens, HW-013, ADR-0007 §2.)* | review, proto |
 | TS-LC-02 | U | Weerstanden rechtstreeks op het aluminium. Het kunststof frame ligt nooit in het thermische pad. | thermische proto |
-| TS-LC-03 | U | Banaanbussen mechanisch gedragen door het frame; geen insteekkrachten op soldeerverbindingen. | mechanische proto |
+| TS-LC-03 | U | Banaanbussen mechanisch gedragen door het frame; geen insteekkrachten op soldeerverbindingen. *(RC2: gedragen door de messing torens op de vermogensprint en de beugel, ADR-0007 §2.)* | mechanische proto |
 | TS-LC-04 | U | Banaanbus en patchkabel met een geverifieerde rating ≥ 30 A continu en geschikt voor pulsen. Een bus voert alleen de stroom van de eigen module. De gezamenlijke hoofdstroom gaat via busbars, nooit via doorgeluste 4 mm-verbindingen. | `test_per_module_current…`, datasheet |
 | TS-LC-05 | U | PCB en frame samen parametrisch ontworpen; maten volgen na ontvangst van de weerstanden. | O-08 |
 | TS-LC-06 | U | Dezelfde PCB voor een losse LC200 en voor grote banks (terminatie selecteerbaar). Losse werking met AUX-voeding + USB-RS485 + een heartbeatbron. | proto |
 | TS-LC-07 | U | Unieke module-ID; kalibratiecoëfficiënten in het eigen flashgeheugen van de module. | firmware |
 | TS-LC-08 | V | Vermogensverbindingen gekwalificeerd: banaanbus, stekker, patchkabel, PCB-contactvlak en busbar op contactweerstand, temperatuurstijging bij continue stroom en puls, en insteekcycli (CDR F-05). | meting |
+| TS-LC-09 | U | Printverdeling (ADR-0015): de vermogensprint is autonoom veilig; de controller is afneembaar, zonder de vermogensprint te wijzigen. Board-to-board: CES-1xx-01-S-D onder de controller op TSW-1xx-07, insteek binnen het venster 2,62–4,06 mm over de tussenruimte 10 ± 0,5 mm (HW-016 F-1). | `test_low_profile_socket_under_the_controller`, `test_board_to_board_pinout`, `test_power_board_can_be_tested_alone_with_its_protection_active`, kwalificatie C-15 |
 
 ## Mechaniek en dock (HW-001)
 
@@ -124,7 +129,7 @@ aan hardware.
 
 | ID | St | Requirement | Toets |
 |---|---|---|---|
-| TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. | schematic |
+| TS-AUX-01 | U | Twee identieke daisy-connectoren met AUX+, SYS_GND, RS-485, HEARTBEAT en eventueel SYNC, 1:1 doorgelust. *(RC2, besluit 13-12: één SATA-voedingsconnector per controller (J303) aan een splitterkabel met 5 aders, zonder SYNC; HW-010 §2a, HW-016 F-2.)* | schematic |
 | TS-AUX-02 | U | **5 V vervalt**: met 1 pin per rail haalt hij 2 modules per voedingspunt (10 modules lukt niet). | `test_5v_single_pin_chain…` |
 | TS-AUX-03 | U | AUX is een gestandaardiseerde LC200-interface van **24 V** (besluit O-13; 12 V als alternatieve BOM-configuratie) met 2 pinnen per rail, volledig onafhankelijk van de DUT. Railstroom ≤ pinrating × derating (0,8) / aandeel van de zwaarstbelaste pin (0,65); 2 × 3 A geeft ~3,7 A bruikbaar, niet 6 A (ASSUME, O-15). | `test_parallel_pins_are_not…`, `test_24v…`, `test_aux_24v_is_selected` |
 | TS-AUX-04 | P | Wordt het maximum per voedingspunt overschreden, dan komt er een extra voedingspunt (bij 40 modules er minimaal twee). | `max_modules_per_feed` |

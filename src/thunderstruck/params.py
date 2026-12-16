@@ -113,6 +113,13 @@ class AuxBus:
         return self.i_pin_rating * self.pin_derating / share
 
 
+# PS401 B2412S-1WR3 input envelope. VERIFY checked: YLPTEC B_S-1WR3 datasheet A2.1 (2024-07-19), p.1-2:
+# input 21.6-26.4 V (24 V +-10 %), surge max 30 V (1 s). RA-001 R21: the AUX supply must stay inside this.
+PS401_VIN_MIN = 21.6
+PS401_VIN_MAX = 26.4
+PS401_VIN_SURGE = 30.0
+AUX_FEED_TOL = 0.10  # REQ RA-001 R21: regulated 24 V PSU +-10 % (HW-010 §10), never a charger
+
 AUX_5V_REJECTED = AuxBus(v_feed=5.0, v_min_module=4.5, n_pins_per_rail=1, i_pin_rating=1.0)
 AUX_24V = AuxBus(v_feed=24.0, v_min_module=21.6)
 AUX_12V_ALT = AuxBus()  # alternative BOM configuration (same SIP-4 pinout)

@@ -81,12 +81,27 @@ def test_minimum_load_of_the_unregulated_converter():  # TS-ISO-04
     assert 12.0**2 / 2.7e3 < 0.125 * 0.5  # each 0805 below half its rating at nominal
 
 
-def test_primary_ldo_dissipation_needs_low_tx_duty():  # HW-002 §5
+def test_primary_ldo_dissipation_rev_a_4x100():  # HW-002 §5, CA-35 in the schematic
     p_ldo, p_res = L.primary_ldo_dissipation(L.REV_A.i_tx)
-    assert p_ldo == pytest.approx(0.51, abs=0.01)
+    assert L.REV_A.n_drop == 4 and L.REV_A.r_drop == 400.0
+    assert p_ldo == pytest.approx(0.188, abs=0.002)
     assert p_res == pytest.approx(0.16, abs=0.01)
     assert p_res < 0.25  # 1206 rating
-    assert L.primary_ldo_dissipation(5e-3)[0] == pytest.approx(0.099, abs=0.002)
+    old = L.RevA(r_drop=200.0, n_drop=2)  # rev. A before CA-35
+    assert L.primary_ldo_dissipation(old.i_tx, old)[0] == pytest.approx(0.51, abs=0.01)
+    assert L.primary_ldo_dissipation(5e-3, old)[0] == pytest.approx(0.099, abs=0.002)
+
+
+def test_primary_ldo_chain_in_schematic_matches_model():  # CA-35
+    chain = [p for p in D.PARTS if p.ref in ("R403", "R404", "R405", "R406")]
+    assert len(chain) == L.REV_A.n_drop and all(p.value == "100Ω" and "1206" in p.footprint for p in chain)
+    assert D.nets()["LDOP_IN"] == [("R406", "2"), ("C407", "1"), ("U402", "1")]
+
+
+def test_ca40_transient_reservations_are_dnp_and_unspecified():
+    for ref in ("D302", "D303", "D402"):
+        p = next(p for p in D.PARTS if p.ref == ref)
+        assert p.dnp and p.status == "OPEN" and p.lcsc == ""  # footprint only, no invented part
 
 
 # --------------------------------------------------------------------------- design file consistency
@@ -148,7 +163,7 @@ def test_every_net_has_two_connections():
 
 def test_bom_parts_have_lcsc_or_are_marked_open():  # CLAUDE.md: no invented part numbers
     for p in D.PARTS:
-        if p.symbol in ("TestPoint", "NetTie_2", "Jumper", "Conn5"):
+        if p.symbol in ("TestPoint", "NetTie_2", "Jumper", "Conn5", "Wire"):  # Wire: solder pad, no part
             continue
         assert p.lcsc or p.status == "OPEN", p.ref
         if p.status == "OPEN":
@@ -232,11 +247,34 @@ def test_node_divider_overdrive_is_current_limited_within_tlv9064_rating():  # H
 
 
 def test_primary_ldo_thermal_rise_with_datasheet_theta_ja():  # HDA2-03 confirmed (SBVS186H)
-    p_ldo, _ = L.primary_ldo_dissipation(L.REV_A.i_tx)
-    assert p_ldo * L.REV_A.theta_ja_ldo == pytest.approx(108, abs=1)  # K rise at continuous TX: not acceptable
-    four = L.RevA(r_drop=400.0, n_drop=4)  # HDA-002 proposal, accepted but NOT yet in the schematic (CA-35)
+    old = L.RevA(r_drop=200.0, n_drop=2)
+    p_ldo, _ = L.primary_ldo_dissipation(old.i_tx, old)
+    assert p_ldo * old.theta_ja_ldo == pytest.approx(108, abs=1)  # K rise at continuous TX: not acceptable
+    four = L.RevA(r_drop=400.0, n_drop=4)  # CA-35, now the rev. A baseline
     p4, p_each = L.primary_ldo_dissipation(four.i_tx, four)
     assert p4 == pytest.approx(0.188, abs=0.001)
     assert p4 * four.theta_ja_ldo == pytest.approx(40, abs=1)
     assert p_each == pytest.approx(0.16, abs=0.001)
     assert four.v_aux - four.i_tx * four.r_drop - 3.3 > 0  # still in regulation at 40 mA (dropout VERIFY)
+
+
+def test_primary_ldo_worst_case_is_below_the_tx_current():  # RA-001 R4 (independent review 13-12-2026)
+    i, p = L.primary_ldo_worst_case()
+    assert i == pytest.approx(25.9e-3, abs=0.1e-3)  # inside the idle..TX range, so it really occurs
+    assert p == pytest.approx(0.268, abs=0.002)
+    assert p > L.primary_ldo_dissipation(L.REV_A.i_tx)[0]  # 0.188 W at i_tx was not the worst case
+    assert p * L.REV_A.theta_ja_ldo == pytest.approx(56.8, abs=0.3)  # K, not the 40 K in HW-002 §3 #12
+    hi = L.RevA(v_aux=24.0 * 1.1)
+    assert L.primary_ldo_worst_case(hi)[1] * hi.theta_ja_ldo == pytest.approx(70.8, abs=0.3)
+    i_short = L.REV_A.v_aux / L.REV_A.r_drop  # LDO output shorted: chain alone limits the current
+    assert i_short**2 * L.REV_A.r_drop / L.REV_A.n_drop == pytest.approx(0.36)  # W per 1206 resistor (0.25 W)
+
+
+def test_aux_feed_stays_inside_the_ps401_input_range():  # RA-001 R21 (ChatGPT audit 13-12-2026, datasheet checked)
+    from thunderstruck import params as P
+
+    v = P.AUX_SELECTED.v_feed
+    assert v * (1 + P.AUX_FEED_TOL) <= P.PS401_VIN_MAX + 1e-9  # 26.4 V
+    assert P.AUX_SELECTED.v_min_module >= P.PS401_VIN_MIN  # 21.6 V at the far end of the daisy chain
+    assert P.PS401_VIN_MAX < 28.8  # a 24 V lead-acid charger (2 x 14.4 V) is outside the converter range
+    assert P.PS401_VIN_SURGE == 30.0  # D402 cannot clamp a 26.4 V-standoff surge below 30 V: requirement on the feed

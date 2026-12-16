@@ -51,8 +51,8 @@ class RevA:
     r_bleed: float = 2.7e3 / 2  # REQ schematic R401 // R402
     # primary 3.3 V for isolator side A + RS-485
     v_aux: float = 24.0  # REQ O-13
-    r_drop: float = 200.0  # REQ schematic R403 + R404 in series
-    n_drop: int = 2  # REQ schematic: number of equal series resistors in r_drop
+    r_drop: float = 400.0  # REQ schematic R403..R406 in series (CA-35)
+    n_drop: int = 4  # REQ schematic: number of equal series resistors in r_drop
     theta_ja_ldo: float = 212.1  # VERIFY checked: TPS709 DBV R_thetaJA, JEDEC board (SBVS186H); real board differs
     i_tx: float = 40e-3  # ASSUME SP3485 driving a bus terminated at both ends, plus isolator side A
 
@@ -171,3 +171,10 @@ def primary_ldo_dissipation(i: float, rev: RevA = REV_A, v_out: float = 3.3) -> 
     """(LDO, each series resistor) dissipation in W at primary current i."""
     v_in = rev.v_aux - i * rev.r_drop
     return (v_in - v_out) * i, i**2 * rev.r_drop / rev.n_drop
+
+
+def primary_ldo_worst_case(rev: RevA = REV_A, v_out: float = 3.3) -> tuple[float, float]:
+    """(current, LDO dissipation) at the maximum: P = (V_aux - V_out - i R) i peaks at i = (V_aux - V_out) / 2R.
+    RA-001 R4: a single operating point (i_tx) underestimates the LDO when the load current lies below i_tx."""
+    i = (rev.v_aux - v_out) / (2 * rev.r_drop)
+    return i, primary_ldo_dissipation(i, rev, v_out)[0]

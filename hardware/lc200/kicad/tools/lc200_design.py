@@ -27,6 +27,8 @@ SYS_NETS = {
     "AUX24",
     "AUX24_MOD",
     "LDOP_IN1",
+    "LDOP_IN2",
+    "LDOP_IN3",
     "LDOP_IN",
     "3V3_SYS",
     "RS485_A",
@@ -72,6 +74,7 @@ R0603 = {
     "100": ("C22775", "0603WAF1000T5E"),
     "120": ("C22787", "0603WAF1200T5E"),
     "330": ("C23138", "0603WAF3300T5E"),
+    "390": ("C23151", "0603WAF3900T5E"),  # RC2 RA-001 R6; JLCPCB API 13-12-2026
     "680": ("C23228", "0603WAF6800T5E"),
     "1k": ("C21190", "0603WAF1001T5E"),
     "4.7k": ("C23162", "0603WAF4701T5E"),
@@ -81,10 +84,12 @@ R0603 = {
     "51k": ("C23196", "0603WAF5102T5E"),
     "100k": ("C25803", "0603WAF1003T5E"),
     "120k": ("C25808", "0603WAF1203T5E"),
+    "470k": ("C23178", "0603WAF4703T5E"),  # RC2 RA-002 E1; JLCPCB API 14-12-2026, basic
     "1M": ("C22935", "0603WAF1004T5E"),
 }
 R0805 = {"2.7k": ("C17530", "0805W8F2701T5E")}
 R1206 = {"100": ("C17901", "1206W4F1000T5E")}
+R2512 = {"100": ("C35218", "25121WF1000T4E")}  # RC2 RA-001 R4: 1 W at 70 °C (UNI-ROYAL datasheet); extended part
 C0603 = {
     "100p": ("C14858", "CL10C101JB8NNNC"),
     "220p": ("C1603", "CL10B221KB8NNNC"),
@@ -100,11 +105,12 @@ FP = {
     "R0603": "Resistor_SMD:R_0603_1608Metric",
     "R0805": "Resistor_SMD:R_0805_2012Metric",
     "R1206": "Resistor_SMD:R_1206_3216Metric",
+    "R2512": "Resistor_SMD:R_2512_6332Metric",
     "C0603": "Capacitor_SMD:C_0603_1608Metric",
     "C0805": "Capacitor_SMD:C_0805_2012Metric",
     "C1206": "Capacitor_SMD:C_1206_3216Metric",
 }
-_CAT = {"R0603": R0603, "R0805": R0805, "R1206": R1206, "C0603": C0603, "C0805": C0805, "C1206": C1206}
+_CAT = {"R0603": R0603, "R0805": R0805, "R1206": R1206, "R2512": R2512, "C0603": C0603, "C0805": C0805, "C1206": C1206}
 
 PARTS: list[Part] = []
 
@@ -138,7 +144,8 @@ add(
     {"1": "PWR_A"},
     S,
     status="OPEN",
-    note="4 mm bus op de PCB geschroefd, part en footprint open (O-21); positie na 3D-scan",
+    note="M6-gat behouden (Vincent 13-12-2026): 4 mm-bus (M6) of M6/M5-bout met kabelschoen; part open (O-21)",
+    extra={"assembly": "hand"},
 )
 add(
     "J102",
@@ -148,33 +155,26 @@ add(
     {"1": "PWR_B"},
     S,
     status="OPEN",
+    extra={"assembly": "hand"},
     note="idem (O-21)",
 )
-add(
-    "F101",
-    "Fuse",
-    "OPEN",
-    "Fuse:Fuseholder_Blade_Mini_Keystone_3568",
-    {"1": "PWR_A", "2": "RES_HI"},
-    S,
-    status="OPEN",
-    note="modulezekering als brandbeveiliging (ADR-0004 #4); type en I2t open (O-06, O-29)",
-)
+# F101 removed (Vincent, 13-12-2026): no fuse on the LC200; one central main fuse protects the bank (ADR-0004 #4 change)
 for ref, net, what in (
-    ("J103", "RES_HI", "R1 lip A"),
-    ("J104", "RES_LO", "R1 lip B"),
-    ("J105", "RES_HI", "R2 lip A"),
-    ("J106", "RES_LO", "R2 lip B"),
+    ("J103", "PWR_A", "R1 draad A"),
+    ("J104", "RES_LO", "R1 draad B"),
+    ("J105", "PWR_A", "R2 draad A"),
+    ("J106", "RES_LO", "R2 draad B"),
 ):
     add(
         ref,
         "Wire",
         what,
-        "Connector_Wire:SolderWire-1.5sqmm_1x01_D1.7mm_OD3.9mm",
+        "lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm",
         {"1": net},
         S,
-        status="OPEN",
-        note="aansluiting 1,2 Ohm/100 W-weerstand; draaddoorsnede en lipmaat VERIFY (HW-01)",
+        status="DS",
+        extra={"assembly": "hand"},
+        note="2,5 mm2 massief/soepel koper direct gesoldeerd (Vincent 13-12-2026): gat 2,5 mm afgewerkt, pad 6 mm",
     )
 # RES_LO is the drain of Q101 (resistor low end)
 add(
@@ -243,7 +243,7 @@ add(
     note="split OUTH/OUTL; VDD 4,5-18 V (abs 20 V); interne UVLO 4,2 V te laag -> extern",
 )
 passive("R101", "R0603", "100", "GATE_H", "GATE", S, note="R_on: langzaam aan (ADR-0004 #2)")
-passive("R102", "R0603", "2.2", "GATE_L", "GATE", S, note="R_off: snel uit")
+passive("R102", "R0603", "2.2", "GATE_L", "GATE", S, note="R_off; tuningpart 2,2/4,7/10 Ohm (CA-33)")
 passive("R103", "R0603", "10k", "GATE", "ISO_GND", S, note="gate pull-down, default-off")
 add(
     "DZ101",
@@ -364,13 +364,13 @@ for i, (j, dnp) in enumerate((("J201", False), ("J202", False), ("TH201", True))
             j,
             "Conn2",
             f"NTC{i + 1}",
-            "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
+            "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
             {"1": node, "2": "ISO_AGND"},
             S,
-            "C131337",
-            "B2B-PH-K-S(LF)(SN)",
-            "LISTING",
-            note=f"NTC op weerstand R{i + 1}; NTC zelf geisoleerd uitvoeren: hij ligt op CHASSIS (TS-SAFE-12)",
+            status="OPEN",
+            extra={"assembly": "hand", "side": "bottom"},
+            note=f"bedrade NTC (10k, part OPEN) aan de onderzijde, door de klembehuizing op weerstand R{i + 1}; "
+            "elektrisch geisoleerd: de weerstand ligt op CHASSIS (TS-SAFE-12); handmontage",
         )
     else:
         add(
@@ -529,7 +529,7 @@ add(
     "C5369469",
     "B2412S-1WR3",
     "DS",
-    note="YLPTEC; 1500 VDC, min. last 10 %, +-15 %, max C_load 560 uF; pin 1 -Vin 2 +Vin 3 -Vo 4 +Vo",
+    note="YLPTEC A2.1: Vin 21,6-26,4 V (surge 30 V), min. last 10%, Vo +-15%, C_load 560uF; 1 -Vin 2 +Vin 3 -Vo 4 +Vo",
 )
 passive("C402", "C0805", "10u", "12V_ISO", "ISO_DGND", S)
 passive(
@@ -581,7 +581,20 @@ nettie("NT401", "ISO_AGND", "ISO_DGND", S, "digitale retour aan de analoge refer
 passive(
     "R403", "R1206", "100", "AUX24_MOD", "LDOP_IN1", S, note="voorweerstand: deelt de dissipatie tijdens RS-485-zenden"
 )
-passive("R404", "R1206", "100", "LDOP_IN1", "LDOP_IN", S)
+passive("R404", "R1206", "100", "LDOP_IN1", "LDOP_IN2", S, note="4 x 100 Ohm: LDO 40 K i.p.v. 108 K (CA-35)")
+passive("R405", "R1206", "100", "LDOP_IN2", "LDOP_IN3", S)
+passive("R406", "R1206", "100", "LDOP_IN3", "LDOP_IN", S)
+add(
+    "D402",
+    "TVS_Uni",
+    "OPEN",
+    "Diode_SMD:D_SMA",
+    {"1": "AUX24_MOD", "2": "SYS_GND"},
+    S,
+    status="OPEN",
+    dnp=True,
+    note="DNP-reservering AUX-transiënt (CA-40); V_RWM boven AUX max, V_C onder abs. max PS401/U402: part OPEN",
+)
 passive("C407", "C0805", "1u", "LDOP_IN", "SYS_GND", S)
 add(
     "U402",
@@ -647,6 +660,18 @@ add(
     note="half duplex, JLCPCB basic",
 )
 passive("C301", "C0603", "100n", "3V3_SYS", "SYS_GND", S)
+for ref, line in (("D302", "RS485_A"), ("D303", "RS485_B")):
+    add(
+        ref,
+        "TVS_Bi",
+        "OPEN",
+        "Diode_SMD:D_SMA",
+        {"1": line, "2": "SYS_GND"},
+        S,
+        status="OPEN",
+        dnp=True,
+        note="DNP RS-485-transiënt (CA-40); bidirectioneel, V_RWM >= 12 V (CM -7..+12 V): part OPEN",
+    )
 passive("R301", "R0603", "100k", "DE_SYS", "SYS_GND", S, note="ontvangen als default")
 add(
     "JP301",

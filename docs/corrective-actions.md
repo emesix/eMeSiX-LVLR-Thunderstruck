@@ -38,17 +38,23 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-30 | HDA-001 HDA-05 | HiCap ontbrak in de foutstroomanalyse | `CapacitorSource` (ESR ASSUME, lus-R, L, eindige energie); afschakelvermogen ≥ 9,6 kA tot de ESR gemeten is | `test_hicap_fault_current…`, `test_hicap_is_a_stiff_source…`, `test_central_breaking_capacity…` | IMPLEMENTED (model); ESR OPEN (O-32) |
 | CA-31 | HDA-001 HDA-06 | DC, RMS en piek niet onderscheiden; TVS-grootheden vermengd; 24 V-lader als DUT | drie armcriteria; stand-off/breakdown/clamp apart; lader uitgesloten | `test_arm_check…`, `test_tvs_regions…` | IMPLEMENTED (model); V_RWM/V_BR VERIFY |
 | CA-32 | HDA-001 docs | O-13 besloten maar als OPEN vermeld | 24 V doorgevoerd in requirements, ADR-0002/0007/0009, BOM, freeze-criteria | diff van deze commit | IMPLEMENTED |
-| CA-33 | HDA-002 HDA2-01 | FET-koelpad alleen PCB-koper | DNP-thermische interface reserveren; R102 als tuningpart | HW-004 §4, O-43 | IMPLEMENTED (docs); layout OPEN (D-12) |
+| CA-33 | HDA-002 HDA2-01 | FET-koelpad alleen PCB-koper | DNP-thermische interface reserveren; R102 als tuningpart | HW-004 §4, O-43 | IMPLEMENTED (docs, layout: B.Mask-vensters onder Q101/Q102, `test_ca33_bottom_mask_windows…`, HW-007 13-12); VERIFY met IR-meting op het prototype |
 | CA-34 | HDA-002 HDA2-02 | knooppuntdelers buiten de abs. max. van de TLV9064 | **afgewezen**: de voetnoot staat stroombegrensd overdrive ≤ 10 mA toe (SBOS839N); wel de spanningsvastheid 0603 (O-41) | `test_node_divider_overdrive…` | IMPLEMENTED (model) |
-| CA-35 | HDA-002 HDA2-03 | primaire LDO thermisch (108 K) | 4 × 100 Ω als baseline; 3V3_SYS meten (O-42) | `test_primary_ldo_thermal_rise…` | IMPLEMENTED (model); schema OPEN (D-12) |
+| CA-35 | HDA-002 HDA2-03 | primaire LDO thermisch (108 K) | 4 × 100 Ω als baseline; 3V3_SYS meten (O-42) | `test_primary_ldo_dissipation_rev_a_4x100`, `test_primary_ldo_chain_in_schematic_matches_model` | IMPLEMENTED (model, schema, layout 13-12) |
 | CA-36 | HDA-002 HDA2-04 | 42 V-clamp als waarheid in de test | `ClampPoint`, test hernoemd, strikte xfail (O-39) | `test_datasheet_clamp_point…`, xfail | IMPLEMENTED (model); TVS OPEN |
 | CA-37 | HDA-002 HDA2-05 | trip alleen nominaal | `trip_current_bounds()` incl. offsets van VREF-buffer en comparator | `test_trip_window_tolerance_corners`, `test_survivability…` | IMPLEMENTED (model) |
 | CA-38 | HDA-002 HDA2-06 | 10P1S-SFC leunt op het bronprofiel | geherformuleerd als operationele beheersmaatregel; hardwaresluiting via MSP (voorstel ADR-0011) | HDA-002.md | IMPLEMENTED (docs) |
 | CA-39 | HDA-002 HDA2-08 | O-23 te sterk; testnaam TS-PROT-03 | O-23 herschreven; test hernoemd | diff | IMPLEMENTED |
-| CA-40 | HDA-002 HDA2-07 | AUX/RS-485 zonder transientreserve | DNP-footprints | — | OPEN (D-12) |
+| CA-40 | HDA-002 HDA2-07 | AUX/RS-485 zonder transientreserve | DNP-footprints | `test_ca40_transient_reservations_are_dnp_and_unspecified` | IMPLEMENTED (schema D302/D303/D402, layout 13-12); part OPEN |
 | CA-41 | HDA-002 CI | geen volledige elektrische build | `tools/check_all.sh`; CI-runner open (O-49) | `docs/sync/results/summary.txt` | IMPLEMENTED (lokaal); CI OPEN |
 | CA-42 | HDA-002 register | CLOSED alleen na fysiek bewijs | was al de regel | — | IMPLEMENTED |
 | CA-43 | SYNC-001 C-05 | "263 A" als ontwerpmaximum | 263 A nominaal; 278 A DC / 393 A piek dimensionerend | `test_263_a_is_the_nominal…` | IMPLEMENTED (model) |
 | CA-44 | SYNC-001 fase 3 | "max. 26,7 A / 37,7 A per cel" is nominaal | 28,0 A DC / 39,6 A piek, over alle configuraties en maskers | `test_no_mask_or_transition…`, `test_cell_bound…` | IMPLEMENTED (model) |
+| CA-45 | RA-001 R1 | montagegaten: koper 0,3–0,8 mm van de gatwand, H1/H2 in de barrière | koperloze ring Ø 8 mm op alle lagen; H1/H2 uit de band | `test_no_mounting_hole_in_the_barrier_band` (strikte xfail) | OPEN |
+| CA-46 | RA-001 R2 | J103/J105 boven het weerstandslichaam | voorstel B (HW-007 §8) na de proefpas | `test_resistor_wire_pads_are_reachable_beside_the_body` (strikte xfail) | OPEN |
+| CA-47 | RA-001 R3 | MCU-pinnen direct op FAULT/UV_DIV/VREF/HB_ISO/HB_OK/UVLO_OK | 10 kΩ in serie | — | OPEN |
+| CA-48 | RA-001 R4 | LDO-dissipatie op één werkpunt gerekend | maximum gerekend; grotere weerstanden | `test_primary_ldo_worst_case_is_below_the_tx_current` | IMPLEMENTED (model); schema OPEN |
+| CA-49 | RA-001 R6/R8 | RS-485-failsafe 139 mV; RX zweeft tijdens zenden | bias 390 Ω; pull-up RX_SYS | — | OPEN |
+| CA-50 | RA-001 R21 (audit ChatGPT) | AUX-maximum niet vastgelegd; PS401 21,6–26,4 V | REQ AUX gereguleerd 24 V ± 10 %; bevestiging Vincent | `test_aux_feed_stays_inside_the_ps401_input_range` | IMPLEMENTED (eis); bevestiging OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.

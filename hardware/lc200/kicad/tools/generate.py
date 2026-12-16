@@ -3,6 +3,7 @@
 
     python3 hardware/lc200/kicad/tools/generate.py            # symbols, schematic, BOM
     python3 hardware/lc200/kicad/tools/generate.py --pcb      # + preliminary PCB placement (needs KiCad's pcbnew)
+    python3 hardware/lc200/kicad/tools/generate.py --rc2      # RC2: power board + controller board (lc200_rc2.py)
 
 Uses the system python3 for --pcb (pcbnew is not on PyPI). The output is a starting point for manual work
 in KiCad: schematic connectivity is by net labels, the PCB is placement only (no routing, placeholder outline).
@@ -23,6 +24,16 @@ NS = uuid.UUID("6f1d3c52-6a8e-4f1e-9b2a-1c0de00c2000")
 G = 2.54
 FONT = "(effects (font (size 1.27 1.27)))"
 HIDE = "(effects (font (size 1.27 1.27)) (hide yes))"
+
+
+def use(design, out: Path, project: str):
+    """Point the writers at another design (an object with the lc200_design interface), output dir and project."""
+    global D, OUT, PROJECT
+    D, OUT, PROJECT = design, Path(out), project
+
+
+def _title() -> str:
+    return getattr(D, "TITLE", "LC200 rev. A")
 
 
 def uid(*key) -> str:
@@ -119,6 +130,18 @@ def write_footprints():
  (pad "4" smd rect (at {5.6 / 2 + 0.25:.3f} 0) (size 0.5 0.5) (layers "F.Cu"))
 )
 """)
+    # Resistor wire pad (Vincent 13-12-2026): 2.5 mm2 copper soldered directly; finished hole 2.5 mm, pad 6 mm
+    (pretty / "SolderWire_2.5sqmm_D2.5mm_Pad6mm.kicad_mod").write_text("""(footprint "SolderWire_2.5sqmm_D2.5mm_Pad6mm"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "Direct solder pad for a 2.5 mm2 wire, plated hole 2.5 mm finished, pad 6 mm")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 -4.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "WIRE" (at 0 4.2 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+ (fp_circle (center 0 0) (end 3.5 0) (stroke (width 0.05) (type default)) (fill none) (layer "B.CrtYd"))
+ (pad "1" thru_hole circle (at 0 0) (size 6 6) (drill 2.5) (layers "*.Cu" "*.Mask"))
+)
+""")
     # SIP-4 isolated DC/DC, YLPTEC B_S-1WR3 drawing: 11.5 x 6.0 mm body, pitch 2.54, hole 1.0 mm recommended.
     (pretty / "DCDC_SIP4_P2.54mm.kicad_mod").write_text("""(footprint "DCDC_SIP4_P2.54mm"
  (version 20240108) (generator "lc200_gen") (layer "F.Cu")
@@ -133,6 +156,53 @@ def write_footprints():
  (pad "3" thru_hole circle (at 5.08 0) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask"))
  (pad "4" thru_hole circle (at 7.62 0) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask"))
 )
+""")
+    if PROJECT != "lc200":  # RC2 only; RC1 keeps its M6 pads
+        # HW-013 tower foot: brass M6 hex standoff 10 AF (corner r 5.77) on a 11 mm pad; M6 bolt from below
+        (pretty / "Tower_M6_Pad11.kicad_mod").write_text("""(footprint "Tower_M6_Pad11"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "HW-013 power tower: M6 hex standoff 10 AF on top, M6 bolt from below; plated hole 6.4, pad 11 mm")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 -6.8 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "TOWER" (at 0 6.8 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_circle (center 0 0) (end 5.9 0) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+ (fp_circle (center 0 0) (end 5.9 0) (stroke (width 0.05) (type default)) (fill none) (layer "B.CrtYd"))
+ (pad "1" thru_hole circle (at 0 0) (size 11 11) (drill 6.4) (layers "*.Cu" "*.Mask"))
+)
+""")
+    if any(p.footprint == "lc200:SATA_Power_15P_Male_Horizontal" for p in D.PARTS):
+        _write_sata_placeholder(pretty)
+
+
+def _write_sata_placeholder(pretty):
+    """RC2 J303 (HW-010 §2a, HW-016 F-2): Hanbo SATA-019M-15PS1BY (LCSC C56202643), SATA power 15P male, right angle,
+    through-hole, from its drawing (rev A4, "recommend PCB layout"): 15 contacts at 1.27, board-lock pegs D1.60 at
+    25.40, 0.15 behind the contact row; body 29.40 wide, front 8.25 ahead of the contacts, ears to 2.79 behind.
+    Origin = centre of the contact row, +y = towards the back. P1 at +x: the power-segment key end (KiCad 3D model of
+    SATA_Amphenol_10029364, P1 next to the key; key on the left of the Hanbo front view). Contact hole 0.75 instead of
+    the drawing's 0.80 (+-0.05) for a 0.16 ring at 1.27 pitch: pin 0.45 x 0.25 (diagonal 0.51) VERIFY on the part."""
+    pads = "".join(
+        f' (pad "P{i}" thru_hole circle (at {(8 - i) * 1.27:.3f} 0) (size 1.07 1.07) (drill 0.75)'
+        ' (layers "*.Cu" "*.Mask") (clearance 0.2))\n'
+        for i in range(1, 16)
+    )
+    pegs = "".join(
+        f' (pad "MP" thru_hole circle (at {x:.2f} 0.15) (size 2.2 2.2) (drill 1.6) (layers "*.Cu" "*.Mask"))\n'
+        for x in (-12.70, 12.70)
+    )
+    (pretty / "SATA_Power_15P_Male_Horizontal.kicad_mod").write_text(f"""(footprint "SATA_Power_15P_Male_Horizontal"
+ (version 20240108) (generator "lc200_gen") (layer "F.Cu")
+ (descr "SATA power 15P male, right angle, THT: Hanbo SATA-019M-15PS1BY (C56202643) drawing rev A4; front 8.25 ahead")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 4.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "SATA_PWR" (at 0 -4.5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_rect (start -14.7 -8.25) (end 14.7 -0.86) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_rect (start -14.7 -0.86) (end -11.4 2.79) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_rect (start 11.4 -0.86) (end 14.7 2.79) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_text user "MATING FACE" (at 0 -7.2 0) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))
+ (fp_circle (center 8.89 1.5) (end 9.19 1.5) (stroke (width 0.15) (type default)) (fill solid) (layer "F.SilkS"))
+ (fp_rect (start -14.7 -8.5) (end 14.7 2.79) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+{pads}{pegs})
 """)
 
 
@@ -267,7 +337,7 @@ def write_schematic():
         names = {p.symbol for p in parts + fl}
         body = place_sheet(sheet, parts, fl)
         (OUT / f"{sheet}.kicad_sch").write_text(
-            header(f"LC200 rev. A - {title}", sheet) + lib_symbols(names) + "\n" + "\n".join(body) + "\n)\n"
+            header(f"{_title()} - {title}", sheet) + lib_symbols(names) + "\n" + "\n".join(body) + "\n)\n"
         )
     # root
     rows = []
@@ -282,7 +352,7 @@ def write_schematic():
             f"(effects (font (size 1.27 1.27)) (justify left top)))\n"
             f" (instances (project {q(PROJECT)} (path {q('/' + ROOT)} (page {q(str(i + 2))})))))"
         )
-    notes = (
+    notes = getattr(D, "NOTES", None) or (
         "LC200 rev. A - universele geisoleerde AC/DC-schakelprint (ADR-0009).\\n"
         "Bladen apart reviewbaar: vermogen, meetketen, hardwarebeveiliging,\\n"
         "geisoleerde voeding, communicatie, controller.\\n"
@@ -295,7 +365,7 @@ def write_schematic():
         f"(uuid {q(uid('rootnote'))}))"
     )
     (OUT / f"{PROJECT}.kicad_sch").write_text(
-        header("LC200 rev. A - overzicht", "root")
+        header(f"{_title()} - overzicht", "root")
         + "(lib_symbols)\n"
         + "\n".join(rows)
         + '\n(sheet_instances (path "/" (page "1")))\n)\n'
@@ -304,16 +374,18 @@ def write_schematic():
 
 def write_project_files():
     (OUT / "sym-lib-table").write_text(
-        '(sym_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/lc200.kicad_sym")'
-        '(options "")(descr "LC200 project symbols"))\n)\n'
+        '(sym_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/'
+        + PROJECT
+        + '.kicad_sym")(options "")(descr "LC200 project symbols"))\n)\n'
     )
     (OUT / "fp-lib-table").write_text(
-        '(fp_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/lc200.pretty")'
-        '(options "")(descr "LC200 project footprints"))\n)\n'
+        '(fp_lib_table (version 7)\n  (lib (name "lc200")(type "KiCad")(uri "${KIPRJMOD}/'
+        + PROJECT
+        + '.pretty")(options "")(descr "LC200 project footprints"))\n)\n'
     )
     pro = OUT / f"{PROJECT}.kicad_pro"
     if not pro.exists():
-        pro.write_text('{\n  "meta": {"filename": "lc200.kicad_pro", "version": 1},\n  "sheets": []\n}\n')
+        pro.write_text('{\n  "meta": {"filename": "' + PROJECT + '.kicad_pro", "version": 1},\n  "sheets": []\n}\n')
 
 
 # =========================================================================== BOM
@@ -322,21 +394,22 @@ def write_bom():
     for p in D.PARTS:
         if p.symbol in ("TestPoint", "NetTie_2", "Jumper"):
             continue
-        key = (p.value, p.footprint, p.lcsc, p.mpn, p.status, p.dnp)
+        asm = "DNP" if p.dnp else p.extra.get("assembly", "JLCPCB" if p.lcsc else "OPEN")
+        key = (p.value, p.footprint, p.lcsc, p.mpn, p.status, p.dnp, asm)
         groups.setdefault(key, []).append(p.ref)
     rows = sorted(groups.items(), key=lambda kv: kv[1][0])
-    with open(OUT / "bom" / "lc200_bom_jlcpcb.csv", "w", newline="") as f:
+    with open(OUT / "bom" / f"{PROJECT}_bom_jlcpcb.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (value, fp, lcsc, mpn, _status, dnp), refs in rows:
-            if dnp or not lcsc:
+        for (value, fp, lcsc, mpn, _status, _dnp, asm), refs in rows:
+            if asm != "JLCPCB":
                 continue
             w.writerow([mpn or value, ",".join(refs), fp.split(":")[-1], lcsc])
-    with open(OUT / "bom" / "lc200_bom_full.csv", "w", newline="") as f:
+    with open(OUT / "bom" / f"{PROJECT}_bom_full.csv", "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["Designator", "Qty", "Value", "MPN", "LCSC", "Footprint", "Status", "DNP"])
-        for (value, fp, lcsc, mpn, status, dnp), refs in rows:
-            w.writerow([",".join(refs), len(refs), value, mpn, lcsc, fp, status, "DNP" if dnp else ""])
+        w.writerow(["Designator", "Qty", "Value", "MPN", "LCSC", "Footprint", "Status", "DNP", "Assembly"])
+        for (value, fp, lcsc, mpn, status, dnp, asm), refs in rows:
+            w.writerow([",".join(refs), len(refs), value, mpn, lcsc, fp, status, "DNP" if dnp else "", asm])
 
 
 # =========================================================================== PCB (pcbnew)
@@ -379,7 +452,7 @@ def write_pcb():
     loaded = []
     for p in D.PARTS:
         lib, name = p.footprint.split(":")
-        path = OUT / f"{PROJECT}.pretty" if lib == PROJECT else libroot / f"{lib}.pretty"
+        path = OUT / f"{PROJECT}.pretty" if lib == "lc200" else libroot / f"{lib}.pretty"
         fp = pcbnew.FootprintLoad(str(path), name)
         if fp is None:
             raise SystemExit(f"footprint not found: {p.footprint}")
@@ -536,14 +609,25 @@ def write_pcb():
     )
 
 
-def main():
-    (OUT / "bom").mkdir(exist_ok=True)
+def build():
+    (OUT / "bom").mkdir(parents=True, exist_ok=True)
     write_symbol_lib()
     write_footprints()
     write_schematic()
     write_project_files()
     write_bom()
     print(f"schematic: {len(D.PARTS)} parts, {len(D.nets())} nets, {len(flags_needed())} PWR_FLAGs")
+
+
+def main():
+    if "--rc2" in sys.argv:
+        import lc200_rc2
+
+        for board, out, project in lc200_rc2.projects():
+            use(board, out, project)
+            build()
+        return
+    build()
     if "--pcb" in sys.argv:
         write_pcb()
 

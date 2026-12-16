@@ -1,5 +1,32 @@
 # Open punten en aannames
 
+## Synchronisatie 16-12-2026: afsluiting LC200 RC2
+De ontwikkelfase LC200 RC2 is afgesloten en bevroren (`HANDOVER.md`). Hieronder staat de stand van de punten die door
+RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdcontroller staan in
+`HANDOVER-MAIN-CONTROLLER.md` §5 (HC-1…HC-11).
+
+| ID | Stand 16-12-2026 |
+|---|---|
+| O-03 | RC2 houdt B2412S-1WR3 (PS401). Rimpel, minimale last en nullast meten op de kwalificatiesets |
+| O-04 | Besloten: A + C, geen SYNC-ader (ADR-0003). De skew meten op 2 prototypes (HC-4) |
+| O-07 | Kostenmodel `bom_rc2.order_cost` + `hand_parts_cost`: ≈ $530–615 voor 15 sets. **Open tot de JLCPCB-offerte** (I-4) |
+| O-08, O-34, O-37 | Printcontour 50 × 82,5 mm vastgesteld na de proefpassing (HW-014). Het vlak van het koellichaam meten of scannen voor de definitieve indeling van 10 cartridges blijft open (freeze #11) |
+| O-15 | Vervangen door de SATA-systeemkabel (HW-010 §2a). Printconnector J303 = Hanbo C56202643. Pinrating VERIFY; **P1-oriëntatie aan een exemplaar = orderstop (O-53)** |
+| O-21 | Banaanbus, toren en brug nog niet gekozen: inkoop vóór de bestelling (I-3), pulskwalificatie C-7 |
+| O-35 | CA-33-vensters en koelribreservering (HW-014) in RC2. IR-meting op de kwalificatiesets (C-1) |
+| O-38, O-42 | Zend-duty van de modules wordt een eis aan het protocol (HC-2) |
+| O-39 | Ongewijzigd open; kwalificatie C-5; strikte xfail blijft |
+| O-40 | **D-01…D-15 bewust open voor de nieuwe ontwikkelfase** (Vincent 16-12) |
+| O-48 | Besloten: vermogensprint 2 oz buiten / 1 oz binnen, controller 1 oz (HW-016). JLCPCB-DFM bij de offerte (O-54) |
+| O-49 | `tools/check_all.sh` draait lokaal (incl. DRC/pariteit RC2); CI-runner nog open |
+| O-53 | **Nieuw, orderstop:** SATA-pinout (P1 aan de sleutelkant) bevestigen aan een echt exemplaar van C56202643 (HW-016 §9) |
+| O-54 | **Nieuw, vóór de bestelling:** DFM-beoordeling van de Gerbers door JLCPCB (0,15 / 0,15 mm op de 2 oz-buitenlagen; HW-016 F-3, I-4) |
+| O-55 | **Gesloten (Vincent 16-12, HC-1):** individuele modulebesturing via RS-485; bij communicatieverlies de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen (TS-PROT-11 herzien) |
+
+Geplande besteldatum LC200 RC2: **16-01-2027**. Niet bestellen zonder Vincents expliciete opdracht.
+
+## Register (historie, stand tot 13-12-2026)
+
 | ID | Onderwerp | Wat is nodig | Blokkeert |
 |---|---|---|---|
 | O-01 | MOSFET-keuze | kandidaten met datasheet en voorraad: zie `docs/components/research-2026-12-09.md`. **Voorkeur 80 V** (IPT012N08N5, goedkoper dan de 60 V-variant; de TVS clampt bij foutstroom > 42 V). **Gekozen in rev. A (C531199, HW-002).** SOA en TVS-pulsanalyse nog te doen | layout, proto |
@@ -7,7 +34,7 @@
 | O-03 | Geïsoleerde DC/DC | B1212S/B2412S-klasse (pin-compatibele parts van andere fabrikanten): rimpel, minimale last 9 mA, nullastspanning (niet gespecificeerd), koppelcapaciteit, CMTI; meten aan twee merken. Rev. A: YLPTEC B2412S-1WR3 (C5369469), minimale last 2 × 2,7 kΩ = 8,9 mA bij 12 V; bij de laagste rail (10,1 V) 7,5 mA, de LDO vult aan (meten) | prototype |
 | O-04 | Syncmethode | keuze uit A/B/C (ADR-0003), skew meten aan 2 prototypes | firmware |
 | O-05 | Topologie-identificatie | reconstructie zonder hypothese voor n=10, meervoudige fouten, vergelijking met tolerantie | firmware (niet V0.1) |
-| O-06 | Zekeringen | worstcase door de cel 2,98 kA (accu) / 3,64 kA (HiCap), externe bypass 4,87 kA (accu) / 6,4 kA (HiCap, ESR 2 mΩ ASSUME). Modulezekering als brandbeveiliging; centrale zekering ≥ 9,6 kA DC tot de ESR gemeten is (≥ 2,8 mΩ → 7,3 kA; HDA-05, O-32); I²t tegenover de FET-SOA | schematic |
+| O-06 | Zekeringen | worstcase door de cel 2,98 kA (accu) / 3,64 kA (HiCap), externe bypass 4,87 kA (accu) / 6,4 kA (HiCap, ESR 2 mΩ ASSUME). *(13-12: geen modulezekering meer, alleen een centrale hoofdzekering, ADR-0004 #4.)* Modulezekering als brandbeveiliging; centrale zekering ≥ 9,6 kA DC tot de ESR gemeten is (≥ 2,8 mΩ → 7,3 kA; HDA-05, O-32); I²t tegenover de FET-SOA | schematic |
 | O-07 | Kosten | offerte JLCPCB/PCBWay voor 2, 10 en 20 stuks (setup, extended-onderdelen, THT voor de DC/DC) | batch |
 | O-08 | Mechaniek | GoodWe **gedemonteerd** (HW-001); weerstanden ontvangen en meten, printafmetingen bepalen. **Rev. A-plaatsing: 45 × 92 mm dubbelzijdig nodig, ~10 mm langer dan een paar** (HW-002 §6); bus-, zekering- en headerkeuze zijn de hefbomen. Contour na 3D-scan | layout |
 | O-09 | Lusinductantie | patchkabels en DUT-kabels meten (aanname 1 µH) | TS-PROT-03/04 |
@@ -22,7 +49,7 @@
 | O-18 | Licentieteksten | `LICENSES/` gevuld (12-12-2026); SPDX-headers per bestand nog aanbrengen | — |
 | O-19 | Flashlayout | paginagrootte, schrijfbeveiliging en optiebytes van de gekozen STM32; bootloader weigert gereserveerde pagina's | firmware |
 | O-20 | Inductantie van de weerstanden | L, M en Z(f) meten; oriëntatie pas daarna vastleggen (TS-EMC) | mechaniek, TVS |
-| O-21 | Banaanbus op de PCB | rev. A heeft een M6-padplaatshouder (OPEN). Concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
+| O-21 | Banaanbus op de PCB | rev. A heeft een M6-gat Ø 6,4 (Vincent 13-12: aansluiting via korte flexibele verbinding vanaf de Legrand-rail 12 × 4 mm met M5; de 4 mm-bussen worden apart gekarakteriseerd, open bussen niet voor 230 V). Concreet part ≥ 32 A met geleidende kraag, datasheet; pulskwalificatie (LC200 28 A RMS > 25,6 A gederated) | ADR-0009 |
 | O-22 | Shunt | echte 4-polige 0,5 mΩ niet op voorraad; voorkeur Isabellenhütte BVS-M (2-polig, Kelvin-layout volgens fabrikant, 20 ± 50 ppm/K); **gekozen in rev. A** (C466580, footprint met Kelvin-taps volgens de datasheet); tolerantie verifiëren | proto |
 | O-23 | INA181 bij 3,3 V | **gecorrigeerd (HDA2-08, CA-39):** 3,3 V valt binnen het gespecificeerde voedingsbereik 2,7–5,5 V (SBOS793H); de karakterisatietabel is bij 5 V. Open is alleen de prestatie: uitgangsswing, settling en offset in de 3,3 V/VREF-configuratie op het prototype bevestigen | proto |
 | O-24 | CHASSIS aan PE of zwevend | **besloten 09-12-2026: CHASSIS zwevend met isolatiebewaking** (SFA-001: enkelfoutveilig in alle topologieën) | — |
@@ -30,12 +57,12 @@
 | O-26 | Datasheet van de weerstanden | typenummer van de bestelde 1,2 Ω / 100 W: spanningsvastheid wikkeling↔behuizing (grens voor de acceptatietest), referentiekoellichaam voor 100 W, TCR, interne thermische weerstand | acceptatietest |
 | O-27 | GoodWe-geometrie | massa **gewogen: 2,2 kg** (was 3,0 kg aangenomen). Nog: dikte basisplaat (HW-04), vinoppervlak, fanpositie, legering | TS-THERM-05 |
 | O-28 | Plaats van de hoofdzekering bij AC en beide polariteiten | DUT+ bij DC; bij AC of wisselende polariteit beide leidingen of tweepolig (REVIEW-002 C2b) | schematic |
-| O-29 | Coördinatie modulezekering ↔ hoofdzekering | back-up-bescherming alleen met een geverifieerde combinatie (fabrikantgegevens, REVIEW-002 M4) | schematic |
+| O-29 | Coördinatie modulezekering ↔ hoofdzekering *(13-12: alleen de hoofdzekering; coördinatie met de FET-SOA en de TVS blijft)* | back-up-bescherming alleen met een geverifieerde combinatie (fabrikantgegevens, REVIEW-002 M4) | schematic |
 | O-30 | Isolatorkanaal voor SYNC | CA-IS3742 (2/2) is vol met TX, DE, RX en HB; SYNC vraagt een vijfde kanaal of een andere aanpak (capability, F-14). **Voorstel rev. A:** SYNC niet over de barrière, trigger via een broadcast-frame (ADR-0003 optie A); de SYNC-lijn blijft doorgelust in de daisy. Veto mogelijk | ADR-0003-aanvulling |
 | O-31 | Bereik en resolutie van CH11 | maximum 10P1S bij 16 V = 267 A; **±400 A is nu afgeleid**: 16 V RMS met −5 % weerstanden geeft 393 A piek (`test_ch11_400_a_target…`); CH11 mogelijk in de MSP (C-06); moet ook de 3 A van de topologietest oplossen (TS-VER-07) | CH11-keuze |
 | O-32 | ESR en capaciteit van de HiCap | DC-ESR van beide modules parallel meten met een stroomstap bij beperkte stroom (bijv. één 0,6 Ω-paar via een handschakelaar, eerst bij verlaagde spanning; spanning Kelvin op de modulepolen met de scoop, stroom met de stroomtang; ESR ≈ ΔV/ΔI direct na de stap). C uit dV/dt bij bekende stroom. Fabrikantgegevens als die er zijn. Bepaalt het dimensionerende afschakelvermogen (≥ 2,8 mΩ → accu) | O-06, TS-PROT-08 |
 | O-34 | Bruikbaar montagevlak en layout | vlakke maat binnen groef, bevestigingspunten en randen (HW-05); werkelijke maten en lipbreedte van de weerstanden (HW-01). **10 cartridges passen fysiek** (indeling 3 + 2 × 2 + 3, foto's 12-12-2026; TS-MECH-06). Nog: definitieve posities, bevestiging en lipposities via de 3D-scan | zagen/boren, layout |
-| O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting. Rev. A: PCB-koper, geen beugel; **na HDA2-01: DNP-thermische interface reserveren** (CA-33, HW-004 §4 optie B) | layout, proto |
+| O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting. Rev. A: PCB-koper, geen beugel; **na HDA2-01: DNP-thermische interface reserveren** (CA-33, HW-004 §4 optie B). *13-12: B.Mask-vensters in de layout (HW-007); 28 A × 2 mΩ = 1,57 W per FET, IR-meting vóór stap 3. 15-12: koelribreservering onder de FET's (HW-014 §4); meet ook de in- en uitgaande luchttemperatuur (HW-014 §7)* | layout, proto |
 | O-33 | HiCap in 10P1S na een vastgelopen FET | route (a) pulsenergie van één cel ≥ ½CV² (O-26, TS-THERM-05) of route (b) softwarereactie "alle gezonde cellen aan"; **keuze van de gebruiker** (HDA-04) | TS-SAFE-11 |
 | O-36 | Geïsoleerde NTC op de weerstand | de NTC ligt op CHASSIS-potentiaal (TS-SAFE-12): type met isolatie en spanningsvastheid kiezen; telt mee in de isolatiebewaking | layout, proto |
 | O-37 | 3D-scan van de assemblage | contour, montagegaten, bus- en lipposities, mechanische steun en de printlengte (rev. A heeft 92 mm nodig, HW-002 §6) | layout |

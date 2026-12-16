@@ -62,3 +62,13 @@ def test_aux_24v_is_selected():  # O-13 user decision; 12 V remains an alternati
     from thunderstruck.params import AUX_12V_ALT, AUX_SELECTED
 
     assert AUX_SELECTED is AUX_24V and AUX_12V_ALT.v_feed == 12.0
+
+
+def test_system_aux_budget_fits_a_24v_5a_supply():  # RA-001 R21, HW-010 §10
+    assert m.lc200_aux_worst() == pytest.approx(2.575, abs=1e-3)  # 1.333 W PS401 + 24 V x 51.75 mA primary limit
+    total, margin = m.system_aux_budget()
+    assert total == pytest.approx(60.75, abs=0.01)  # 10 x LC200 + 35 W ASSUME reservations
+    assert margin == pytest.approx(1.98, abs=0.01)
+    worst = AuxBus(v_feed=24.0 * 0.98, v_min_module=21.6, i_primary=(24.0 - 3.3) / 400.0)  # PSU -2 %, primary limit
+    assert m.first_hop_current(10, worst) < worst.i_rail_limit  # one daisy feed carries 10 modules
+    assert min(m.chain_voltages(10, worst)) > 21.6 + 1.5  # last module still >1.5 V inside the PS401 range

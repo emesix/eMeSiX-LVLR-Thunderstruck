@@ -19,7 +19,9 @@ meetbalans, en de reden voor een elfde kanaal.
 | B. Heartbeat als tijdbasis | De heartbeat-pulstrein (ADR-0004) is ook de klok: elke node telt flanken en samplet op flank N. | sub-µs (isolatorskew) | 0, maar koppelt safety en meting |
 | C. Tijdstempels | Elke node stempelt met een lokale timer; de master corrigeert offset en drift met periodieke syncframes. | µs, achteraf | 0, wel meer firmware |
 
-Voorlopige voorkeur: **A + C** (trigger en tijdstempel). B is elegant, maar maakt de watchdog afhankelijk
+**Besluit 13-12-2026 (Vincent):** geen SYNC-ader. Synchronisatie via **A + C** (trigger en tijdstempel) over RS-485 (HW-010 §2a).
+
+Voorlopige voorkeur was: **A + C** (trigger en tijdstempel). B is elegant, maar maakt de watchdog afhankelijk
 van de eisen aan de meting. Een storing in de ene functie mag de andere niet beïnvloeden. Te kwantificeren:
 fasefout bij 50 Hz (1 µs ≈ 0,018°, verwaarloosbaar) en bij starttransiënten (dI/dt van de startmotor
 meten).

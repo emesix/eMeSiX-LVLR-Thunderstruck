@@ -1,0 +1,9 @@
+(version 1)
+# Kelvin taps of RS101 sit on the inner edge of the power pads (net-tie pad groups 1,3 and 2,4, Isabellenhuette
+# Kelvin layout). Only the tap track against its own power pad, inside the shunt courtyard, is exempt.
+(rule "kelvin_tap_kp"
+  (constraint clearance (min 0mm))
+  (condition "A.NetName == 'SHUNT_KP' && B.Type == 'Pad' && B.NetName == 'ISO_GND' && A.intersectsCourtyard('RS101')"))
+(rule "kelvin_tap_kn"
+  (constraint clearance (min 0mm))
+  (condition "A.NetName == 'SHUNT_KN' && B.Type == 'Pad' && B.NetName == 'SRC_B' && A.intersectsCourtyard('RS101')"))

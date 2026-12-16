@@ -1,0 +1,61 @@
+// VOORLOPIG Samtec bodies (HW-016 F-1, VERIFY): TSW-1xx-07 bodies (2.54) and CES-1xx-01 bodies (5.08), holes 1.1
+translate([0.0, 0, 0]) difference() { cube([5.08, 17.78, 2.54]);
+  translate([1.27, 1.27, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 3.81, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 6.35, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 8.89, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 11.43, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 13.969999999999999, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 16.51, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 1.27, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 3.81, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 6.35, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 8.89, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 11.43, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 13.969999999999999, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 16.51, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+}
+translate([9.08, 0, 0]) difference() { cube([5.58, 17.78, 5.08]);
+  translate([1.52, 1.27, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 3.81, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 6.35, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 8.89, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 11.43, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 13.969999999999999, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 16.51, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 1.27, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 3.81, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 6.35, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 8.89, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 11.43, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 13.969999999999999, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 16.51, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+}
+translate([18.66, 0, 0]) difference() { cube([5.08, 15.24, 2.54]);
+  translate([1.27, 1.27, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 3.81, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 6.35, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 8.89, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 11.43, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([1.27, 13.969999999999999, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 1.27, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 3.81, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 6.35, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 8.89, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 11.43, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+  translate([3.81, 13.969999999999999, -1]) cylinder(d=1.1, h=4.54, $fn=12);
+}
+translate([27.740000000000002, 0, 0]) difference() { cube([5.58, 15.24, 5.08]);
+  translate([1.52, 1.27, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 3.81, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 6.35, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 8.89, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 11.43, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([1.52, 13.969999999999999, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 1.27, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 3.81, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 6.35, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 8.89, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 11.43, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+  translate([4.0600000000000005, 13.969999999999999, -1]) cylinder(d=1.1, h=7.08, $fn=12);
+}

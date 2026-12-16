@@ -48,3 +48,11 @@ is daarmee een common-cause-pad voor alle tien modules. Strategie: **detecteren,
 bewaakt** door de isolatiebewaking (TS-SAFE-02). De SFA laat zien dat dit in alle topologieën enkelfoutveilig is.
 Een externe verbinding van het chassis met aarde (scoopklem, behuizing tegen PE) ziet de isolatiebewaking vóór
 het armen (TS-SAFE-03).
+
+## Barrière in LC200 RC2 (aanvulling 16-12-2026, ADR-0015)
+Met de printverdeling (ADR-0015) ligt de barrière SYS ↔ cel volledig op de **controllerprint**:
+- de barrièrezone is 4 mm breed;
+- alleen U301 (CA-IS3742LN) en PS401 (B2412S-1WR3) overbruggen haar (HW-010 §9).
+
+De vermogensprint bevat geen SYS-domein meer: één celdomein plus CHASSIS-montage (`test_power_board_has_no_sys_domain`).
+De massanetten blijven zoals hierboven. Er is geen generiek GND (ERC 0/0 op beide RC2-schema's).

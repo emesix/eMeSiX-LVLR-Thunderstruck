@@ -32,3 +32,30 @@ bewijsklasse. Isolatieschakelaar: HW-005 §4.
 - 10P1S + vastgelopen cel-FET: van "bronafhankelijke beperking" naar "enkelfoutveilig via de MSP", **na fysieke kwalificatie**.
 - Geaard chassis + geaarde andere pool + frame-fout: van "alleen zekering" naar "MSP-trap in die pool onderbreekt".
 - Nieuw restrisico: latente MSP-fouten (M-5) en interlock vast aan (M-10). Mitigatie: diagnose en interlocktest bij elk armen.
+
+## Aanvulling 16-12-2026: LC200 RC2-module (afsluiting ontwikkelfase)
+Zelfde opzet: geen RPN-getallen. De regels gaan over faalwijzen die met de RC2-uitvoering zijn ontstaan:
+- de printverdeling (ADR-0015);
+- de board-to-board-verbinding (HW-016 F-1);
+- de systeemkabel (HW-010 §2a, HW-016 F-2);
+- de handassemblage (WI-001).
+
+De MSP-rijen hierboven blijven voorstel (D-01 open).
+
+| # | Item / faalwijze | Lokaal effect | Systeemeffect | Detectie | Maatregel | Bewijs |
+|---|---|---|---|---|---|---|
+| L-1 | B2B-contact open (CES/TSW-07 te weinig ingestoken of los) op GATE_CMD, HB_ISO of 12V_ISO | GATE_CMD trekt laag via R512; geen heartbeatflanken (HB_OK valt af); UVLO valt af | module uit (fail-safe) | HB_OK/UVLO_OK teruglezen; geen antwoord of fout via RS-485 | veilige pulls op de vermogensprint; insteekvenster 2,62–4,06 mm | `test_the_safe_pulls_are_in_place`, `test_removing_a_safety_path_element_leaves_a_safe_state`, `test_low_profile_socket_under_the_controller`, C-15 |
+| L-2 | B2B-contact open op een ADC-lijn (I_ADC, V_x_ADC, NTCx_ADC) | zwevende of verkeerde meetwaarde | verkeerde meting; de trip werkt door (die zit op de vermogensprint) | plausibiliteit in de firmware (bereik, NTC open/kort, TS-THERM-04) | trip, latch en UVLO onafhankelijk van de controller (ADR-0015 #1) | `test_power_board_can_be_tested_alone_with_its_protection_active`; firmware open |
+| L-3 | Kortsluiting tussen naburige B2B-pinnen (scheefstand, soldeerbrug) | twee netten verbonden | beperkt: 3V3_ISO ligt niet naast GATE_CMD; MCU-lijnen komen binnen via serieweerstanden | visuele inspectie en doorgangstest (WI-001 stap 5) | pinindeling RA-002 m2; serieweerstanden R3 | `test_3v3_is_not_next_to_gate_cmd`, `test_every_mcu_line_enters_the_power_board_through_a_resistor` |
+| L-4 | Controllerprint ontbreekt, is spanningsloos of defect | geen commando's | gate uit, of de trip blijft werken | — | autonome vermogensprint (ADR-0015 #1) | `test_rc2_dfr.py`, proto |
+| L-5 | MCU-uitgang drijft UV_DIV of HB-lijnen (firmwarefout) | — | kan de UVLO niet opheffen en de heartbeat niet nabootsen | — | R3-serieweerstanden 470 k op UV_DIV; de MCU luistert alleen naar de heartbeat (via R605) | `test_mcu_output_cannot_defeat_the_uvlo`, `test_mcu_only_listens_to_the_heartbeat` |
+| L-6 | HEARTBEAT-ader gebroken, het stuk erachter zweeft en RS-485-verkeer koppelt in | ladingspomp ziet mogelijk schijnflanken | watchdog mogelijk ondermijnd (enkelfout) | — | HEARTBEAT als buitenste ader naast SYS_GND; R306 = 10 kΩ; DNP-C304 | HW-010 §2a; kwalificatieproef HB (HW-010 §7) |
+| L-7 | HEARTBEAT kortgesloten naar RS485_A of _B | statisch of datapatroon op HEARTBEAT | HB_OK moet afvallen | — | idem | kwalificatieproef HB |
+| L-8 | J303-pinout gespiegeld (P1-aanname uit een 3D-model van een ander merk onjuist) | AUX24 en HEARTBEAT op de verkeerde pinnen | schade aan PS401/U301 bij de eerste inschakeling; niet met rework te herstellen | — | **orderstop:** P1 aan een echt exemplaar controleren vóór de bestelling | HW-016 §9 |
+| L-9 | Pc-voeding op de systeemkabel, of Thunderstruck-kabel in een pc-schijf | 5 V op AUX, 12 V op HEARTBEAT; of 24 V op een 5 V-ingang | niet gespecificeerd, of schade | — | label "24 V – niet voor pc", geen pc-voeding in de behuizing | HW-010 §2a, B-8 |
+| L-10 | J303 mechanisch overbelast (2,80 mm overstek, kabeltrek) | soldeerbreuk, wisselend contact | heartbeat of AUX valt weg → module uit (fail-safe); communicatiefouten | discovery/PING, HB_OK | board-lock-pennen gesoldeerd (WI-001) | C-16 |
+| L-11 | CES-socket oververhit bij het solderen (beperkte loodvrij-compatibiliteit) | vervormd contact, te weinig klemkracht | wisselend contact, zie L-1/L-2 | inspectie, uittrekkracht | SnPb, 325 °C, 2–3 s per pen | WI-001, C-15 |
+| L-12 | LED of IC gedraaid geplaatst | rode LED (fault latched) of status onjuist | verkeerde statusindicatie aan de gebruiker | visueel bij de eerste sets | polariteitsbestand gecontroleerd tegen de CPL | `test_cpl_rotation_puts_the_cathode_on_the_cathode_copper`, C-14 |
+| L-13 | Terminatie of bias (JP301–JP303) verkeerd gezet | reflecties of geen failsafe | communicatiefouten → discovery faalt → armen geweigerd | discovery, CRC-fouten | terminatie alleen aan de verre uiteinden; bias op precies één node | HW-010 §2a, HC-3 |
+| L-14 | Lokale fout in BYPASS (trip, UVLO, heartbeat weg) | weerstand ingevoegd, de kring loopt door | tot 449 W in R tot de centrale afschakeling | centrale meting | **systeemniveau:** centrale afschakeling, precheck (HW-013 §4) | `steady_power_in_r`, LB |
+| L-15 | Eén cel reageert niet, maar HEARTBEAT is gedeeld | per cel stoppen via de heartbeat kan niet | zonder maatregel draait de cel door op de laatste opdracht | geen antwoord via RS-485 (timeout) | **besloten (HC-1, Vincent 16-12):** de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen; alle modules uit (in BYPASS: R ingevoegd, L-14). Normaal uitschakelen van een cel gaat via RS-485 | TS-PROT-11 (herzien), firmware/kwalificatie open |
