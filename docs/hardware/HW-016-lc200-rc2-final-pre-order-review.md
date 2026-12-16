@@ -267,7 +267,17 @@ Het pakket is **niet vrijgegeven** (§9).
 
 **Regressie (`tools/check_all.sh`):**
 
-<!-- CHECK -->
+Uitslag op `dce27cb` (16-12-2026), vastgelegd in `docs/sync/results/`:
+
+| Controle | Uitslag |
+|---|---|
+| pytest | 483 passed, 3 xfailed |
+| ruff check + format | schoon |
+| generator reproduceert de KiCad-bestanden | ja |
+| ERC: rev A, RC2 vermogensprint, RC2 controller | elk 0 fouten, 0 waarschuwingen |
+| DRC + pariteit: rev A, RC2 controller, RC2 vermogensprint | elk 0 overtredingen, 0 open, 0 footprintfouten |
+
+De DRC toetst aan de regels in de print zelf (0,15 mm). De 2 oz-regels van JLCPCB vallen daarbuiten: zie §3 (F-3).
 
 ## 9. Advies
 **NO-GO voor fabricage.**
