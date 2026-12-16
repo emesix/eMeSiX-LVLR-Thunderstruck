@@ -28,7 +28,7 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   - A-5 connectorfootprints tegen tekening;
   - A-6 PS401-hoogte;
   - A-7 pin-1-controle in de FDR.
-- **Kandidaatcommit:** CANDIDATE_SHA (de commit "Check results for …" van deze kandidaat).
+- **Kandidaatcommit:** `b245fe2` ("Check results for 0c5c50b"; broncommit cf3913c + 071a8f5).
 - Herstelpunt vóór de herplaatsing: 630f4b5 (18 open).
 - **Niet bestellen, niet mergen** zonder Vincents definitieve akkoord.
 
