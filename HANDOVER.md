@@ -3,6 +3,49 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
+## Afsluiting ontwikkelfase LC200 RC2 (16-12-2026, opdracht Vincent)
+**LC200 RC2 is bevroren.** Geen ontwerpwijzigingen meer, geen bestelling en geen merge zonder Vincents expliciete
+opdracht. Volgende fase: de hoofdcontroller, zie **`HANDOVER-MAIN-CONTROLLER.md`**.
+
+**Definitieve release candidate:**
+
+| Wat | Waarde |
+|---|---|
+| Broncommit printen en fab-pakket | `2a6e2db` (HW-016 §10) |
+| Regressie | `04c0b4f`: 488 passed, 3 xfailed; ruff schoon; generator reproduceert; ERC ×3 = 0; DRC + pariteit ×3 = 0/0/0 (`docs/sync/results/`, commit `036be1e`) |
+| Fab-pakket | `hardware/lc200/kicad-rc2/fab/{power,controller}/`: Gerbers, boorbestanden, jobbestand (2 oz / 1 oz), BOM, CPL, `*_polarity.csv`, assemblagetekeningen |
+| Vermogensprint | 4 lagen, 50 × 82,5 mm, 2 oz buiten / 1 oz binnen; 91 machinaal geplaatst, 11 handmontage |
+| Controller | 2 lagen, 50 × 82,5 mm; 37 machinaal, 4 handmontage (J303, J601, J702A/B) |
+| Board-to-board | Samtec CES-107/106-01-S-D onder de controller + TSW-107/106-07-L-D (HW-016 F-1) |
+| Systeemconnector | Hanbo SATA-019M-15PS1BY (C56202643), 2,80 mm overstek (HW-016 F-2) |
+| Handassemblage | `docs/hardware/WI-001-lc200-rc2-handassemblage.md` (Sn63Pb37/Sn60Pb40, voorlopige temperaturen) |
+| Kosten 15 sets | ≈ $530–615 exclusief btw, ≈ $35–41 per module (printen en verzending ASSUME, exacte prijs uit de offerte) |
+
+**Geplande besteldatum: 16-01-2027** (Vincent). **Open fabricagevoorwaarden, in volgorde:**
+1. Bestelpakket naar JLCPCB: offerte met DFM-beoordeling van de Gerbers (4 lagen, 2 oz / 1 oz, 0,15 / 0,15 mm op de
+   buitenlagen; I-4, F-3). Keurt JLCPCB af, dan wordt F-3 weer een blokkade.
+2. **Orderstop:** SATA-pinout (P1 aan de sleutelkant) bevestigen aan een echt exemplaar van C56202643 (HW-016 §9).
+3. Voorraad opnieuw ophalen vlak voor de bestelling (`bom_rc2.py --fetch`, I-2). CES-1xx-01-**S**-D: de -L-D-variant had
+   geen voorraad.
+4. Inkoop buiten JLCPCB: banaanbus ≥ 30 A, torens, brug (I-3); CES/TSW-07 en SATA (handonderdelen).
+5. Fabricageakkoord van Vincent.
+
+**Kwalificatiepunten (eerste 2 sets, blokkeren de bestelling niet):**
+- C-1 t/m C-10, C-12 t/m C-16: zie HW-015 §7.3 en HW-016 §7/§10;
+- C-11 is vervallen en vervangen door C-15;
+- de heartbeat-foutproef (HW-010 §7);
+- de kwalificatiematrix LOAD/BYPASS (HW-013 §6).
+
+Per requirement staat het bewijs en het open punt in **`docs/verification/VM-001-lc200-rc2.md`**.
+
+**Bijgewerkt bij de afsluiting:**
+- `docs/requirements.md`: TS-LC-09 nieuw; RC2-notities bij TS-AUX-01, TS-LC-01/03, TS-PROT-10/11;
+- ADR-0002 (barrière op de controller), ADR-0007 §10 (besteldatum), ADR-0009 #3 (toren 10 mm), ADR-0015
+  (uitvoering);
+- FMEA-001 (L-1…L-15, LC200 RC2);
+- VM-001 (nieuw);
+- WI-001.
+
 ## Stand 16-12-2026, avond (RC2, PR #3): blokkades gesloten — advies GO voor fabricage
 - **Ingang: `docs/hardware/HW-016-lc200-rc2-final-pre-order-review.md` §9–§10.**
 - **F-1:** Samtec CES-1xx-01-S-D aan de onderzijde van de controller + TSW-1xx-07 op de vermogensprint. Gaten en
@@ -165,12 +208,15 @@ Door de e-mailprivacyherschrijving verschillen de hashes. In docs/results genoem
 | `0047ea3` | `76688f3` | controleresultaten |
 | `f77bb05` | `78224b4` | HANDOVER voor het care package |
 
-## Wacht op
-1. **ChatGPT:** onafhankelijke audit van de PR. Prioriteiten P0: faalgedrag MSP-trappen, maximale stroom per cel, interlock en
-   isolatiearchitectuur. P1: meetketen/lekstroom/contactweerstand, thermiek/donor (zie `docs/sync/HANDOVER-2026-12-13.md`, slot).
-2. **Vincent:** besluiten C-01…C-17 / D-01…D-15 (`docs/sync/SYNC-001-architectuursynchronisatie.md` §4–5), voorop D-01 (MSP ja/nee)
-   en D-11 (RSP = LC200?). Fysieke metingen: zie de handover §7.
-3. **Vincent (prototype):** vragen V-1…V-7 in HW-007 §6; bevestiging V-1 (contour, gaten) is het enige wat de PCB-bestelling
-   nog nodig heeft. Daarna de bestelling zelf (expliciete opdracht).
-4. **ChatGPT (prototype):** review van de rev. A-PR, vooral reviewpunt R-1 (gate tussen de Kelvin-taps), de barrière bij PS401
-   en de CPL-rotaties.
+## Wacht op (bijgewerkt 16-12-2026)
+1. **Vincent:**
+   - JLCPCB-offerte en DFM;
+   - fysieke SATA-controle;
+   - fabricageakkoord;
+   - bestelling, gepland 16-01-2027.
+2. **Vincent, volgende fase:** de open besluiten voor de hoofdcontroller (`HANDOVER-MAIN-CONTROLLER.md` §5), voorop D-01
+   (MSP), D-09 (CH11) en HC-1 (gedeelde heartbeat tegenover TS-PROT-11).
+3. **Fysieke metingen** die nog openstaan (HiCap-ESR O-32, koellichaam O-27, weerstanden O-26): zie `docs/open-issues.md`.
+
+*Historisch (stand 13-12, grotendeels ingehaald door RC2):* audit van de architectuursynchronisatie door ChatGPT, de
+besluiten C-01…C-17 / D-01…D-15 (nog open, zie hierboven), en de vragen V-1…V-7 uit HW-007 (RC1).

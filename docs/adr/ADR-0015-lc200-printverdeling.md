@@ -47,6 +47,19 @@ varianten onderzoeken:
 - Hoogte, koperdikte van de vermogensprint (1 oz volstaat volgens HW-007; 2 oz optioneel) en de connectorkeuze moeten
   vóór implementatie worden vastgelegd.
 
+## Uitvoering (stand 16-12-2026, ontwikkelfase LC200 RC2 afgesloten)
+- Gerealiseerd in LC200 RC2: vermogensprint (4 lagen) + controller (2 lagen), elk 50 × 82,5 mm, tussenruimte 10 mm
+  (HW-010, HW-014, HW-015, HW-016).
+- **Board-to-board-interface:** de 19 netten van besluit 2 liggen op 26 posities, gesplitst in 2 × 7 + 2 × 6, recht
+  doorverbonden (HW-012, `test_board_to_board_pinout`). Dat is een andere uitvoering dan de box header 2 × 13 met
+  flatcable uit HW-010: geen kabel.
+  - Controller: Samtec CES-1xx-01-S-D, aan de onderzijde gemonteerd.
+  - Vermogensprint: TSW-1xx-07-L-D.
+  - Gekozen na de final pre-order review (HW-016 F-1). De BCS-bottom-entry uit HW-012 paste niet op het gatenpatroon.
+- **Autonome veiligheid van de vermogensprint** getest op netlijstniveau (`test_rc2_dfr.py`,
+  `test_power_board_can_be_tested_alone_with_its_protection_active`). Fysiek bewijs volgt bij de kwalificatie.
+- Fabricagestatus: GO onder voorbehoud van de JLCPCB-acceptatie; geplande besteldatum 16-01-2027 (HW-016 §9).
+
 ## Besluit Vincent (13-12-2026)
 - Variant B; C vervalt. Design for Rework (HW-008) op beide prints, waar relevant. Autonome hardwarebeveiliging volledig
   op de vermogensprint.

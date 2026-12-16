@@ -301,6 +301,8 @@ ontwikkelopdracht. Vóór de bestelling staan nog:
    (x = 33,89, net RS485_A), zie `*_polarity.csv` en de assemblagetekening.
 3. **Fabricageakkoord van Vincent.**
 
+**Geplande besteldatum: 16-01-2027** (Vincent, 16-12). De ontwikkelfase LC200 RC2 is afgesloten (`HANDOVER.md`).
+
 **Opmerkingen bij de handmontage** (Vincent, datasheetcontrole CES):
 - Het CES-insteekvenster 2,62–4,06 mm is bevestigd.
 - Samtec vermeldt beperkte compatibiliteit met loodvrije soldeerprocessen. Bij het handsolderen van J702A/B houden

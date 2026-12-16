@@ -111,3 +111,6 @@ Compleet Thunderstruck-instrument **≤ €500**. Licenties: zie `LICENSING.md` 
 3. **Serievrijgave:** de overige dertien sets pas opbouwen na een geslaagde kwalificatie.
 
 Elke stap vraagt een expliciete opdracht.
+
+*Stand 16-12-2026:* stap 1 (fabricage, LC200 RC2) heeft GO onder voorbehoud van de JLCPCB-acceptatie. De
+geplande besteldatum is **16-01-2027**. De bestelling zelf vraagt nog de expliciete opdracht van Vincent (HW-016 §9).

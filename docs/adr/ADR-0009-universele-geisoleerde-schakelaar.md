@@ -29,7 +29,7 @@ De schakel- en meet-PCB heeft zelfstandig bestaansrecht. 0,6 Ω en 200 W zijn ei
 
    Gevolg voor de LC200: geen violations. Wel twee limits: op 16 V vraagt de laagste weerstand (0,57 Ω, −5 %) 449 W, dus **duty-beperkt tot 44,5 %**, en die limiet wordt alleen door de firmware bewaakt. En 28 A RMS ligt **boven de gederate contactrating**, dus **pulskwalificatie** van de bus is nodig (F-05). Een eigen belasting van 0,2 Ω wordt geweigerd (80 A > meetbereik).
 3. **Banaanbussen op messing M6-torens** (HW-013, 14-12): een 4 mm-bus met geleidende contactschouder op een toren
-   van 20 mm. De toren staat op een koperen contactvlak van de vermogensprint. **Nominaal ≥ 32 A**, plus de foutpuls tot
+   van 10 mm (HW-014, besluit Vincent 15-12; was 20 mm). De toren staat op een koperen contactvlak van de vermogensprint. **Nominaal ≥ 32 A**, plus de foutpuls tot
    de lokale trip. De rating moet uit de datasheet van een concreet part blijken (VERIFY, O-21). Toren en beugel nemen
    de insteek- en trekkrachten op; de PCB draagt alleen de klemkracht van de toren.
 4. **Kelvin-spanningsmeting aan de voet van de toren**: aparte sense-sporen vanaf het contactvlak op de vermogensprint
