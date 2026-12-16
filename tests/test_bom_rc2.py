@@ -22,7 +22,7 @@ def test_stock_covers_15_sets_twice():
 
 def test_parts_without_lcsc_are_the_known_hand_parts():  # VERIFY list in HW-015 §5
     known = {"J101", "J102", "J103", "J104", "J105", "J106", "J107", "J201", "J202", "J701A", "J701B",
-             "J303", "J702A", "J702B"}  # fmt: skip
+             "J702A", "J702B"}  # fmt: skip
     found = {d.strip() for b in BR.BOARDS for r in BR.without_lcsc(b) for d in r["Designator"].split(",")}
     assert found == known
 
@@ -31,7 +31,9 @@ def test_jlcpcb_model_and_package_match_the_bom_mpn_and_footprint():
     for board in BR.BOARDS:
         bad, unchecked = BR.package_mismatches(board)
         assert not bad, (board, bad)
-        assert {u[0] for u in unchecked} <= {"C22438102", "C5369469"}, unchecked  # J601, PS401: by drawing (HW-011 §5)
+        assert {u[0] for u in unchecked} <= {"C22438102", "C5369469", "C56202643"}, (
+            unchecked
+        )  # J601, PS401, J303: drawing
 
 
 def test_unit_price_picks_the_break():
@@ -43,3 +45,8 @@ def test_order_cost_for_15_plus_15():  # HW-016 §6: snapshot 16-12 + JLCPCB fee
     assert [round(BR.parts_cost(b)[0], 2) for b in ("power", "controller")] == [128.34, 56.03]
     assert [BR.parts_cost(b)[1] for b in ("power", "controller")] == [12, 9]  # extended lines
     assert [round(x) for x in BR.order_cost()] == [284, 379, 464, 561]
+
+
+def test_hand_parts_for_15_sets():  # HW-016 §10: CES + TSW-07 + SATA, sourced prices 16-12
+    cost, joints = BR.hand_parts_cost()
+    assert round(cost, 2) == 150.94 and joints == 69

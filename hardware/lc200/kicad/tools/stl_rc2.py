@@ -9,7 +9,7 @@ Output in hardware/lc200/mech/lc200-rc2-stl/, all in one ASSEMBLY frame (mm):
 - lc200-rc2_power.stl / _controller.stl: board + KiCad 3D models, from the committed .kicad_pcb (placement stage)
 - lc200-rc2_frame.stl: the bracket frame (bracket_rc2.py), incl. the pocket for the bolt of tower L
 - lc200-rc2_resistors_REFERENCE.stl: the resistor pair from its measured dimensions (mech_rev_a), wires ASSUME
-- lc200-rc2_*_VOORLOPIG.stl: parts not yet chosen (O-21, HW-012): towers, sockets, bridge, TSW pins, BCS bodies
+- lc200-rc2_*_VOORLOPIG.stl: parts not yet chosen (O-21, HW-012): towers, sockets, bridge, TSW pins, CES bodies
 - lc200-rc2_lid_VOORLOPIG.stl: lid at 70 mm as a patch panel
 - lc200-rc2_cooling-reservation_VOORLOPIG.stl: reserved pin-fin envelope under Q101/Q102 (HW-014 §4), not a design
 - lc200-rc2_assembly.stl: everything above in one file (the lid excluded)
@@ -113,7 +113,7 @@ def resistors_scad() -> str:
 
 
 def provisional_scad() -> str:
-    """VOORLOPIG (O-21, HW-012): towers, bolts, socket collars, bridge, TSW pins, BCS bodies. Sizes ASSUME."""
+    """VOORLOPIG (O-21, HW-012): towers, bolts, socket collars, bridge, TSW pins, CES bodies. Sizes ASSUME."""
     hex_d = 10.0 / 0.8660254  # 10 AF
     s = "// VOORLOPIG: not yet chosen parts, sizes ASSUME (HW-013 §10). Replace with the bought parts.\n"
     for t, (bx, by) in CM.TERMINALS.items():
@@ -130,16 +130,16 @@ def provisional_scad() -> str:
     s += f"translate([{ax}, {ay}, {zb + 6}]) cylinder(d=8, h=22, $fn=32);\n"
     for x, y in ((ax, ay), (bx_, by_)):
         s += f"translate([{x}, {y}, {zb - 4}]) cylinder(d=4, h=4, $fn=24);\n"
-    s += f"// HW-012/HW-014: TSW (body 2.54, post {S.tsw_post_target():.2f} = target for the gap, lead style VERIFY, tail 3), BCS bodies (7.37)\n"
+    s += f"// HW-016 F-1: TSW-1xx-07 (body 2.54, post {S.TSW_POST['-07']}), CES socket ({S.CES_BODY}) under the controller\n"
     for half, (px1, py1) in CM.B2B.items():
         n = 7 if half == "A" else 6
         x0, y0 = w(px1 - 1.27, py1 - 1.27 + n * 2.54)
         s += f"translate([{x0}, {y0}, {Z_PWR + PCB_T}]) cube([5.08, {n * 2.54}, 2.54]);\n"
-        s += f"translate([{x0 - 0.5}, {y0 - 0.5}, {Z_CTRL + PCB_T}]) cube([6.08, {n * 2.54 + 1}, {S.BCS_BODY}]);\n"
+        s += f"translate([{x0 - 0.25}, {y0}, {Z_CTRL - S.CES_BODY}]) cube([5.58, {n * 2.54}, {S.CES_BODY}]);\n"
         for r in (0, 1):
             for i in range(n):
                 x, y = w(px1 + 2.54 * r, py1 + 2.54 * i)
-                s += f"translate([{x - 0.32}, {y - 0.32}, {Z_PWR - 3}]) cube([0.64, 0.64, {3 + PCB_T + S.TSW_BODY + S.tsw_post_target():.2f}]);\n"
+                s += f"translate([{x - 0.32}, {y - 0.32}, {Z_PWR - 3}]) cube([0.64, 0.64, {3 + PCB_T + S.TSW_BODY + S.TSW_POST['-07']:.2f}]);\n"
     return s
 
 
@@ -338,10 +338,10 @@ def print_parts() -> dict:
     s += f"  translate([0, {pitch / 2}, -0.01]) rotate(90) {_mark('VOORLOPIG', 2.6, 0, 0, 0, mirror=True).strip()} }}\n"
     s += "translate([20, 20, 0]) { cylinder(d=8, h=22, $fn=48); translate([0,0,22]) cylinder(d=3.8, h=3.4, $fn=32); }  // stem\n"
     p["banana-bridge-set_VOORLOPIG"] = s
-    s = "// VOORLOPIG Samtec bodies (HW-012, VERIFY): TSW-1xx-20 bodies (2.54) and BCS-1xx-PE-BE bodies (7.37), holes 1.1\n"
+    s = "// VOORLOPIG Samtec bodies (HW-016 F-1, VERIFY): TSW-1xx-07 bodies (2.54) and CES-1xx-01 bodies (5.08), holes 1.1\n"
     x = 0.0
     for n in (7, 6):
-        for body_w, body_l, h in ((5.08, n * 2.54, S.TSW_BODY), (6.08, n * 2.54 + 1, S.BCS_BODY)):
+        for body_w, body_l, h in ((5.08, n * 2.54, S.TSW_BODY), (5.58, n * 2.54, S.CES_BODY)):
             s += f"translate([{x}, 0, 0]) difference() {{ cube([{body_w}, {body_l}, {h}]);\n"
             for r in (0, 1):
                 for i in range(n):

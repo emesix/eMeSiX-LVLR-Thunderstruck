@@ -1,6 +1,8 @@
 # HW-016 — LC200 RC2: Final Pre-Order Review (16-12-2026)
 
-Status: **review afgerond. Advies: NO-GO voor fabricage** (§9). Opdracht van Vincent (16-12): orderstops A-1 t/m A-7
+Status: **blokkades gesloten (§10). Advies: GO voor fabricage** (§9), met de DFM-beoordeling van de Gerbers door
+JLCPCB bij de offerte als laatste stap vóór de bestelling. De eerste review gaf NO-GO (§1–§8, ongewijzigd als
+historie). Opdracht van Vincent (16-12): orderstops A-1 t/m A-7
 uit HW-015 sluiten, maakbaarheid bij 2 oz / 1 oz, onafhankelijke controle van footprints, pinouts, oriëntaties en
 mechanische interfaces, een laatste Design for Rework-beoordeling, bestelkosten voor 15 + 15 printen, het
 fabricagepakket en de regressie. Architectuur en functionaliteit zijn bevroren. Er is niets ontworpen of
@@ -280,27 +282,57 @@ Uitslag op `dce27cb` (16-12-2026), vastgelegd in `docs/sync/results/`:
 De DRC toetst aan de regels in de print zelf (0,15 mm). De 2 oz-regels van JLCPCB vallen daarbuiten: zie §3 (F-3).
 
 ## 9. Advies
-**NO-GO voor fabricage.**
+**GO voor fabricage** van 15 vermogensprints en 15 controllers (strategie 15 → 2 → 13), na sluiting van de
+blokkades (§10). Vincent besloot op 16-12 dat de correcties beperkt blijven tot bewezen problemen.
 
-Elektrisch is het ontwerp in orde:
-- geen pinout-, behuizings- of netfout gevonden;
-- de printen sluiten op elkaar aan;
-- DRC, ERC en pariteit zijn schoon.
+Er staat één stap vóór de bestelling, en die hoort bij het bestellen zelf: **de Gerbers laten beoordelen door
+JLCPCB** in de offerte (4 lagen, 2 oz / 1 oz, 15 st). Keurt JLCPCB de 0,15 / 0,15 mm op de buitenlagen af, dan wordt
+F-3 weer een blokkade en volgt een herroutering met strengere regels. Pas daarna wordt er besteld, en alleen met
+Vincents expliciete opdracht.
 
-Maar drie punten maken de kale print onbruikbaar zonder een eis op te geven:
-- **F-1:** de Samtec-socket is niet te solderen;
-- **F-2:** geen leverbare SATA-connector past;
-- **F-3:** de buitenlagen zijn getekend met 1 oz-regels, maar moeten in 2 oz gemaakt worden.
+*Eerste advies (vóór §10), als historie:* NO-GO, om F-1, F-2 en F-3.
 
-Geen van de drie is met rework of in de kwalificatie op te lossen zonder de afneembaarheid van de controller (HW-008)
-of de montage van 13 vrij te geven sets op te geven.
+## 10. Afsluiting van de blokkades (16-12-2026, na akkoord Vincent)
+Opdracht: alleen de bewezen problemen sluiten. Architectuur, mechanische interfaces en rework-voorzieningen blijven
+gelijk. Geen optimalisatie.
 
-**Pad naar GO.** Geen architectuurwijziging. De interface, de netten, de maten van de printen, de gaten en de
-koelreservering blijven gelijk.
-1. Vincent levert de BCS-`-D-PE-BE`-footprinttekening aan, of kiest de terugval van HW-012 §4. Hij kiest ook de
-   SATA-connector (§2).
-2. Claude zet de echte footprints van J702A/B en J303 in de bibliotheek en verplaatst de kolom J701/J702 op beide
-   printen. De uitlijningstest blijft gelden.
-3. Claude routeert opnieuw met 2 oz-buitenlaagregels en maakt een nieuwe sweep. De BOM wordt TSW-17 (I-1).
-4. De Gerbers gaan als offerte naar JLCPCB (I-4): bevestiging van 2 oz / 1 oz, de via-ring en de exacte prijs.
-5. Daarna volgt een delta-review op F-1 t/m F-3, de regressie en dan pas een GO.
+| # | Besluit | Uitvoering | Bewijs |
+|---|---|---|---|
+| F-1 | **Samtec CES-107-01-S-D / CES-106-01-S-D** (low-profile female header, 5,08 mm) aan de **onderzijde** van de controller. Op de vermogensprint **TSW-107-07-L-D / TSW-106-07-L-D** (post 5,84) | Geen enkele printwijziging: het gatenpatroon (2,54, boring 1,0) en alle posities blijven gelijk. Alleen MPN en notitie veranderen in schema, BOM en print. Demontabel: de controller gaat recht omhoog los | `test_low_profile_socket_under_the_controller`: insteek 3,46 mm (2,96–3,96 bij 10 ± 0,5) binnen het CES-venster 2,62–4,06 (Samtec F-226); lucht boven het TSW-lichaam 1,88 mm |
+| F-2 | **Hanbo SATA-019M-15PS1BY** (LCSC C56202643, 104 op voorraad, $0,40) | THT-footprint volgens de tekening (rev A4): 15 × Ø 0,75 op 1,27, pennen Ø 1,60 op 25,40. Voorkant **2,80 mm over de rand** (besluit Vincent: ~2,5), zodat de oren 0,30 mm vrij blijven van de M3-kop van H1/H2. Controller opnieuw gerouteerd | DRC/pariteit 0/0/0; P1 (RS485_A) aan de sleutelkant |
+| F-3 | Geen strengere regels vóór de JLCPCB-beoordeling (Vincent: JLCPCB specificeert 0,15 / 0,15 voor vier lagen 2 oz; de 0,16 geldt voor twee lagen) | Geen printwijziging | **I-4:** DFM-beoordeling van de Gerbers in de JLCPCB-offerte |
+| F-4 | LED-polariteit expliciet in het assemblagebestand | `fab_rc2.py` schrijft `*_polarity.csv`: per gepolariseerd onderdeel het kathode- of pin-1-pad in CPL-coördinaten, met het net | `test_cpl_rotation_puts_the_cathode_on_the_cathode_copper` (LED501/601/602, DZ101, D101, D401), `test_led_and_diode_polarity_nets` |
+
+**Waarom F-1 zo, en niet anders** (onderzocht vóór een herindeling, zoals Vincent vroeg):
+
+| Optie | Past op de huidige posities? | Kosten 15 sets (onderdelen) | Uitslag |
+|---|---|---|---|
+| Samtec BCS-`-D-PE-BE` (footprintblad 2, rev B: staarten Ø 0,71 op ±3,81, doorvoer Ø 1,02 NPTH) | nee: J701/J702 schuiven +1,2 en +4,05 mm op beide printen | ≈ $122 | afgewezen: herindeling van beide printen |
+| Samtec BCS-`-D-DE-BE` | posities wel | — | niet maakbaar: 0,25 mm tussen de gaten |
+| Mill-Max 5350 (los per post, 26 per set) | ja | ≈ $339 | afgewezen door Vincent: onevenredig duur |
+| **Samtec CES-1xx-01-S-D + TSW-1xx-07** | **ja** | **$145** | **gekozen**: het enige low-profile type met een gepubliceerd insteekvenster |
+| Generieke H5,0-socket (C55160386 / C42163126) + XFCN-pinheader | ja | ≈ $10 | alternatief na meting aan monsters: de insteekdiepte is niet gepubliceerd (VERIFY) |
+| Samtec SLW (4,57) | ja | — | venster 2,16–2,92 is smaller dan de tolerantieband |
+| standaard 8,5 mm / Harwin M20 7,5 mm | ja | — | raakt het TSW-lichaam |
+
+**Kosten aangevuld** (`bom_rc2.hand_parts_cost`, `test_hand_parts_for_15_sets`): handonderdelen met bronprijs voor 15
+sets **$150,94**:
+- CES $113,57;
+- TSW-07 $31,41;
+- SATA $5,96.
+
+Handwerk: 69 soldeerpunten per set (eigen werk). Totaal met §6: ≈ $530–615 exclusief btw. Nog zonder bronprijs: de
+banaanbussen, torens en bruggen (I-3).
+
+**Controllerroutering.** Na de THT-SATA is gesweept over `passes` = 20…80. Alleen 50 routeert volledig (de rest
+1–3 open). Freerouting met `-mt 8` geeft bij herhaling niet steeds hetzelfde (in de repo opnieuw: 1 en 3 open). Het
+gecommitte `lc200_ctrl.kicad_pcb` is dus het artefact (de sweepuitkomst, DRC 0/0/0), net als bij de vermogensprint
+(HW-015 §2, D-2). De vermogensprint is niet opnieuw gerouteerd: alleen de velden MPN en Note van J701A/B zijn
+veranderd.
+
+**Nieuwe kwalificatiepunten:**
+- C-15: insteek en uittrekkracht van de CES/TSW-07-verbinding op de eerste twee sets. Bij 9,5 mm resteert 0,10 mm
+  tot de bodem.
+- C-16: de SATA-stekker op de overstekende connector, en de trekontlasting via de gesoldeerde board-lock-pennen.
+
+**Regressie na de afsluiting:** zie §8, bijgewerkt op de commit die dit document bevat (`docs/sync/results/`).

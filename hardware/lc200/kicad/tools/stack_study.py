@@ -147,7 +147,6 @@ HEIGHT = {  # mm, bottom to top up to the controller top; (value, tag)
 ABOVE_CONTROLLER = {  # tallest parts on the controller top; the stack ends at the highest one
     "PS401": (12.0, "ASSUME"),  # = mech_rev_a.NO_MODEL_BODY["PS401"], no KiCad model (test_stack_study)
     "system_connector_and_plug": (10.0, "ASSUME"),  # SATA power, right-angle, with plug (HW-010 §2a): VERIFY
-    "b2b_socket": (7.37, "VERIFY"),  # = BCS_BODY
 }
 TARGET_HEIGHT = 50.0  # REQ user 15-12: nominal module height ~50 mm, without optional extra cooling
 
@@ -217,12 +216,39 @@ def smallest_standard_gap(limits: dict) -> float:
 # Board-to-board option (HW-012, Vincent 14-12): long male pins from the power board up through the controller into a
 # bottom-entry pass-through socket on the controller top. Values from the Samtec prints (VERIFY on the ordered part).
 TSW_BODY = 2.54  # VERIFY Samtec TSW print: plastic body .100"
-TSW_POST = {"-17": 15.75, "-19": 20.83, "-20": 25.91, "-21": 30.99}  # VERIFY TSW print table 1 "C" (rev DN, HW-016)
+TSW_POST = {
+    "-07": 5.84,
+    "-17": 15.75,
+    "-19": 20.83,
+    "-20": 25.91,
+    "-21": 30.99,
+}  # VERIFY TSW print table 1 "C" (rev DN, HW-016)
 TSW_SWAY_DEG = 2.0  # VERIFY TSW print: "2 max sway (either direction)"
 BCS_BODY = 7.37  # VERIFY Samtec BCS print: body height -PE/-TE/-DE
 B2B_ENGAGEMENT = 6.85  # PROPOSED nominal post length inside the socket (as accepted for the 20 mm gap, HW-012)
 B2B_ENGAGEMENT_MIN = 4.0  # ASSUME minimum insertion in the BCS (VERIFY BCS print)
 STACK_TOL = 0.5  # ASSUME +-mm on the board gap (tower length + seating)
+
+
+# HW-016 F-1 (Vincent 16-12): the BCS bottom-entry socket does not fit the hole pattern (tails at 0.30"). Instead a
+# low-profile female header on the controller UNDERSIDE (tails up through the same 1.0 holes, soldered on top) and short
+# TSW posts on the power board. Samtec catalog F-226 (CES/SLW), read 16-12-2026.
+CES_BODY = 5.08  # VERIFY Samtec CES-1xx-01-x-D body height
+CES_INSERTION = (2.62, 4.06)  # VERIFY Samtec F-226: usable insertion depth of a .025" square post (min, max)
+B2B_AIR_MIN = 1.0  # PROPOSED air between the socket face and the TSW body top
+
+
+def ces_insertion(post: float | None = None, gap: float | None = None) -> float:
+    """Post length inside the CES socket hanging under the controller (mm)."""
+    post = TSW_POST["-07"] if post is None else post
+    gap = HEIGHT["board_gap"][0] if gap is None else gap
+    return TSW_BODY + post - (gap - CES_BODY)
+
+
+def ces_air(gap: float | None = None) -> float:
+    """Air between the CES socket face and the TSW body on the power board (mm)."""
+    gap = HEIGHT["board_gap"][0] if gap is None else gap
+    return gap - CES_BODY - TSW_BODY
 
 
 def b2b_engagement(post: float, gap: float | None = None) -> float:

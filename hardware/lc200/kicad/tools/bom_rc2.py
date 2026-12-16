@@ -150,6 +150,22 @@ JOINTS = {
 }  # top paste pads of placed parts (pcbnew, 16-12), THT joints JLCPCB solders (PS401)
 
 
+# Hand-soldered parts with a sourced price (HW-016 §10), USD per piece at qty 15, read 16-12-2026. VERIFY at the order.
+HAND_PARTS = {
+    "CES-107-01-S-D": (1, 4.077),  # samtec.com, J702A (the -L-D plating had no stock)
+    "CES-106-01-S-D": (1, 3.494),  # samtec.com, J702B
+    "TSW-107-07-L-D": (1, 0.926),  # samtec.com, J701A
+    "TSW-106-07-L-D": (1, 1.168),  # samtec.com, J701B
+    "SATA-019M-15PS1BY": (1, 0.3975),  # JLCPCB snapshot (C56202643), J303
+}
+HAND_JOINTS = 2 * (14 + 12) + 15 + 2  # B2B socket + header, SATA contacts + board-lock pegs, per set
+
+
+def hand_parts_cost(sets=SETS):
+    """(USD for the sourced hand parts of `sets` sets, joints per set). Labour is own work (HW-016 §10)."""
+    return sum(n * price for n, price in HAND_PARTS.values()) * sets, HAND_JOINTS
+
+
 def order_cost(sets=SETS):
     """(known USD, low USD, high USD, high incl. VAT USD) for `sets` power + controller boards."""
     known = sum(parts_cost(b, sets)[0] + assembly_fees(b, *JOINTS[b], sets=sets) for b in BOARDS)

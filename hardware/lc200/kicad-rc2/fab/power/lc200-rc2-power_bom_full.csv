@@ -24,8 +24,8 @@ J106,1,R2 draad B,,,lc200:SolderWire_2.5sqmm_D2.5mm_Pad6mm,DS,,hand
 J107,1,RES_LO,,,lc200:Tower_M6_Pad11,OPEN,,hand
 J201,1,NTC1,,,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,OPEN,,hand
 J202,1,NTC2,,,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,OPEN,,hand
-J701A,1,STACK_A,TSW-107-20-L-D,,Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical,OPEN,,hand
-J701B,1,STACK_B,TSW-106-20-L-D,,Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical,OPEN,,hand
+J701A,1,STACK_A,TSW-107-07-L-D,,Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical,OPEN,,hand
+J701B,1,STACK_B,TSW-106-07-L-D,,Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical,OPEN,,hand
 LED501,1,red,KT-0603R,C2286,LED_SMD:LED_0603_1608Metric,LISTING,,JLCPCB
 "Q101,Q102",2,IPT012N08N5,IPT012N08N5,C531199,Package_TO_SOT_SMD:Infineon_PG-HSOF-8-1,DS,,JLCPCB
 R101,1,100Ω,0603WAF1000T5E,C22775,Resistor_SMD:R_0603_1608Metric,LISTING,,JLCPCB

@@ -3,6 +3,17 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
+## Stand 16-12-2026, avond (RC2, PR #3): blokkades gesloten — advies GO voor fabricage
+- **Ingang: `docs/hardware/HW-016-lc200-rc2-final-pre-order-review.md` §9–§10.**
+- **F-1:** Samtec CES-1xx-01-S-D aan de onderzijde van de controller + TSW-1xx-07 op de vermogensprint. Gaten en
+  posities zijn ongewijzigd, de vermogensprint is niet opnieuw gerouteerd.
+- **F-2:** Hanbo SATA-019M-15PS1BY (C56202643), THT-footprint volgens de tekening, 2,80 mm over de rand (besluit
+  Vincent); de controller is opnieuw gerouteerd (sweepuitkomst `passes` 50).
+- **F-3:** eerst de DFM-beoordeling van de Gerbers door JLCPCB in de offerte (I-4), geen strengere regels vooraf.
+- **F-4:** LED-polariteit expliciet in `*_polarity.csv`, getest tegen de CPL.
+- **Kosten 15 sets:** ≈ $530–615 exclusief btw (printen en verzending ASSUME). Exacte prijs volgt uit de offerte.
+- **Niet bestellen, niet mergen** zonder Vincents expliciete opdracht.
+
 ## Stand 16-12-2026 (RC2, PR #3): Final Pre-Order Review — advies NO-GO
 - **Ingang: `docs/hardware/HW-016-lc200-rc2-final-pre-order-review.md`.**
 - **Elektrisch in orde:**

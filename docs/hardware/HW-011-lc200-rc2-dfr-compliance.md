@@ -132,8 +132,8 @@ Vóór productievrijgave, op de tekening of het fysieke onderdeel (besluit Vince
 
 | Ref | Onderdeel | Footprint nu | Te controleren |
 |---|---|---|---|
-| J303 | SATA-voeding male, haaks (nog te kopen) | `lc200:SATA_Power_15P_Male_Horizontal`, **placeholder** | **16-12 (HW-016 F-2): past niet.** Leverbaar (LCSC) is alleen THT: 15 × Ø 0,80 op 1,27, pennen Ø 1,60 op 25,40, lichaam 29,40 |
-| J701/J702 | Samtec TSW-1xx-L-D / BCS-1xx-L-D-PE-BE (HW-012) | `PinHeader_2x07/2x06_P2.54mm_Vertical` | **16-12 (HW-016 F-1): J702 mist de BCS-staartrijen (0,30"); TSW-lead style `-17`** |
+| J303 | SATA-voeding male, haaks, THT | `lc200:SATA_Power_15P_Male_Horizontal` | **gesloten 16-12 (HW-016 §10):** Hanbo SATA-019M-15PS1BY (C56202643), THT-footprint volgens tekening rev A4; voorkant 2,80 mm over de rand (oren vrij van de M3-koppen) |
+| J701/J702 | Samtec TSW-1xx-07-L-D / CES-1xx-01-S-D (HW-016) | `PinHeader_2x07/2x06_P2.54mm_Vertical` | **gesloten 16-12 (HW-016 §10):** CES-1xx-01-S-D aan de onderzijde van de controller + TSW-1xx-07; zelfde gatenpatroon |
 | J601 | PZ1.27-1x5P ZZ, C22438102 | `PinHeader_1x05_P1.27mm_Vertical` | **gecontroleerd 16-12 op tekening:** boring 0,65 = aanbevolen Ø 0,65 (Hanxia p. 1) |
 | PS401 | YLPTEC B2412S-1WR3 | `DCDC_SIP4` (RC1) | **gecontroleerd 16-12 op tekening:** steek 2,54, Ø 1,0, pinvolgorde; hoogte 10,0 + 0,5 (YLPTEC rev A2.1 p. 4) |
 | U403 | DNP SIP-3, 78xx-compatibel (nog te kiezen) | `RECOM_R-78E-0.5_THT` | **gecontroleerd 16-12 op tekening:** 1 Vin, 2 GND, 3 Vout = netten (RECOM rev 9/2025 p. 3) |

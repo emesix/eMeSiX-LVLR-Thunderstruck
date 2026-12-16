@@ -69,7 +69,7 @@ def test_rc2_stack_height_after_the_fit_check():  # HW-014
     assert h - S.TARGET_HEIGHT == pytest.approx(2.5)  # ~50: PS401 decides; with a part <= 10 mm high it is 50.5
     assert S.stack_height(gap=20.0)[0] == pytest.approx(62.5)  # the old 20 mm stack, PS401 counted
     assert S.ABOVE_CONTROLLER["PS401"][0] == MR.NO_MODEL_BODY["PS401"]
-    assert S.ABOVE_CONTROLLER["b2b_socket"][0] == S.BCS_BODY
+    assert "b2b_socket" not in S.ABOVE_CONTROLLER  # HW-016 F-1: the socket hangs under the controller
     assert S.free_above_fets() == pytest.approx(7.7)  # the controller lies over the FETs (same 50 x 82.5 outline)
 
 
@@ -102,6 +102,14 @@ def test_bottom_entry_pins_reach_into_the_socket():  # HW-012, HW-014 §3
     assert S.b2b_engagement(S.tsw_post_target(), gap=10.5) == pytest.approx(6.35)  # +0.5 mm
     assert S.b2b_engagement(S.tsw_post_target(), gap=9.5) == pytest.approx(7.35)  # -0.5 mm: just inside 7.37
     assert S.b2b_tip_offset() == pytest.approx(0.556, abs=0.001)  # shorter post, less sway than 0.905 at 20 mm
+
+
+def test_low_profile_socket_under_the_controller():  # HW-016 F-1: CES-1xx-01 + TSW-1xx-07, gap 10 +- 0.5
+    lo, hi = S.CES_INSERTION
+    assert S.ces_insertion() == pytest.approx(3.46)
+    assert S.ces_insertion(gap=10.5) == pytest.approx(2.96) and S.ces_insertion(gap=10.5) >= lo  # 0.34 above min
+    assert S.ces_insertion(gap=9.5) == pytest.approx(3.96) and S.ces_insertion(gap=9.5) <= hi  # 0.10 before bottoming
+    assert S.ces_air(gap=9.5) == pytest.approx(1.88) and S.ces_air(gap=9.5) >= S.B2B_AIR_MIN  # face above TSW body
 
 
 def test_rc2_cost_for_15_plus_15_boards():

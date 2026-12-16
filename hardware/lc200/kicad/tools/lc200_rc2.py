@@ -79,7 +79,7 @@ SYMBOLS["ConnSATAPower"] = ("J", [(f"P{i}", f"P{i}", "passive", "L") for i in ra
 SATA_GROUPS = ("RS485_A", "RS485_B", "AUX24", "SYS_GND", "HEARTBEAT")
 SATA_PINOUT = {f"P{i}": SATA_GROUPS[(i - 1) // 3] for i in range(1, 16)}
 TOWER_FP = "lc200:Tower_M6_Pad11"  # HW-013: J101/J102/J107 on brass towers (RC2 only; RC1 keeps the M6 pad)
-SATA_FP = "lc200:SATA_Power_15P_Male_Horizontal"  # PLACEHOLDER (generate.py), VERIFY: bought part drawing
+SATA_FP = "lc200:SATA_Power_15P_Male_Horizontal"  # Hanbo SATA-019M-15PS1BY, THT (generate.py, HW-016 F-2)
 
 STACK_FP = {  # PROVISIONAL generic footprints (HW-011 §5 gate): real Samtec land patterns before the order
     "power": {"A": "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
@@ -87,11 +87,11 @@ STACK_FP = {  # PROVISIONAL generic footprints (HW-011 §5 gate): real Samtec la
     "controller": {"A": "Connector_PinHeader_2.54mm:PinHeader_2x07_P2.54mm_Vertical",
                    "B": "Connector_PinHeader_2.54mm:PinHeader_2x06_P2.54mm_Vertical"},  # hole pattern = J701x
 }  # fmt: skip
-STACK_MPN = {"power": "TSW-1{n:02d}-20-L-D", "controller": "BCS-1{n:02d}-L-D-PE-BE"}  # HW-012, VERIFY plating/suffix
+STACK_MPN = {"power": "TSW-1{n:02d}-07-L-D", "controller": "CES-1{n:02d}-01-S-D"}  # HW-016 F-1 (Samtec F-226)
 STACK_NOTE = {
-    "power": "HW-012: lange pinnen (post 25,91) van onder door de controller in de bottom-entry socket. VOORLOPIG",
-    "controller": "HW-012: bottom-entry socket bovenop; de pinnen komen van onder door de print. Footprint = het "
-    "gatenpatroon van J701x (PinSocket heeft pin 2 gespiegeld); pin-1-oriëntatie BCS-BE VERIFY. VOORLOPIG",
+    "power": "HW-016 F-1: pinheader, post 5,84 (TSW lead style -07), steekt in de CES-socket onder de controller",
+    "controller": "HW-016 F-1: low-profile socket 5,08 mm, gemonteerd aan de ONDERZIJDE, gesoldeerd op de bovenzijde. "
+    "Footprint = het gatenpatroon van J701x; de socket is een doorverbinding, pin n ligt boven pin n van J701x",
 }
 
 
@@ -146,9 +146,11 @@ def controller_rc2(parts: list) -> list:
             SATA_FP,
             dict(SATA_PINOUT),
             S,
-            status="OPEN",
-            note="SATA-voedingsconnector, apparaatzijde (male), haaks, handgesoldeerd. Onderdeel en footprint "
-            "VERIFY op de tekening van het gekochte onderdeel (HW-010 §2a). Label: 24 V - niet voor pc",
+            lcsc="C56202643",
+            mpn="SATA-019M-15PS1BY",
+            status="LISTING",
+            note="SATA-voedingsconnector, apparaatzijde (male), haaks, THT, handgesoldeerd. Hanbo, footprint volgens "
+            "tekening rev A4 (HW-016 F-2). Label: 24 V - niet voor pc",
             extra={"assembly": "hand"},
         ),  # fmt: skip
         _passive("R303", "R0603", "390", "BIAS_P", "RS485_A", S, "RA-001 R6: 236 mV failsafe, terminatie 2 x 120"),

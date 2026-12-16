@@ -122,7 +122,7 @@ def test_print_parts_lie_flat_and_keep_their_lengths():
             assert info["bbox_mm"][2][0] == pytest.approx(0, abs=1e-3), rel  # on the bed
     assert m["print/print_towers-3x_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(gap)  # 10 mm (HW-014)
     assert m["print/print_standoffs-4x_ASSUME.stl"]["bbox_mm"][2][1] == pytest.approx(gap)
-    assert m["print/print_b2b-bodies_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(S.BCS_BODY)
+    assert m["print/print_b2b-bodies_VOORLOPIG.stl"]["bbox_mm"][2][1] == pytest.approx(S.CES_BODY)
     for board in ("power", "controller"):
         (x0, x1), (y0, y1), _ = m[f"print/print_{board}-board.stl"]["bbox_mm"]
         assert (x1 - x0, y1 - y0) == (pytest.approx(ST.W), pytest.approx(ST.L))

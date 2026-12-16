@@ -1,6 +1,6 @@
 # HW-012 — LC200 RC2: board-to-board met lange pinnen en een bottom-entry-socket (14-12-2026)
 
-Status: **beoordeling en eenvoudige 3D-proefpassing**, geen ontwerpwijziging uitgevoerd. Aanleiding: RA-002 B1 (de
+Status: **beoordeling en eenvoudige 3D-proefpassing**, geen ontwerpwijziging uitgevoerd. *(16-12, HW-016 §10: de BCS-`-PE-BE` past niet op het gatenpatroon (staarten op 0,30"). Gekozen is de terugval uit §4: een low-profile socket (Samtec CES-1xx-01-S-D) aan de onderzijde van de controller met TSW-1xx-07 op de vermogensprint. Posities en gaten ongewijzigd.)* Aanleiding: RA-002 B1 (de
 IDC-ribbon tussen J701 en J702 kan zo niet). Voorstel van Vincent (PR #3, 14-12):
 - een female socket **bovenop** de controller;
 - lange male pinnen vanaf de vermogensprint, **door** de controller heen;

@@ -42,6 +42,7 @@ W = 50.0  # REQ Vincent 13-12: same outline as the power board (50 mm since 13-1
 PX = (W - BR.M.PAIR_W) / 2  # board x of the resistor pair's x = 0
 L = BR.power_board_length()  # 82.5 (user 13-12; was 87.5)
 Y_BODY0 = L / 2 - BR.M.BODY_L / 2  # board y of the resistor body end (11.25)
+SATA_ROW_Y = 8.25 - 2.80  # HW-016 F-2: contact row = front (8.25 ahead) at -2.80
 DY = Y_BODY0 - 13.75  # shift of the body-relative placement made at 87.5 mm (-2.5)
 EDGE = 0.8
 CD = -1.5  # cell side moved up a little more: the SYS side has room, the cell side lost 2.5 mm
@@ -191,8 +192,9 @@ def place_all(design, fps):
             pk.add_fixed(fps[ref])
         placed.add(ref)
 
-    c = (1.905 - 15.875) / 2  # SATA power section centre in the footprint
-    fix("J303", BR.M.PAIR_W / 2 - c, 11.3 - DY, 0)  # mating face stays at the top edge
+    # HW-016 F-2 (Vincent 16-12): the Hanbo ears (29.40 wide, 2.79 behind the contacts) must clear the M3 heads of
+    # H1/H2: mating face 2.80 past the top edge, contact row at board y 5.45 (ears 0.30 from the H1 courtyard)
+    fix("J303", BR.M.PAIR_W / 2, SATA_ROW_Y - DY, 0)
     fix("U301", 23.75, BARRIER_Y - DY, 270)  # fix() adds DY back; side A (pins 1-8, SYS) up; HW-013 §9 moved left
     fix("PS401", PS401_X, BARRIER_Y - DY - 3.81, 270)  # pins 1/2 (SYS) up, 3/4 (cell) down
     fix("U302", 21.0, 20.5, 0)
@@ -438,7 +440,7 @@ def route(board, passes):
             raise SystemExit("freerouting / SES import failed")
 
 
-def main(passes: int = 40):
+def main(passes: int = 50):  # HW-016 F-2: sweep 20..80 after the THT SATA, 50 routes completely
     design = R.boards()[1]
     board = board_new()
     fps = load_parts(board, design)
@@ -467,4 +469,4 @@ def main(passes: int = 40):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 40)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 50)

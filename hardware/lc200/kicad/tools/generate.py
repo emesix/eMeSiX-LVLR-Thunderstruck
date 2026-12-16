@@ -175,32 +175,33 @@ def write_footprints():
 
 
 def _write_sata_placeholder(pretty):
-    """RC2 J303 (HW-010 §2a). PLACEHOLDER: the power section (P1-P15, 1.27 mm pitch) and the left pegs of the KiCad
-    footprint SATA_Amphenol_10029364-001LF_Horizontal, right pegs mirrored about the power section. The real part is
-    hand-soldered; replace with the footprint from the bought part's drawing (VERIFY)."""
+    """RC2 J303 (HW-010 §2a, HW-016 F-2): Hanbo SATA-019M-15PS1BY (LCSC C56202643), SATA power 15P male, right angle,
+    through-hole, from its drawing (rev A4, "recommend PCB layout"): 15 contacts at 1.27, board-lock pegs D1.60 at
+    25.40, 0.15 behind the contact row; body 29.40 wide, front 8.25 ahead of the contacts, ears to 2.79 behind.
+    Origin = centre of the contact row, +y = towards the back. P1 at +x: the power-segment key end (KiCad 3D model of
+    SATA_Amphenol_10029364, P1 next to the key; key on the left of the Hanbo front view). Contact hole 0.75 instead of
+    the drawing's 0.80 (+-0.05) for a 0.16 ring at 1.27 pitch: pin 0.45 x 0.25 (diagonal 0.51) VERIFY on the part."""
     pads = "".join(
-        f' (pad "P{i}" smd roundrect (at {1.905 - (i - 1) * 1.27:.3f} 0.995) (size 0.65 1.9) (roundrect_rratio 0.25)'
-        ' (layers "F.Cu" "F.Paste" "F.Mask"))\n'
+        f' (pad "P{i}" thru_hole circle (at {(8 - i) * 1.27:.3f} 0) (size 1.07 1.07) (drill 0.75)'
+        ' (layers "*.Cu" "*.Mask") (clearance 0.2))\n'
         for i in range(1, 16)
     )
-    c = (1.905 - 15.875) / 2  # centre of the power section
     pegs = "".join(
-        f' (pad "" np_thru_hole circle (at {x:.3f} 0.655) (size 1.2 1.2) (drill 1.2) (layers "*.Cu" "*.Mask"))\n'
-        f' (pad "" thru_hole circle (at {m:.3f} -1.145) (size 1.6 1.6) (drill 1.2) (layers "*.Cu" "*.Mask"))\n'
-        for x, m in ((-18.4, -20.0), (2 * c + 18.4, 2 * c + 20.0))
+        f' (pad "MP" thru_hole circle (at {x:.2f} 0.15) (size 2.2 2.2) (drill 1.6) (layers "*.Cu" "*.Mask"))\n'
+        for x in (-12.70, 12.70)
     )
-    x0, x1 = -20.9, 2 * c + 20.9
     (pretty / "SATA_Power_15P_Male_Horizontal.kicad_mod").write_text(f"""(footprint "SATA_Power_15P_Male_Horizontal"
  (version 20240108) (generator "lc200_gen") (layer "F.Cu")
- (descr "SATA power 15P male, right angle. PLACEHOLDER from the Amphenol 10029364 power section: VERIFY on the part")
- (attr smd)
- (property "Reference" "REF**" (at {c:.3f} 3.6 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
- (property "Value" "SATA_PWR" (at {c:.3f} -5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
- (fp_text user "PLACEHOLDER - VERIFY" (at {c:.3f} -7.5 0) (layer "F.Fab")
-  (effects (font (size 0.8 0.8) (thickness 0.12))))
- (fp_rect (start {x0 + 0.4:.3f} -10.5) (end {x1 - 0.4:.3f} 0) (stroke (width 0.1) (type default)) (fill none)
-  (layer "F.Fab"))
- (fp_rect (start {x0:.3f} -11.0) (end {x1:.3f} 2.5) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
+ (descr "SATA power 15P male, right angle, THT: Hanbo SATA-019M-15PS1BY (C56202643) drawing rev A4; front 8.25 ahead")
+ (attr through_hole)
+ (property "Reference" "REF**" (at 0 4.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
+ (property "Value" "SATA_PWR" (at 0 -4.5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
+ (fp_rect (start -14.7 -8.25) (end 14.7 -0.86) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_rect (start -14.7 -0.86) (end -11.4 2.79) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_rect (start 11.4 -0.86) (end 14.7 2.79) (stroke (width 0.1) (type default)) (fill none) (layer "F.Fab"))
+ (fp_text user "MATING FACE" (at 0 -7.2 0) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))
+ (fp_circle (center 8.89 1.5) (end 9.19 1.5) (stroke (width 0.15) (type default)) (fill solid) (layer "F.SilkS"))
+ (fp_rect (start -14.7 -8.5) (end 14.7 2.79) (stroke (width 0.05) (type default)) (fill none) (layer "F.CrtYd"))
 {pads}{pegs})
 """)
 
