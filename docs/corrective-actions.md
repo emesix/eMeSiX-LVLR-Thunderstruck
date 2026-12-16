@@ -62,5 +62,6 @@ softwaregedrag. Hardware blijft OPEN of IMPLEMENTED totdat er fysiek meetbewijs 
 | CA-54 | review PR #4 S-26 | herstel van de gedeelde heartbeat kan een oud `GATE_CMD` in een stilgevallen module opnieuw doorlaten (U503) | herstel pas na verse bevestiging van alle modules; anders power cycle; LC200-firmware: HB_OK weg → `GATE_CMD` laag | herstelproef proto | OPEN |
 | CA-55 | review PR #4 S-1 | een draaiende hoofdlus bewijst geen verse bewaking (TS-PROT-11) | toestemming per ronde, verse resultaten per taak binnen deadline, test met bevroren taak | firmwaretest | OPEN |
 | CA-56 | review PR #4 S-11/S-12 (eigen fout) | HW-017 §5 "topologietest verwacht ≈ 5 V" | 5 V is de instelling; 10P1S all-on 0,1827 V (CC) | `test_ch11_voltage_is_not_5_v_in_10p1s` | IMPLEMENTED (docs) |
+| CA-57 | vervolgreview PR #4 (ChatGPT) CA-51 | een ingekort maskerplan (ontbrekende single-open uit plan én data) gaf een lege foutenlijst | vrijgavepoort `verify_for_release`: all-off eerst, alle 22 precies één keer, één sessie; `verify` blijft deelreeksen accepteren | `test_release_requires_the_full_mask_plan` | IMPLEMENTED (model); firmware OPEN |
 
 Volledige koppeling van CDR-001: `docs/reviews/CDR-001.md`.

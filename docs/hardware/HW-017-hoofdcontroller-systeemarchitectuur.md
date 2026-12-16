@@ -17,6 +17,11 @@ Labels: **U** gebruikersbesluit, **P** voorstel, **O** open; bewijsklassen zoals
 - **Proportioneel:** hobby- en labinstrument. Zo weinig printen als kan, zolang ze los te testen en los te vervangen
   zijn. De doorslag geeft de kans dat de print in één keer goed is.
 - **LC200 RC2 is bevroren.** De controller past zich aan de LC200 aan.
+- **Ontwerpfilosofie (Vincent, 17-12): Cheap Cheap, Modular, Repairable, Self-Diagnosing.**
+- **Budget (D-14, review PR #4):** geen deelbudget als ingangseis. Per extra BOM-regel aantonen welke proef of vereiste
+  functie anders vervalt, of bestaand materiaal het kan, hoe dat wordt aangetoond en wat de meerkosten zijn
+  (`docs/scope.md`, TS-CAP-01). Het doel van €500 voor het instrument blijft staan; de afwijking wordt besproken zodra
+  er prijzen zijn.
 
 ## 2. Systeemoverzicht
 
@@ -200,6 +205,11 @@ Monte-Carlo-tests blijven zonder valse afkeur):
   auto-zero;
 - **U én I** van CH11 per masker tegen de voorspelling.
 
+**Vrijgavepoort (CA-51, vervolgreview):** `verify` accepteert ook deelreeksen (voor experimenten). Vóór de
+vermogensvrijgave controleert `verify_for_release` apart het ontvangen plan: all-off eerst, alle 22 gestructureerde
+maskers precies één keer, één testsessie. Een lege reeks, een ontbrekende single-open of een duplicaat blokkeert
+(`test_release_requires_the_full_mask_plan`).
+
 **Regels voor de firmware (P):** na een bronwissel opnieuw nulpunt, bronspanning (T-11) en isolatie (T-13); na een
 patchwijziging vervalt de hele verificatie. De vergelijking met de open-klemspanning van een LC200 (single-open) werkt
 alleen in LOAD: met de A–B-brug in BYPASS is V_A−V_B per definitie nul (HW-013).
@@ -232,7 +242,7 @@ heartbeatuitgangen (NEEDS-MEASUREMENT).
 |---|---|---|
 | Hoofdzekering | DC-afschakelvermogen ≥ 7,3 kA (accu), **≥ 9,6 kA zolang de HiCap-ESR niet gemeten is**; in DUT+ (bij AC/beide polariteiten: O-28) | U (ADR-0004, TS-PROT-08); part O |
 | DC-scheider | tweepolig, I_th boven de bankstroom hieronder, I_cw gecoördineerd met de zekering. **Zonder MSP maakt niets hem stroomloos: hij moet zijn functie als DC-lastscheider zelf aankunnen.** Een hulpcontact meldt de stand, maar bewijst niet dat hij stroomloos opent | U (TS-SAFE-06), D-06 O |
-| Busbars | bankstroom hieronder | U (ADR-0007 §3) |
+| Busbars | bankstroom hieronder; uitvoering zie §6.1 | U (ADR-0007 §3) |
 | MSP-plek | ruimte in de kast + aansluiting op de MCB | P (D-01) |
 
 **Bankstroom zonder MSP** (gecorrigeerd na review PR #4; 278 A / 393 A was het voorbeeld mét MSP):
@@ -242,6 +252,22 @@ ongeronde (hogere) waarde; de arm-check blijft 22,6 V. Dit zijn modelwaarden vó
 bron, geen continue gebruiksstroom en geen gekozen rating.
 
 Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
+
+### 6.1 Koperverdeling: standaard getapte rails, middenvoeding (voorstel Vincent, onderzoeken)
+- Standaard getapte koperrails (aardrails) op geïsoleerde steunen, gebruikt als **zwevende DUT-geleiders**, één per pool.
+- **Middenvoeding:** de hoofdaansluiting in het midden, vijf LOAD-aftakkingen links en vijf rechts.
+- Bovengrens per railhelft, 10P1S in LOAD, alle 1 024 maskers bij 16 V DC: **139,9 A**; het centrale aansluitvlak voert
+  de volledige **279,8 A** (`test_centre_fed_rails_five_taps_per_side`). Bij de HiCap-startpuls (14,4 V) is de
+  beginstroom 222 A (`test_thermal`, HW-001 §5), bij gelijke verdeling ~111 A per helft.
+- Centraal aansluitvlak, gemeenschappelijke geleiders, shunt en scheider voeren altijd de volle bankstroom. Geen
+  toekenning daarvan aan één M5-aansluiting.
+- Vergelijkingsgegevens, geen keuze: Legrand-catalogus 2022/2023 p. 237 noemt voor 12 × 4 mm (M5, 037389) 160/125 A en
+  voor 15 × 4 mm (M6, 037433) 200/160 A, bij IP ≤ 30 / IP > 30. De 15 × 4 mm-rail past bij de M6-filosofie. Prijs,
+  pulsbelasting, overgangsweerstand en warmte in de echte montage: NEEDS-MEASUREMENT. Vergelijken met donorkoper.
+- **Ruimte voor een sommatiekern (D-05):** tussen de scheider en de eerste aftakking een vrij, recht stuk waar beide
+  geïsoleerde hoofdgeleiders samen door één eventuele AC/DC-kern kunnen. Geen elektronica in deze bestelling. Een
+  verschilmeting ziet geen fout die volledig via de normale retour terugloopt (zoals een vastgelopen module); de
+  IMD blijft de functie voor de eerste isolatiefout.
 
 ## 7. Wat zonder MSP niet is opgelost (eerlijk restrisico)
 
@@ -256,6 +282,9 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
    resterend pad het vermogen bij onbeperkte duur of de energie van de bron toetsen, met dezelfde regel als
    `safety.single_cell_string_verdict` (`main_controller.residual_path_verdict`).
 2. **10P1S met de accu** blijft verboden (TS-SAFE-11, C-16).
+   **10P1S met de HiCap, het hoofdgebruik, blijft geblokkeerd zolang O-33 open is** (route a: gekwalificeerde
+   pulsenergie van één cel; route b: "alle gezonde cellen aan"; keuze Vincent). Dit is de doorslaggevende vraag van
+   route A. Blokkeert het antwoord de primaire proef, dan wordt D-01 opnieuw beoordeeld.
 3. **Een bypass stroomafwaarts** tijdens bedrijf: alleen de zekering (TS-PROT-08).
 
 ## 8. Beslispakket voor Vincent
@@ -266,14 +295,28 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
 | D-09 | CH11 in de MSP of apart | **apart**, op de CH11-print | CH11-schema |
 | D-10 | massanetten | `ISO_GND_11` voor CH11 + IMD; `ISO_GND_21/22` gereserveerd | beide schema's |
 | D-06 | scheider met hulpcontact naar de interlock | ja, als ingang op de MCB; part later | MCB-interlock |
-| D-05 | RCM | nee in deze bestelling; alleen ruimte voor een kerndoorvoer (ADR-0012) | — |
+| D-05 | RCM | geen elektronica in deze bestelling; recht stuk voor één sommatiekern om beide geleiders reserveren (§6.1, ADR-0012); donor alleen onderzoeken met een concreet meetdoel | mechaniek |
 | D-11, D-12 | RSP = LC200; HDA-002-correcties | formeel sluiten (ingehaald door RC2) | administratie |
-| D-14 | budget | **ik heb een bedrag nodig** voor de MCB + CH11-print + de losse inkoop | componentkeuze |
+| D-14 | budget | geen ingangseis (§1): per BOM-regel de toegevoegde waarde aantonen; €500-doel blijft | — |
 | D-02/03/04/07/08/13/15 | MSP-details, RLC-klem, accu in 10P1S | uitstellen tot de MSP | — |
 | **N-1** | geleidende paden zonder MSP | per pad en bron het oordeel van `residual_path_verdict`: *permitted* toegelaten, *refused* geweigerd, *open* geweigerd tot de pulsgrens gekwalificeerd is (O-26, O-33). Voorbeeld: één BYPASS-R over de bron is toegelaten met de labvoeding (stroombegrensd), geweigerd met de accu, open met de HiCap. 10P1S met accu blijft geweigerd. Afgedwongen via het testprofiel | firmware-eis |
 | **N-2** | laag stroombereik CH11 | eerst optie 3 (RD6006-uitlezing) meten volgens §5; terugval optie 2 als DNP op de CH11-print | CH11-schema |
 | **N-3** | UI | USB-serieel naar een PC; hostverlies = verlopen sessie, afbreken, geen automatische hervatting | MCB-schema |
 | **N-4** | failsafe-bias (HC-3) | op de MCB; JP302/JP303 open op alle LC200's | MCB-schema |
+
+**Advies ChatGPT (17-12) over wat we werkelijk nodig hebben** (geen besluit):
+
+| Functie | Advies |
+|---|---|
+| Hoofdcontroller (MCB) | ontwikkelen |
+| CH11 en IMD | ontwikkelen |
+| Koperen standaardrails | onderzoeken |
+| Hoofdzekering en DC-lastscheider | noodzakelijk |
+| RD6006 als laag meetbereik | eerst beproeven (O-56) |
+| Differentiële stroomsensor | donor onderzoeken, ruimte reserveren |
+| Elektronische MSP | voorlopig reserveren |
+| Display, wifi, extra bediening | uitstellen |
+| RLC-uitbreidingen | uitstellen |
 
 ## 9. Planning naar 16-01-2027
 

@@ -15,6 +15,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   vergelijkt nu CH11-U én -I per masker met nulpunt- en geldigheidscontrole; bankstroom zonder MSP 279,8 A DC /
   395,7 A piek; N-1 per pad en bron (`residual_path_verdict`); heartbeatherstel pas na verse bevestiging van alle
   modules (S-26). Open punten O-56…O-60. Volgende stap na de besluiten: requirements en componentselectie.
+- **Vervolgreview (17-12):** vrijgavepoort `verify_for_release` (CA-57); D-14 is geen ingangseis maar toegevoegde
+  waarde per BOM-regel; middenvoeding met getapte koperrails (HW-017 §6.1, onderzoeken); ruimte voor een sommatiekern
+  (D-05). Hoofdgebruik 10P1S + HiCap blijft geblokkeerd tot O-33 (keuze route a/b, Vincent).
 - **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), D-14 (bedrag), N-1…N-4 (HW-017 §8).
 - Geen componentselectie vóór die besluiten.
 

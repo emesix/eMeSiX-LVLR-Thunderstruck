@@ -107,6 +107,39 @@ def verify(
     return issues
 
 
+def verify_for_release(
+    expected: Config,
+    data: list,
+    mask_ids: list[int],
+    n: int,
+    ts: TestSetup,
+    tol: Tolerance,
+    session_ids: list | None = None,
+) -> list[str]:
+    """Gate for power release (TS-VER-01/02/05): the received plan must be the full structured set.
+
+    verify() also accepts partial plans for experiments; release does not. All-off first, every one of the
+    2n + 2 structured masks exactly once, all from the same test session (review PR #4, CA-51).
+    """
+    required = structured_masks(n)
+    issues = []
+    if not mask_ids or mask_ids[0] != 0:
+        issues.append("plan must start with the all-off mask")
+    if len(mask_ids) != len(set(mask_ids)):
+        issues.append("duplicate mask in plan")
+    missing = set(required) - set(mask_ids)
+    extra = set(mask_ids) - set(required)
+    if missing:
+        issues.append(f"missing masks: {sorted(missing)}")
+    if extra:
+        issues.append(f"unexpected masks: {sorted(extra)}")
+    if session_ids is not None and (len(session_ids) != len(mask_ids) or len(set(session_ids)) != 1):
+        issues.append("measurements are not from one test session")
+    if issues:
+        return issues
+    return verify(expected, data, mask_ids, n, ts, tol)
+
+
 # --------------------------------------------------------------------------- patch faults for nPmS configurations
 def _strings(n_parallel: int, n_series: int) -> list[list[int]]:
     return [list(range(p * n_series, (p + 1) * n_series)) for p in range(n_parallel)]

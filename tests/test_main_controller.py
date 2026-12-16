@@ -93,3 +93,29 @@ def test_single_bypass_resistor_across_the_source():  # SFMEA-001 S-16, L-14 (44
     assert M.residual_path_verdict(BATTERY, 0.6) == "refused"  # no energy limit
     assert M.residual_path_verdict(HICAP, 0.6) == "open"  # O-33: refused until the pulse rating is qualified
     assert M.residual_path_verdict(HICAP, 0.6) == S.single_cell_string_verdict(HICAP)  # same rule
+
+
+@pytest.mark.parametrize("name", list(V.STANDARD))
+def test_release_requires_the_full_mask_plan(name):  # CA-51 follow-up (review PR #4): a shortened plan passed verify()
+    cfg, masks, ts, data = _clean(*V.STANDARD[name])
+    tol = V.Tolerance()
+    assert V.verify_for_release(cfg, data, masks, 10, ts, tol, session_ids=[7] * len(masks)) == []
+    k = masks.index(0x3FE)  # single-open CH01
+    partial, plan = data[:k] + data[k + 1 :], masks[:k] + masks[k + 1 :]
+    assert V.verify(cfg, partial, plan, 10, ts, tol) == []  # the general comparator still supports partial plans
+    assert V.verify_for_release(cfg, partial, plan, 10, ts, tol)  # missing single-open
+    assert V.verify_for_release(cfg, [], [], 10, ts, tol)  # empty
+    dup = masks[:k] + [masks[k - 1]] + masks[k + 1 :]
+    assert V.verify_for_release(cfg, data, dup, 10, ts, tol)  # replaced by a duplicate
+    rot = masks[1:] + masks[:1]
+    assert V.verify_for_release(cfg, data[1:] + data[:1], rot, 10, ts, tol)  # all-off not first
+    assert V.verify_for_release(cfg, data, masks, 10, ts, tol, session_ids=[7] * 21 + [8])  # two sessions
+
+
+def test_centre_fed_rails_five_taps_per_side():  # HW-017 §6, review PR #4 (10P1S LOAD, 16 V DC)
+    from thunderstruck import branch_currents as B
+
+    i = B.string_current(16, 1)
+    arms = [(i * (m & 31).bit_count(), i * (m >> 5).bit_count()) for m in range(1024)]
+    assert max(max(a) for a in arms) == pytest.approx(139.885, abs=0.001)  # per rail half
+    assert max(sum(a) for a in arms) == pytest.approx(279.77, abs=0.01)  # centre feed carries the full bank current
