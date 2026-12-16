@@ -1,7 +1,7 @@
 {
  "revision": "LC200 RC2, placement stage (HW-013 §9/§10), test-fit models, not for production",
- "generated_utc": "2026-12-16T07:19:24Z",
- "source_commit": "cf3913c",
+ "generated_utc": "2026-12-16T07:21:11Z",
+ "source_commit": "071a8f5",
  "sources_uncommitted_at_generation": false,
  "tools": {
   "kicad-cli": "10.0.8",
