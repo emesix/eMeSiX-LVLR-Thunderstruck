@@ -1,6 +1,6 @@
 # HW-015 — LC200 RC2: release candidate voor de Final Design Review (16-12-2026)
 
-Status: **kandidaat, geen vrijgave.** Opdracht van Vincent (15-12, nachtmandaat): het RC2-ontwerp zelfstandig afronden
+Status: **kandidaat, geen vrijgave.** *(16-12: Final Pre-Order Review in HW-016, advies NO-GO: F-1 Samtec-footprint, F-2 SATA, F-3 2 oz-regels; A-4 t/m A-7 gesloten of herklasseerd.)* Opdracht van Vincent (15-12, nachtmandaat): het RC2-ontwerp zelfstandig afronden
 richting fabricagevrijgave, binnen de vastgelegde architectuur. Dit document is de ingang voor de onafhankelijke Final
 Design Review (FDR). Geen bestelling, geen merge, geen scope-uitbreiding, geen nieuwe architectuur. Dit document claimt
 geen compliance en geen productierijpheid.

@@ -3,6 +3,31 @@
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
 
+## Stand 16-12-2026 (RC2, PR #3): Final Pre-Order Review — advies NO-GO
+- **Ingang: `docs/hardware/HW-016-lc200-rc2-final-pre-order-review.md`.**
+- **Elektrisch in orde:**
+  - pinout en behuizing van alle IC's, FET's, dioden en LED's onafhankelijk tegen de datasheets gecontroleerd, geen
+    afwijking;
+  - J701 ↔ J702: 26/26 pinnen uitgelijnd met hetzelfde net;
+  - DRC, ERC en pariteit schoon.
+- **Drie fabricageblokkades:**
+  - **F-1:** J702A/B mist de BCS-`-D-PE-BE`-staartrijen (0,30"); J702A past dan niet op zijn plek;
+  - **F-2:** J303 is SMD, alleen THT-SATA is leverbaar;
+  - **F-3:** vermogensprint 0,15 mm spoor en afstand op de buitenlagen, onder de JLCPCB-regel voor 2 oz.
+- **Pad naar GO (HW-016 §9):**
+  - Vincent: de BCS-footprinttekening (of de terugval van HW-012 §4) en de keuze van de SATA-connector;
+  - daarna herplaatsing van de kolom J701/J702, THT-footprint voor J303, herrouteren met 2 oz-regels, BOM TSW-17;
+  - JLCPCB-offerte;
+  - delta-review.
+- **Gesloten:**
+  - A-4 als PCB-orderstop (blijft inkoop);
+  - A-5 en A-6 op tekening (PS401 ≈ 10,5 mm hoog);
+  - A-7.
+- **Gecorrigeerd:** het jobbestand in het fab-pakket gaf 1 oz op alle lagen, nu 2 oz / 1 oz.
+- **Kosten 15 + 15** (`bom_rc2.order_cost`): onderdelen + assemblage 284 USD bekend; met printen en verzending
+  (ASSUME) 379–464 USD. Exacte prijs volgt uit de JLCPCB-offerte.
+- **Niet bestellen, niet mergen.**
+
 ## Stand 16-12-2026 (RC2, PR #3): release candidate voor de Final Design Review
 - **Ingang voor de review: `docs/hardware/HW-015-lc200-rc2-release-candidate.md`** (routing, koper, DfR,
   productievoorbereiding, afwijkingen, bevindingen A/B/C/D, bewezen/aangenomen/fysiek).

@@ -95,7 +95,10 @@ def test_bottom_entry_pins_reach_into_the_socket():  # HW-012, HW-014 §3
     lo, hi = S.tsw_post_window()
     assert (lo, hi) == (pytest.approx(13.56), pytest.approx(15.93))
     assert lo <= S.tsw_post_target() <= hi
-    assert not any(lo <= c <= hi for c in S.TSW_POST.values())  # none of the three known lead styles: VERIFY print
+    fits = [k for k, c in S.TSW_POST.items() if lo <= c <= hi]
+    assert fits == ["-17"]  # HW-016 §2 (TSW print rev DN, C = 0.620"): the only lead style in the window
+    assert S.b2b_engagement(S.TSW_POST["-17"]) == pytest.approx(6.69)  # nominal insertion at the 10 mm gap
+    assert S.b2b_engagement(S.TSW_POST["-17"], gap=10.5) == pytest.approx(6.19)  # +0.5 mm, >= 4.0 (ASSUME min)
     assert S.b2b_engagement(S.tsw_post_target(), gap=10.5) == pytest.approx(6.35)  # +0.5 mm
     assert S.b2b_engagement(S.tsw_post_target(), gap=9.5) == pytest.approx(7.35)  # -0.5 mm: just inside 7.37
     assert S.b2b_tip_offset() == pytest.approx(0.556, abs=0.001)  # shorter post, less sway than 0.905 at 20 mm

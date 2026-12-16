@@ -104,6 +104,60 @@ def without_lcsc(board):
     return [r for r in bom(board) if not r["LCSC"].strip() and not r["DNP"].strip()]
 
 
+# --- Order cost (HW-016 §6). JLCPCB assembly fees from https://jlcpcb.com/help/article/pcb-assembly-price
+# (updated 2026-10-22, read 16-12-2026), economic PCBA. VERIFY at the quote: they change without notice.
+PCBA_SETUP = 8.18  # VERIFY USD per board design per order
+PCBA_STENCIL = 1.53  # VERIFY USD per board design
+EXTENDED_FEE = 3.07  # VERIFY USD per unique extended part (the page does not say "unique"; ASSUME per line)
+JOINT_FEE = 0.0016  # VERIFY USD per SMT joint
+THT_JOINT_FEE, THT_ORDER_FEE = 0.0164, 3.58  # VERIFY USD: manual soldering of THT parts JLCPCB places (PS401)
+# No sourced price for the bare boards and shipping (the quote page encrypts its requests): ranges, ASSUME
+PCB_FAB = {"power": (60.0, 120.0), "controller": (5.0, 15.0)}  # ASSUME USD for 15 boards (2/1 oz 4L; 1 oz 2L)
+SHIPPING = (30.0, 45.0)  # ASSUME USD, one shipment for both boards
+VAT_NL = 0.21  # REQ Dutch import VAT (order > EUR 150, no IOSS)
+
+
+def unit_price(breaks, qty):
+    """Unit price (USD) for qty from a JLCPCB price-break list [[lo, hi, price], ...], hi = -1 open-ended."""
+    for lo, hi, price in breaks:
+        if qty >= lo and (hi == -1 or qty <= hi):
+            return price
+    raise ValueError(f"no price break for {qty}: {breaks}")
+
+
+def parts_cost(board, sets=SETS):
+    """(USD for `sets` boards, number of extended lines) for the parts JLCPCB places, from the snapshot."""
+    total, extended = 0.0, 0
+    for r in load(board):
+        if r["Assembly"] != "JLCPCB":
+            continue
+        qty = r["QtyPerBoard"] * sets
+        total += unit_price(json.loads(r["PriceBreaks"]), qty) * qty
+        extended += r["Library"] == "expand"
+    return total, extended
+
+
+def assembly_fees(board, joints, tht_joints=0, sets=SETS):
+    """JLCPCB economic PCBA fees (USD) for `sets` boards; joints = SMT joints per board (top paste pads)."""
+    _, extended = parts_cost(board, sets)
+    tht = (tht_joints * sets * THT_JOINT_FEE + THT_ORDER_FEE) if tht_joints else 0.0
+    return PCBA_SETUP + PCBA_STENCIL + extended * EXTENDED_FEE + joints * sets * JOINT_FEE + tht
+
+
+JOINTS = {
+    "power": (324, 0),
+    "controller": (140, 4),
+}  # top paste pads of placed parts (pcbnew, 16-12), THT joints JLCPCB solders (PS401)
+
+
+def order_cost(sets=SETS):
+    """(known USD, low USD, high USD, high incl. VAT USD) for `sets` power + controller boards."""
+    known = sum(parts_cost(b, sets)[0] + assembly_fees(b, *JOINTS[b], sets=sets) for b in BOARDS)
+    lo = known + sum(v[0] for v in PCB_FAB.values()) + SHIPPING[0]
+    hi = known + sum(v[1] for v in PCB_FAB.values()) + SHIPPING[1]
+    return known, lo, hi, hi * (1 + VAT_NL)
+
+
 def main():
     for board in BOARDS:
         rows = load(board)

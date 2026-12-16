@@ -32,3 +32,14 @@ def test_jlcpcb_model_and_package_match_the_bom_mpn_and_footprint():
         bad, unchecked = BR.package_mismatches(board)
         assert not bad, (board, bad)
         assert {u[0] for u in unchecked} <= {"C22438102", "C5369469"}, unchecked  # J601, PS401: by drawing (HW-011 §5)
+
+
+def test_unit_price_picks_the_break():
+    breaks = [[1, 99, 0.02], [100, 299, 0.018], [300, -1, 0.015]]
+    assert [BR.unit_price(breaks, q) for q in (15, 100, 450)] == [0.02, 0.018, 0.015]
+
+
+def test_order_cost_for_15_plus_15():  # HW-016 §6: snapshot 16-12 + JLCPCB fees; PCB and shipping are ranges
+    assert [round(BR.parts_cost(b)[0], 2) for b in ("power", "controller")] == [128.34, 56.03]
+    assert [BR.parts_cost(b)[1] for b in ("power", "controller")] == [12, 9]  # extended lines
+    assert [round(x) for x in BR.order_cost()] == [284, 379, 464, 561]

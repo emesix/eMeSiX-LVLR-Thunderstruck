@@ -217,7 +217,7 @@ def smallest_standard_gap(limits: dict) -> float:
 # Board-to-board option (HW-012, Vincent 14-12): long male pins from the power board up through the controller into a
 # bottom-entry pass-through socket on the controller top. Values from the Samtec prints (VERIFY on the ordered part).
 TSW_BODY = 2.54  # VERIFY Samtec TSW print: plastic body .100"
-TSW_POST = {"-19": 20.83, "-20": 25.91, "-21": 30.99}  # VERIFY TSW print table 1, "C" post length (straight)
+TSW_POST = {"-17": 15.75, "-19": 20.83, "-20": 25.91, "-21": 30.99}  # VERIFY TSW print table 1 "C" (rev DN, HW-016)
 TSW_SWAY_DEG = 2.0  # VERIFY TSW print: "2 max sway (either direction)"
 BCS_BODY = 7.37  # VERIFY Samtec BCS print: body height -PE/-TE/-DE
 B2B_ENGAGEMENT = 6.85  # PROPOSED nominal post length inside the socket (as accepted for the 20 mm gap, HW-012)

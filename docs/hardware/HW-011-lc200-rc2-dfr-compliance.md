@@ -132,10 +132,10 @@ Vóór productievrijgave, op de tekening of het fysieke onderdeel (besluit Vince
 
 | Ref | Onderdeel | Footprint nu | Te controleren |
 |---|---|---|---|
-| J303 | SATA-voeding male, haaks (nog te kopen) | `lc200:SATA_Power_15P_Male_Horizontal`, **placeholder** | padpositie, pegs, montagelippen, breedte ≤ 42 mm |
-| J701/J702 | box header 2 × 13, C19193812 XDFH-0254-2*13P | `IDC-Header_2x13_P2.54mm_Vertical` | buitenmaten, codering, afstand tot J701 bij stapelen |
-| J601 | PZ1.27-1x5P ZZ, C22438102 | `PinHeader_1x05_P1.27mm_Vertical` | gatdiameter, pinlengte |
-| PS401 | YLPTEC B_S-1WR3 | `DCDC_SIP4` (RC1) | pinafstand en hoogte |
-| U403 | DNP SIP-3, 78xx-compatibel (nog te kiezen) | `RECOM_R-78E-0.5_THT` | pinout VIN/GND/VOUT van de gekozen module |
+| J303 | SATA-voeding male, haaks (nog te kopen) | `lc200:SATA_Power_15P_Male_Horizontal`, **placeholder** | **16-12 (HW-016 F-2): past niet.** Leverbaar (LCSC) is alleen THT: 15 × Ø 0,80 op 1,27, pennen Ø 1,60 op 25,40, lichaam 29,40 |
+| J701/J702 | Samtec TSW-1xx-L-D / BCS-1xx-L-D-PE-BE (HW-012) | `PinHeader_2x07/2x06_P2.54mm_Vertical` | **16-12 (HW-016 F-1): J702 mist de BCS-staartrijen (0,30"); TSW-lead style `-17`** |
+| J601 | PZ1.27-1x5P ZZ, C22438102 | `PinHeader_1x05_P1.27mm_Vertical` | **gecontroleerd 16-12 op tekening:** boring 0,65 = aanbevolen Ø 0,65 (Hanxia p. 1) |
+| PS401 | YLPTEC B2412S-1WR3 | `DCDC_SIP4` (RC1) | **gecontroleerd 16-12 op tekening:** steek 2,54, Ø 1,0, pinvolgorde; hoogte 10,0 + 0,5 (YLPTEC rev A2.1 p. 4) |
+| U403 | DNP SIP-3, 78xx-compatibel (nog te kiezen) | `RECOM_R-78E-0.5_THT` | **gecontroleerd 16-12 op tekening:** 1 Vin, 2 GND, 3 Vout = netten (RECOM rev 9/2025 p. 3) |
 
 Elke rij blijft open tot de maat met een schuifmaat of de tekening is gecontroleerd en hier is vastgelegd.
