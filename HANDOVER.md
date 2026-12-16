@@ -21,6 +21,19 @@ opdracht. Volgende fase: de hoofdcontroller, zie **`HANDOVER-MAIN-CONTROLLER.md`
 | Handassemblage | `docs/hardware/WI-001-lc200-rc2-handassemblage.md` (Sn63Pb37/Sn60Pb40, voorlopige temperaturen) |
 | Kosten 15 sets | ≈ $530–615 exclusief btw, ≈ $35–41 per module (printen en verzending ASSUME, exacte prijs uit de offerte) |
 
+**Fabricagekandidaat getagd:** `lc200-rc2-fab-candidate` → `04c0b4f`.
+- Het is de commit waarop de regressie draaide.
+- KiCad-bestanden en fab-pakket zijn identiek aan broncommit `2a6e2db`. Daarna zijn alleen de STL's en één STL-test
+  veranderd.
+
+**Besluit HC-1 (Vincent 16-12):**
+- individuele modules worden via RS-485 bestuurd en uitgeschakeld;
+- bij verlies van communicatie wordt de actieve test afgebroken en stoppen beide gedeelde heartbeatlijnen;
+- geen wijziging aan LC200 RC2;
+- TS-PROT-11 is herzien; zie ook FMEA L-15.
+
+**D-01…D-15 blijven open voor de nieuwe ontwikkelfase.**
+
 **Geplande besteldatum: 16-01-2027** (Vincent). **Open fabricagevoorwaarden, in volgorde:**
 1. Bestelpakket naar JLCPCB: offerte met DFM-beoordeling van de Gerbers (4 lagen, 2 oz / 1 oz, 0,15 / 0,15 mm op de
    buitenlagen; I-4, F-3). Keurt JLCPCB af, dan wordt F-3 weer een blokkade.
@@ -43,6 +56,7 @@ Per requirement staat het bewijs en het open punt in **`docs/verification/VM-001
 - ADR-0002 (barrière op de controller), ADR-0007 §10 (besteldatum), ADR-0009 #3 (toren 10 mm), ADR-0015
   (uitvoering);
 - FMEA-001 (L-1…L-15, LC200 RC2);
+- `docs/open-issues.md` (synchronisatie 16-12, O-53…O-55) en `docs/design-freeze-criteria.md` (stand RC2);
 - VM-001 (nieuw);
 - WI-001.
 
@@ -215,7 +229,7 @@ Door de e-mailprivacyherschrijving verschillen de hashes. In docs/results genoem
    - fabricageakkoord;
    - bestelling, gepland 16-01-2027.
 2. **Vincent, volgende fase:** de open besluiten voor de hoofdcontroller (`HANDOVER-MAIN-CONTROLLER.md` §5), voorop D-01
-   (MSP), D-09 (CH11) en HC-1 (gedeelde heartbeat tegenover TS-PROT-11).
+   (MSP) en D-09 (CH11). HC-1 is besloten.
 3. **Fysieke metingen** die nog openstaan (HiCap-ESR O-32, koellichaam O-27, weerstanden O-26): zie `docs/open-issues.md`.
 
 *Historisch (stand 13-12, grotendeels ingehaald door RC2):* audit van de architectuursynchronisatie door ChatGPT, de

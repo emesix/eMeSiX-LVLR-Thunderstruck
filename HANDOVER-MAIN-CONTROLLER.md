@@ -22,6 +22,7 @@ Statuslabels: **U** = gebruikersbesluit (Vincent), **P** = voorstel (nog niet be
 | T-3 | **Registry en instrumenthistorie:** logische positie `CHnn` ↔ serienummer `LC200-NNNNNN`; vervanging en verplaatsing loggen | ADR-0008, TS-ID-07 | U |
 | T-4 | **Plausibiliteit vóór het armen:** `DUPLICATE_SERIAL`, `ADDRESS_CONFLICT`, `UID_MISMATCH`, `UNKNOWN_SERIAL`, `MISSING <pos>`, `UNPLACED` → armen geweigerd | ADR-0008, TS-ID-08 | U |
 | T-5 | **Heartbeat genereren in de hoofdlus van de software**, niet met een vrijlopende hardwaretimer. Een vastgelopen controller stopt dan de heartbeat | TS-PROT-07, TS-PROT-11 | U |
+| T-5a | **HC-1, besluit Vincent 16-12:** individuele modules worden **via RS-485** bestuurd en uitgeschakeld. Bij verlies van communicatie met een module die deelneemt aan de actieve test: **de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen** (beide kabelarmen). Geen wijziging aan LC200 RC2 | TS-PROT-11 (herzien) | U |
 | T-6 | **Synchronisatie:** broadcast-sampletrigger (optie A) plus tijdstempels met offset- en driftcorrectie (optie C). Geen SYNC-ader | ADR-0003 (besluit 13-12), HW-010 §2a | U |
 | T-7 | **Laststappen deterministisch op de trigger**, niet op het moment dat een bericht binnenkomt | TS-PROT-10 | U |
 | T-8 | **Topologieverificatie vóór het armen:** 22 maskers (all-off, all-on, 10 × single-on, 10 × single-open) met de RD6006 (5 V / 3 A) en een tolerantievenster. Single-open is verplicht | ADR-0005, ADR-0010, TS-VER-01…05 | U |
@@ -78,8 +79,10 @@ Statuslabels: **U** = gebruikersbesluit (Vincent), **P** = voorstel (nog niet be
 - **Geen PE:** de AUX-voeding is klasse II of extern. Niets verbindt CHASSIS met PE (TS-SAFE-12).
 
 ### 2.3 HEARTBEAT
-- **Eén gedeelde ader voor alle modules op een arm.** De bron ziet per module R306 = 10 kΩ naar SYS_GND. Bij 10
-  modules is dat 1 kΩ, 3,3 mA bij 3,3 V (HW-010 §2a).
+- **Eén gedeelde ader per kabelarm, dus twee heartbeatlijnen vanuit de hoofdcontroller.** Bij communicatieverlies
+  stoppen beide (HC-1, T-5a).
+- **Belasting:** per module R306 = 10 kΩ naar SYS_GND. Per arm van 5 modules is dat 2 kΩ (1,65 mA bij 3,3 V); voor
+  beide armen samen 1 kΩ, 3,3 mA (HW-010 §2a).
 - **Pad in de module:** de ader loopt via de isolator CA-IS3742 en R523 (1 kΩ) naar een ladingspomp (C505) met een
   hold-knoop (100 kΩ ∥ 100 nF). HB_OK valt af als de hold-knoop onder VREF zakt.
 - **Frequentie: maximaal 1 kHz** (REQ, `tests/test_rc2_dfr.py` `F_HB_MAX`, R523).
@@ -173,7 +176,7 @@ Alle modellen staan in `src/thunderstruck/`, de tests in `tests/`. Modelbewijs i
 
 ## 5. Open beslissingen
 
-**Uit de architectuursynchronisatie** (SYNC-001 §5). Allemaal nog open:
+**Uit de architectuursynchronisatie** (SYNC-001 §5). Allemaal nog open, bewust voor de nieuwe ontwikkelfase (Vincent 16-12):
 - **D-01** MSP ja / nee / alleen footprint;
 - **D-02** plaats in de keten;
 - **D-03** FET-type;
@@ -195,7 +198,7 @@ formeel als besloten genoteerd.
 
 | # | Onderwerp | Waarom het voor de hoofdcontroller telt |
 |---|---|---|
-| HC-1 | **Gedeelde HEARTBEAT tegenover TS-PROT-11.** TS-PROT-11 zegt: "heartbeat naar die cel stopt" als één cel niet antwoordt. In RC2 is HEARTBEAT één gedeelde ader per arm. De hoofdcontroller kan daarmee alleen **alle** modules op een arm tegelijk stoppen | Strategie kiezen: alles stoppen, of een individuele cel via RS-485 uitschakelen. Daarna TS-PROT-11 aanpassen. Een besluit voor Vincent; geen LC200-wijziging |
+| HC-1 | ~~Gedeelde HEARTBEAT tegenover TS-PROT-11~~ **Besloten 16-12 (Vincent):** individuele modulebesturing via RS-485; bij communicatieverlies de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen. TS-PROT-11 is herzien | gesloten; uitwerking in het protocol (HC-2) en de heartbeatbron (HC-3) |
 | HC-2 | Protocol: baudrate, frames, registermap, zend-duty van de modules (LDO-warmte, O-38/O-42) | firmware van beide kanten |
 | HC-3 | Plaats van de failsafe-bias (JP302/JP303 op één node) en de bron van de heartbeat (niveau, drijfvermogen voor 2 × 5 × 10 kΩ, beveiliging tegen kortsluiting naar A/B) | hoofdcontrollerhardware |
 | HC-4 | Skew van de synchronisatie meten op 2 prototypes | O-04 |

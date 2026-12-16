@@ -1,5 +1,32 @@
 # Open punten en aannames
 
+## Synchronisatie 16-12-2026: afsluiting LC200 RC2
+De ontwikkelfase LC200 RC2 is afgesloten en bevroren (`HANDOVER.md`). Hieronder staat de stand van de punten die door
+RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdcontroller staan in
+`HANDOVER-MAIN-CONTROLLER.md` §5 (HC-1…HC-11).
+
+| ID | Stand 16-12-2026 |
+|---|---|
+| O-03 | RC2 houdt B2412S-1WR3 (PS401). Rimpel, minimale last en nullast meten op de kwalificatiesets |
+| O-04 | Besloten: A + C, geen SYNC-ader (ADR-0003). De skew meten op 2 prototypes (HC-4) |
+| O-07 | Kostenmodel `bom_rc2.order_cost` + `hand_parts_cost`: ≈ $530–615 voor 15 sets. **Open tot de JLCPCB-offerte** (I-4) |
+| O-08, O-34, O-37 | Printcontour 50 × 82,5 mm vastgesteld na de proefpassing (HW-014). Het vlak van het koellichaam meten of scannen voor de definitieve indeling van 10 cartridges blijft open (freeze #11) |
+| O-15 | Vervangen door de SATA-systeemkabel (HW-010 §2a). Printconnector J303 = Hanbo C56202643. Pinrating VERIFY; **P1-oriëntatie aan een exemplaar = orderstop (O-53)** |
+| O-21 | Banaanbus, toren en brug nog niet gekozen: inkoop vóór de bestelling (I-3), pulskwalificatie C-7 |
+| O-35 | CA-33-vensters en koelribreservering (HW-014) in RC2. IR-meting op de kwalificatiesets (C-1) |
+| O-38, O-42 | Zend-duty van de modules wordt een eis aan het protocol (HC-2) |
+| O-39 | Ongewijzigd open; kwalificatie C-5; strikte xfail blijft |
+| O-40 | **D-01…D-15 bewust open voor de nieuwe ontwikkelfase** (Vincent 16-12) |
+| O-48 | Besloten: vermogensprint 2 oz buiten / 1 oz binnen, controller 1 oz (HW-016). JLCPCB-DFM bij de offerte (O-54) |
+| O-49 | `tools/check_all.sh` draait lokaal (incl. DRC/pariteit RC2); CI-runner nog open |
+| O-53 | **Nieuw, orderstop:** SATA-pinout (P1 aan de sleutelkant) bevestigen aan een echt exemplaar van C56202643 (HW-016 §9) |
+| O-54 | **Nieuw, vóór de bestelling:** DFM-beoordeling van de Gerbers door JLCPCB (0,15 / 0,15 mm op de 2 oz-buitenlagen; HW-016 F-3, I-4) |
+| O-55 | **Gesloten (Vincent 16-12, HC-1):** individuele modulebesturing via RS-485; bij communicatieverlies de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen (TS-PROT-11 herzien) |
+
+Geplande besteldatum LC200 RC2: **16-01-2027**. Niet bestellen zonder Vincents expliciete opdracht.
+
+## Register (historie, stand tot 13-12-2026)
+
 | ID | Onderwerp | Wat is nodig | Blokkeert |
 |---|---|---|---|
 | O-01 | MOSFET-keuze | kandidaten met datasheet en voorraad: zie `docs/components/research-2026-12-09.md`. **Voorkeur 80 V** (IPT012N08N5, goedkoper dan de 60 V-variant; de TVS clampt bij foutstroom > 42 V). **Gekozen in rev. A (C531199, HW-002).** SOA en TVS-pulsanalyse nog te doen | layout, proto |
