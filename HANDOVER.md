@@ -28,6 +28,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Onderzoek stroommeting (HW-018, 17-12):** S1 hoofdstroom (shunt of LEM, blindstroom in AC: fase bepaalt alles, O-63),
   S2 verschilstroom (fluxgate-LEM om beide busbars), 3D-mal = centrering + isolatie (O-64). Inventaris van functies uit
   de LC200-fase die nu bij de MCB horen: HW-018 §7. Vragen aan Vincent: HW-018 §8.
+- **Modulaire hardware (HW-019, Vincent 17-12):** MCB + vermogenspadmodule (vermogensprint met meet-piggyback en
+  optionele geïsoleerde scope-piggyback naar BNC) + gekochte fancontroller + 1–2 LC200's als RLC-cel (derde kabelarm).
+  V1…V5 potentiaalvrij; scheider ontworpen tweepolig (start enkelpolig). Open: O-65 (frequentie), systeembus, O-66.
 - **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
   koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
   verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in

@@ -25,6 +25,9 @@ Labels: **U** gebruikersbesluit, **P** voorstel, **O** open; bewijsklassen zoals
 
 ## 2. Systeemoverzicht
 
+> **17-12: de printindeling hieronder is vervangen door HW-019** (MCB + vermogenspadmodule met piggybacks + gekochte
+> fancontroller + RLC-cellen). De functies in dit document blijven gelden.
+
 ```
                     24 V / 5 A (klasse II, extern)                        PC / laptop (UI, HC-10)
                               │                                                  │ USB
