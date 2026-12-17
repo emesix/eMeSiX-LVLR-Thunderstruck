@@ -199,3 +199,24 @@ def test_o33_heatsink_is_not_the_limit():  # HW-017 §7: 20.7 kJ into the 2.2 kg
     from thunderstruck import thermal
 
     assert thermal.adiabatic_rise(0.5 * S.HICAP.c * 14.4**2) == pytest.approx(10.5, abs=0.5)
+
+
+# --------------------------------------------------------------------------- physical fault detection (Vincent 17-12)
+def test_open_resistor_halves_the_module_current():  # HW-017 §7.1: wirewound fails open, not short
+    v = 14.4
+    assert M.module_resistor_state(v / (v / 0.6)) == "ok"
+    assert M.module_resistor_state(v / (v / 1.2)) == "one-open"  # half the current
+    assert M.module_resistor_state(float("inf")) == "open"
+    assert M.module_resistor_state(0.85) == "drift"  # between the windows: trend and flag
+
+
+def test_contact_drop_profile_needs_load_current_not_the_3_a_test():  # HW-017 §7.1, TS-CH11-11
+    from thunderstruck import isolation_switch as I
+
+    i_bank = M.bank_current_bounds_without_msp()["i_dc"]
+    drops = [I.contact_drop(i_bank, r) for r in I.R_CONTACT_EXPLORE]
+    assert drops == pytest.approx([0.014, 0.056, 0.140], abs=0.001)  # V across one pole at 279.8 A
+    assert all(not I.mv_range_saturates(d) for d in drops)
+    assert [I.contact_dissipation(i_bank, r) for r in I.R_CONTACT_EXPLORE] == pytest.approx([3.9, 15.7, 39.1], abs=0.1)
+    assert I.resistance_resolution(3.0) == pytest.approx(32.6e-6, rel=0.01)  # too coarse at the 3 A topology test
+    assert I.resistance_resolution(i_bank) == pytest.approx(0.35e-6, rel=0.01)  # fine at load current

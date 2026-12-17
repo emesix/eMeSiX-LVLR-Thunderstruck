@@ -21,9 +21,12 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Derde review (17-12) + opdracht Vincent:** vrijgavepoort eist het actuele sessiekenmerk (CA-58); S-16 gesplitst in
   S-27 (Q101 kort → bodydiode Q102) en S-28 (D101 kort → alleen CH11 ziet het), oordeel over het hele pad
   `residual_path_verdict_full` (CA-59, O-61). **Bijsturing Vincent (17-12):** LC200 en weerstanden zijn een gegeven;
-  de MCB detecteert en bemiddelt (HW-017 §7, reacties R1…R5). HiCap × 10P1S is een profielbesluit (O-33, CA-60). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  de MCB detecteert en bemiddelt (HW-017 §7, reacties R1…R5). HiCap × 10P1S is een profielbesluit (O-33, CA-60).
+- **Fysieke foutdetectie (Vincent 17-12, HW-017 §7.1, CA-61):** verschilstroom DC + AC met één LEM om beide busbars
+  (D-05 besloten: wel), spanningsval per pool over de scheider (profiel en trend), open weerstand uit R = U/I. Gewikkelde
+  weerstanden falen open of naar de behuizing, niet in kortsluiting. LEM-type open (O-62). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
   `docs/requirements.md` (status P).
-- **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
+- **Wacht op Vincent:** D-01, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
   zijn concept en laten die besluiten open.
 - Volgende stap: componentselectie voor de onderdelen die niet van een open besluit afhangen (MCU, RS-485, buffers,
   24 V-verdeling), met datasheet en LCSC-voorraad.

@@ -119,3 +119,18 @@ def diode_energy_bound(c: float, v0: float, vf_max: float) -> float:
     vf_max must come from the datasheet over the current and temperature range (VERIFY); not filled in here.
     """
     return vf_max * c * v0
+
+
+def module_resistor_state(r_measured: float, r_each: float = 1.2, n_parallel: int = 2, tol: float = 0.15) -> str:
+    """Physical resistor fault from the module's own V/I (HW-017 §7.1). Wirewound resistors fail open or to the
+    housing (earth leakage), practically never short: one open resistor of a pair doubles R, two make it infinite.
+
+    'ok', 'one-open', 'open' or 'drift' (outside both windows: degradation, bad contact; flag and trend).
+    """
+    r_ok = r_each / n_parallel
+    if r_measured == float("inf") or r_measured > 10 * r_each:
+        return "open"
+    for state, r in (("ok", r_ok), ("one-open", r_each / (n_parallel - 1))):
+        if abs(r_measured - r) <= tol * r:
+            return state
+    return "drift"

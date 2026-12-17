@@ -89,8 +89,8 @@ deels af.
 | Waar | Taken |
 |---|---|
 | MCB-firmware | T-1…T-10, T-12, T-14…T-17, T-19 (discovery, registry, plausibiliteit, heartbeat, HC-1-afbreken, synchronisatie, laststappen op de trigger, topologieverificatie, precheck, toelating bron × topologie, balanscontrole, thermiek, dutygrens, modusregistratie, fault-reset) |
-| MCB-hardware | T-5/T-5a (heartbeatuitgangen), T-13 (interlock), zoemer |
-| CH11-print | metingen voor T-8, T-11, T-13, T-14 |
+| MCB-hardware | T-5/T-5a (heartbeatuitgangen), T-13 (interlock), zoemer, **LEM-ingang** (comparator naar de interlock + ADC, §7.1) |
+| CH11-print | metingen voor T-8, T-11, T-13, T-14, **spanningsval per pool over de scheider** (§7.1) |
 | PC | T-18 (UI): patchconfiguratie, testprofiel, meldingen, logging. **De MCB bewaakt de veiligheid, de PC niet.** |
 
 ### 4.2 Heartbeat en interlock
@@ -266,10 +266,8 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
 - Vergelijkingsgegevens, geen keuze: Legrand-catalogus 2022/2023 p. 237 noemt voor 12 × 4 mm (M5, 037389) 160/125 A en
   voor 15 × 4 mm (M6, 037433) 200/160 A, bij IP ≤ 30 / IP > 30. De 15 × 4 mm-rail past bij de M6-filosofie. Prijs,
   pulsbelasting, overgangsweerstand en warmte in de echte montage: NEEDS-MEASUREMENT. Vergelijken met donorkoper.
-- **Ruimte voor een sommatiekern (D-05):** tussen de scheider en de eerste aftakking een vrij, recht stuk waar beide
-  geïsoleerde hoofdgeleiders samen door één eventuele AC/DC-kern kunnen. Geen elektronica in deze bestelling. Een
-  verschilmeting ziet geen fout die volledig via de normale retour terugloopt (zoals een vastgelopen module); de
-  IMD blijft de functie voor de eerste isolatiefout.
+- **Sommatiekern (D-05, besloten 17-12):** tussen de scheider en de eerste aftakking een recht stuk waar beide
+  geïsoleerde hoofdgeleiders samen door de LEM gaan (§7.1).
 
 ## 7. Detecteren en bemiddelen: wat de MCB doet per fout
 
@@ -282,6 +280,53 @@ van de MCB is **elke fout zien en erop reageren** met de middelen die er zijn.
 - **R3** gezonde cellen gericht aan, om de stroom en energie van een energiebegrensde bron te verdelen;
 - **R4** zoemer en melding met een concrete handeling ("open de scheider");
 - **R5** armen blokkeren tot de oorzaak is opgeheven, en loggen.
+
+### 7.1 Fysieke fouten: hier zit de echte detectie (Vincent 17-12)
+
+De vier metingen hieronder zijn de hardware die de MCB en de CH11-print nodig hebben. Ze zien het verouderen en falen van
+de dingen die het zwaar hebben. De systeemfouten in §7.2 zijn software en vragen geen extra sensor.
+
+**1. Verschilstroom (DC + AC) met één LEM om beide busbars (U, Vincent).**
+- De twee hoofdgeleiders gaan samen door één sensor (sommatie, ADR-0012). Normaal is de som nul.
+- Een verschilstroom betekent dat de bron niet meer geïsoleerd is: er loopt stroom naar aarde, en de situatie is niet
+  meer veilig.
+- Dit is de **eerste aanwijzing dat een weerstand faalt**. Gewikkelde weerstanden falen niet in kortsluiting, maar
+  open of naar de behuizing, en die behuizing ligt op het koellichaam (CHASSIS).
+- Twee grenzen: een waarschuwing (trend, melden) en een afschakelgrens (R2, R4, R5). De waarden volgen uit de
+  gekozen LEM en een meting (O-62).
+- De LEM is zelf galvanisch gescheiden. Het signaal kan dus naar de **MCB op `SYS_GND`**: een hardwarecomparator
+  rechtstreeks in de interlock-AND (snel, zonder software), plus een ADC voor het profiel.
+- **Samen met de IMD:** in het zwevende systeem geeft de eerste fout naar CHASSIS nog geen stroom
+  (`test_floating_system_first_fault_gives_no_residual_current`). Die ziet de IMD, als dalende isolatieweerstand. De
+  LEM ziet het zodra er een pad is: een geaarde DUT-pool, een scoopmassa, de voertuigmassa of een tweede fout. De IMD
+  meet periodiek, de LEM continu. Samen dekken ze "isolatie wordt slechter" en "er loopt nu stroom".
+
+**2. Spanningsval over de scheider, per pool (U, Vincent).**
+- De scheider is de **veiligheidsscheiding** voor veilig werken: luchtafstand tussen de weerstanden en het mogelijk
+  spanningvoerende deel. Nu een handschakelaar, later misschien een relais; voor de meting maakt dat niet uit.
+- Kelvin-taps aan beide zijden van elke pool. ΔV / I_CH11 geeft de contactweerstand. Per test komt er een profiel
+  (R tegen stroom en tijd), en over de tests heen een trend: meer spanningsval betekent slechtere geleiding en een
+  hogere weerstand.
+- Grootte bij 279,8 A: 14 / 56 / 140 mV over één pool bij 50 / 200 / 500 µΩ, en dan 3,9 / 15,7 / 39 W in het contact
+  (`test_contact_drop_profile_needs_load_current_not_the_3_a_test`).
+- **Het profiel komt uit de echte teststroom, niet uit de topologietest.** Bij 3 A is één LSB 33 µΩ, bij de lastpuls
+  0,35 µΩ. Met ΔV/ΔI tussen twee stroompunten valt de thermospanning weg (`isolation_switch.dynamic_resistance`).
+- Bonus zonder hulpcontact: met de scheider open staat de bronspanning over het contact, en dat is open, dicht of
+  twijfel (`contact_state`). Twijfel = nooit armen.
+- De taps liggen op DUT-potentiaal, dus de meting zit op de **CH11-print** (`ISO_GND_11`), naast de U-taps die er al
+  zijn: twee extra kanalen, elk met een mV-bereik (dicht) en een V-bereik (open).
+
+**3. Open weerstand.**
+- Per module de eigen U en I van de LC200 (bestaand): 0,6 Ω gezond, 1,2 Ω bij één open weerstand (de stroom halveert),
+  oneindig bij beide open of een losse draad. Ertussen: drift, een trend om te volgen (`test_open_resistor_halves_the_module_current`).
+- Bevestiging met de twee NTC's: een open weerstand blijft koud (asymmetrie, TS-THERM-02).
+- Puur MCB-software op data die er al is.
+
+**4. Weerstand naar de behuizing.** Valt onder 1: de IMD ziet de isolatie dalen, de LEM ziet de stroom zodra er een
+pad is. Reactie: afschakelen, melden, de module aanwijzen. Door per masker te kijken welke cel het lek laat veranderen,
+kan de MCB de foute module vinden: de topologietest met de IMD erbij.
+
+### 7.2 Systeemfouten (software, geen extra sensor)
 
 | Fout | Ziet de MCB via | Reactie |
 |---|---|---|
@@ -313,7 +358,7 @@ voldoende? Dat beslist Vincent. Het is geen ontwerpwijziging aan de LC200.
 | D-09 | CH11 in de MSP of apart | **apart**, op de CH11-print | CH11-schema |
 | D-10 | massanetten | `ISO_GND_11` voor CH11 + IMD; `ISO_GND_21/22` gereserveerd | beide schema's |
 | D-06 | scheider met hulpcontact naar de interlock | ja, als ingang op de MCB; part later | MCB-interlock |
-| D-05 | RCM | geen elektronica in deze bestelling; recht stuk voor één sommatiekern om beide geleiders reserveren (§6.1, ADR-0012); donor alleen onderzoeken met een concreet meetdoel | mechaniek |
+| D-05 | RCM | **U (Vincent 17-12): wel.** Eén LEM om beide busbars, DC + AC verschilstroom, comparator naar de interlock + ADC op de MCB (§7.1). Type: donor of nieuw (O-62) | MCB-schema, mechaniek |
 | D-11, D-12 | RSP = LC200; HDA-002-correcties | formeel sluiten (ingehaald door RC2) | administratie |
 | D-14 | budget | geen ingangseis (§1): per BOM-regel de toegevoegde waarde aantonen; €500-doel blijft | — |
 | D-02/03/04/07/08/13/15 | MSP-details, RLC-klem, accu in 10P1S | uitstellen tot de MSP | — |
