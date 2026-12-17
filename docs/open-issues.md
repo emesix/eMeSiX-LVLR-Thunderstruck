@@ -37,6 +37,8 @@ Architectuur: HW-017, faalwijzen: SFMEA-001. Correcties in het register CA-51…
 | O-60 | Aansluiting RD6006 en onbedoelde retouren | aansluitwijze tijdens de topologietest; retour via USB/netaarde van de RD6006, scoopaarde (HW-017 §5.1) | CH11-schema |
 | O-61 | Detectie van paden buiten de FET's (S-28) en via een bodydiode (S-27) | CH11-vergelijking bij elk commando (TS-MCB-10): drempel en reactietijd vastleggen in de firmware | TS-MCB-10 |
 | O-62 | LEM voor de verschilstroom | type (donor of nieuw), doorvoer voor beide busbars, voeding en uitgang, gevoeligheid voor de positie van de geleiders bij ~280 A; waarschuwings- en afschakelgrens | MCB-schema, mechaniek |
+| O-63 | Hoofdstroom S1: shunt of LEM, blindstroom in AC | frequentiebereik; shunt-L en LEM-fase van kandidaten; simultane U/I-sampling; fasekalibratie op de ohmse bank (HW-018 §2) | CH11-/MCB-schema |
+| O-64 | 3D-geprinte mal door de LEM | maat tegen de opening (koppelt busbar- en LEM-keuze), isolatie bar ↔ bar ontworpen tot 60 V, materiaal tegen busbartemperatuur, herhaalbaar centreren (HW-018 §4) | mechaniek |
 
 ## Register (historie, stand tot 13-12-2026)
 

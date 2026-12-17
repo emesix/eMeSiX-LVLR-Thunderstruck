@@ -134,3 +134,24 @@ def module_resistor_state(r_measured: float, r_each: float = 1.2, n_parallel: in
         if abs(r_measured - r) <= tol * r:
             return state
     return "drift"
+
+
+# --------------------------------------------------------------------------- reactive current: shunt vs LEM (HW-018)
+def shunt_phase_deg(f: float, l_shunt: float, r_shunt: float) -> float:
+    """Phase lead of a shunt's sense voltage from its own inductance: atan(wL/R). L is a VERIFY value per part."""
+    return math.degrees(math.atan(2 * math.pi * f * l_shunt / r_shunt))
+
+
+def sensor_phase_deg(f: float, f_bandwidth: float) -> float:
+    """Phase lag of a first-order current sensor (bandwidth only; a lower bound for a real LEM, VERIFY)."""
+    return math.degrees(math.atan(f / f_bandwidth))
+
+
+def skew_phase_deg(f: float, dt: float) -> float:
+    """Phase error from sampling U and I dt apart (non-simultaneous ADC channels, link latency)."""
+    return 360.0 * f * dt
+
+
+def reactive_error(s_apparent: float, phase_error_deg: float) -> float:
+    """Apparent reactive power (var) that a phase error alone creates on a purely resistive load."""
+    return s_apparent * math.sin(math.radians(phase_error_deg))

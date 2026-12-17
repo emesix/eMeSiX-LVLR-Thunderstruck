@@ -220,3 +220,20 @@ def test_contact_drop_profile_needs_load_current_not_the_3_a_test():  # HW-017 �
     assert [I.contact_dissipation(i_bank, r) for r in I.R_CONTACT_EXPLORE] == pytest.approx([3.9, 15.7, 39.1], abs=0.1)
     assert I.resistance_resolution(3.0) == pytest.approx(32.6e-6, rel=0.01)  # too coarse at the 3 A topology test
     assert I.resistance_resolution(i_bank) == pytest.approx(0.35e-6, rel=0.01)  # fine at load current
+
+
+# --------------------------------------------------------------------------- HW-018: reactive current, shunt vs LEM
+S_BANK = 16.0 * 279.77  # VA, 16 V RMS into 10P1S without MSP (example operating point)
+
+
+@pytest.mark.parametrize(("f", "deg"), [(50, 0.72), (1000, 14.1)])
+def test_low_ohm_shunt_inductance_dominates_the_phase(f, deg):  # HW-018 §2: 2 nH over 50 uOhm (L is ASSUME)
+    assert M.shunt_phase_deg(f, 2e-9, 50e-6) == pytest.approx(deg, abs=0.05)
+
+
+def test_phase_error_turns_into_false_reactive_power():  # HW-018 §2
+    assert M.reactive_error(S_BANK, M.shunt_phase_deg(50, 2e-9, 50e-6)) == pytest.approx(56.2, abs=0.5)
+    assert M.sensor_phase_deg(50, 50e3) == pytest.approx(0.0573, abs=1e-4)  # 50 kHz bandwidth (ASSUME)
+    assert M.reactive_error(S_BANK, M.sensor_phase_deg(50, 50e3)) == pytest.approx(4.5, abs=0.1)
+    assert M.reactive_error(S_BANK, 1.0) == pytest.approx(78.1, abs=0.1)  # 1 degree at 4.5 kVA
+    assert M.skew_phase_deg(50, 10e-6) == pytest.approx(0.18)  # 10 us between U and I already costs 0.18 deg

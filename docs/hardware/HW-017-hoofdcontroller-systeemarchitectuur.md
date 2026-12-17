@@ -286,7 +286,7 @@ van de MCB is **elke fout zien en erop reageren** met de middelen die er zijn.
 De vier metingen hieronder zijn de hardware die de MCB en de CH11-print nodig hebben. Ze zien het verouderen en falen van
 de dingen die het zwaar hebben. De systeemfouten in §7.2 zijn software en vragen geen extra sensor.
 
-**1. Verschilstroom (DC + AC) met één LEM om beide busbars (U, Vincent).**
+**1. Verschilstroom (DC + AC) met één LEM om beide busbars (U, Vincent).** Onderzoek naar sensor, mal en isolatie: HW-018.
 - De twee hoofdgeleiders gaan samen door één sensor (sommatie, ADR-0012). Normaal is de som nul.
 - Een verschilstroom betekent dat de bron niet meer geïsoleerd is: er loopt stroom naar aarde, en de situatie is niet
   meer veilig.

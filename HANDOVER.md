@@ -24,7 +24,10 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   de MCB detecteert en bemiddelt (HW-017 §7, reacties R1…R5). HiCap × 10P1S is een profielbesluit (O-33, CA-60).
 - **Fysieke foutdetectie (Vincent 17-12, HW-017 §7.1, CA-61):** verschilstroom DC + AC met één LEM om beide busbars
   (D-05 besloten: wel), spanningsval per pool over de scheider (profiel en trend), open weerstand uit R = U/I. Gewikkelde
-  weerstanden falen open of naar de behuizing, niet in kortsluiting. LEM-type open (O-62). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  weerstanden falen open of naar de behuizing, niet in kortsluiting. LEM-type open (O-62).
+- **Onderzoek stroommeting (HW-018, 17-12):** S1 hoofdstroom (shunt of LEM, blindstroom in AC: fase bepaalt alles, O-63),
+  S2 verschilstroom (fluxgate-LEM om beide busbars), 3D-mal = centrering + isolatie (O-64). Inventaris van functies uit
+  de LC200-fase die nu bij de MCB horen: HW-018 §6. Vragen aan Vincent: HW-018 §7. **Concept TS-MCB-01…15 en TS-CH11-01…09** in
   `docs/requirements.md` (status P).
 - **Wacht op Vincent:** D-01, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
   zijn concept en laten die besluiten open.
