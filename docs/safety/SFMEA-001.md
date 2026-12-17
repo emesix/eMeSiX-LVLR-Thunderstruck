@@ -42,7 +42,7 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
 | S-13 | Geïsoleerde voeding of link van de CH11-print weg — of: de gedeelde referentie verschuift terwijl de link geldige frames en IMD_OK levert | geen of verkeerde CH11 en IMD | uitval: link-timeout, IMD_OK laag (actief-hoog). Verschuiving: alleen via plausibiliteit en IMD-zelftest | armen geweigerd; tijdens test: afbreken. Voeding, referentie, stilstaande data en open Kelvin-draad apart beproeven | SF-2, SF-3 | NEEDS-MEASUREMENT |
 | S-14 | IMD-brug defect (open of verloopt) | eerste framefout onzichtbaar (latent) | IMD-zelftest met bekende testweerstand bij elk armen | TS-SAFE-09 | SF-3 | M-15, proto |
 | S-15 | IMD ziet de bank niet met de scheider open; segmenten achter open cellen alleen via de V-sense-delers | pre-arm isolatietest onvolledig | — | isolatietest met de scheider dicht en de cellen uit; dekking van zwevende segmenten kwantificeren (HW-017 §5.1) | SF-3 | O |
-| S-16 | Geleidend pad met alle gates uit: één BYPASS-R over de bron (tot 449 W), of een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS (13,3 A bij 16 V) | stroom loopt door tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit"; de BYPASS-shunt ziet 0 A (meet alleen de FET-tak) | **N-1:** per pad en bron `residual_path_verdict`; *refused* en *open* → profiel geweigerd | — (geen centrale afschakeling) | L-14, `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source` |
+| S-16 | Geleidend pad met alle gates uit: één BYPASS-R over de bron (tot 449 W), of een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS (13,3 A bij 16 V) | stroom loopt door tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit"; de BYPASS-shunt ziet 0 A (meet alleen de FET-tak) | **N-1:** per pad en bron `residual_path_verdict` (alleen de weerstand) en `residual_path_verdict_full` (het hele pad); *refused* en *open* → profiel geweigerd. Twee enkelfouten apart: S-27, S-28 | — (geen centrale afschakeling) | L-14, `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source`, `test_resistor_verdict_is_not_a_path_verdict` |
 | S-17 | Externe bypass ontstaat tijdens bedrijf | kA-foutstroom | — | hoofdzekering ≥ 9,6 kA DC (fabrikantgegevens) | SF-4 | TS-PROT-08, ADR-0004 |
 | S-18 | Verkeerde zekering geplaatst (bijv. ANL bij vervanging) | SF-4 te zwak | — | label met type en afschakelvermogen bij de houder; restrisico | SF-4 | — |
 | S-19 | Patchen met gesloten scheider | aanraakspanning ≤ 16 V; vonk/boog bij een geladen HiCap | hulpcontact scheider (als aanwezig) | bedieningsvoorschrift; testprofiel vraagt "scheider open" vóór patchwijziging | — | TS-MSP-09 (analoog) |
@@ -53,12 +53,15 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
 | S-24 | Ventilator stopt | warmere weerstanden/FET's | NTC's in de modules → T-15 derating/inhibit | ventilatorzekering; optioneel tacho | SF-5 | TS-THERM-06 |
 | S-25 | Connector tussen MCB en CH11-print los | geen IMD_OK, geen meting | actief-hoog → interlock "niet ok" | gecodeerde connector, vergrendeling | SF-3 | M-9 |
 | S-26 | Heartbeat komt terug terwijl een gevoede, stilgevallen module `GATE_CMD` hoog houdt | de module gaat weer aan met het oude commando (`GATE_EN = HB_OK & UVLO_OK & GATE_CMD`, U503; FAULT zit er niet in) | geen antwoord/bevestiging van die module | herstel pas na verse bevestiging "uit" van alle tien; anders power cycle 24 V; geen automatische hervatting; eis LC200-firmware: HB_OK weg → `GATE_CMD` laag tot een nieuw commando (HW-017 §4.2) | SF-1 | herstelproef proto (NEEDS-MEASUREMENT) |
+| S-27 | 10P1S LOAD: Q101 D-S kort, beide gates laag (netten `lc200_rc2.boards()`, review PR #4) | stroom A → B via R, Q101 en RS101 en de **bodydiode van Q102**; bij omgekeerde polariteit wisselen Q101 en Q102 van rol (`msp.stage_conducts((False, False), (SHORT, OK), +1)` = `body-diode`). Met de HiCap: puls van minuten (τ = 120 s), diode-energie ≤ VF·C·V₀ (≤ 2 880 C bij 14,4 V) | RS101 ziet de stroom: lokaal "stroom terwijl uit"; CH11 ≠ 0 | N-1 op het hele pad: de diode en RS101 zijn voor dit profiel niet gekwalificeerd → *open*. Thermisch verloop van de diode `P(t) = I(t)·VF(I,T)` met de datasheetkrommen (VERIFY) | — | `test_body_diode_energy_bound_is_charge_times_vf`, NEEDS-MEASUREMENT (O-61) |
+| S-28 | D101 (SMCJ26CA, `RES_LO`–`PWR_B`) kort; faalwijze al in SFA-001 onder overspanning | de LOAD-weerstanden blijven in het pad, **beide FET's en RS101 vallen erbuiten** | **lokaal niets** (RS101 nul); alleen de onafhankelijke CH11-stroom. Een sommatiekern ziet bij normale retour geen verschil | CH11-stroom bij **elk** commando tegen de verwachting (ook bij alles uit); afwijking → stop + melding; N-1 op het hele pad (D101-kortsluitgedrag, koper `RES_LO`–`PWR_B`) → *open* | SF-2 | `test_resistor_verdict_is_not_a_path_verdict`, NEEDS-MEASUREMENT (O-61) |
 
 ## 3. Bevindingen
 
 1. **Zonder MSP heeft het systeem geen centrale elektronische afschakeling.** SF-4 is alleen de zekering. "Alle gates
    uit" is niet "veilig vóór menselijke interventie": in BYPASS en bij een vastgeleidende LOAD blijven paden geleiden
-   (S-16). Voorstel N-1: per pad en bron toetsen met dezelfde regel als `single_cell_string_verdict`; onbewezen
+   (S-16, S-27, S-28). Voorstel N-1: per pad en bron toetsen met dezelfde regel als `single_cell_string_verdict`, en
+   daarna het hele pad: een gekwalificeerde weerstand maakt een pad met een ongekwalificeerde diode of TVS niet veilig; onbewezen
    combinaties weigeren, tot de MSP er is. Dit is het belangrijkste argument vóór D-01 "ja" in een volgende fase.
 2. **S-1 is nieuw en niet gedekt door TS-PROT-11.** Een hoofdlus is geen bewijs dat de bewaking leeft. Programma-
    verloopcontrole kost geen hardware. Voorstel voor een requirement in de requirementsfase.
@@ -79,6 +82,13 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
 7. **Restrisico's die blijven en zo benoemd worden:** S-18 (verkeerde zekering), S-19 (patchen onder spanning), S-20
    (bronklasse verkeerd). Ook de LC200 RC2 is nog niet gebouwd: de controller wordt ontworpen tegen een interface die
    alleen op papier bestaat (O-53, SATA-pinout).
+8. **Een korte D101 (S-28) ziet alleen CH11** (derde review PR #4): de stroom loopt buiten beide FET's en RS101 om.
+   CH11 is daarmee ook de enige detectie van dit pad: CH11-stroom bij elk commando tegen de verwachting, ook bij alles
+   uit. De bodydiode-route (S-27) ziet RS101 wel. Voor O-33 telt het hele pad, niet alleen de weerstand.
+9. **Route (b) van O-33 ("alle gezonde cellen aan") krijgt geen veiligheidskrediet.** Bij gelijke klemspanning blijft
+   het beginvermogen per weerstand gelijk (`test_o33_ten_cells_do_not_lower_the_initial_power`); de andere cellen
+   verkorten de puls pas zodra ze geleiden. Na een HC-1-stop of met een geblokkeerde interlock is inschakelen niet
+   beschikbaar, en (b) heft een stop nooit op. Een profielnaam bewijst niet dat er geen accu of lader aan hangt.
 
 ## 4. Wat deze SFMEA niet dekt
 - Kansen en diagnosedekking in cijfers (geen data).

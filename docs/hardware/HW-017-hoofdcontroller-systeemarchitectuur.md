@@ -207,8 +207,10 @@ Monte-Carlo-tests blijven zonder valse afkeur):
 
 **Vrijgavepoort (CA-51, vervolgreview):** `verify` accepteert ook deelreeksen (voor experimenten). Vóór de
 vermogensvrijgave controleert `verify_for_release` apart het ontvangen plan: all-off eerst, alle 22 gestructureerde
-maskers precies één keer, één testsessie. Een lege reeks, een ontbrekende single-open of een duplicaat blokkeert
-(`test_release_requires_the_full_mask_plan`).
+maskers precies één keer, en elk meetrecord draagt het **actuele** sessiekenmerk van de controller (CA-58, derde
+review). Een lege reeks, een ontbrekende single-open, een duplicaat, ontbrekende of lege kenmerken, een gemengde reeks
+en een complete maar verouderde reeks blokkeren (`test_release_requires_the_full_mask_plan`,
+`test_release_requires_the_current_session`). `verify` zelf blijft ongewijzigd voor experimenten.
 
 **Regels voor de firmware (P):** na een bronwissel opnieuw nulpunt, bronspanning (T-11) en isolatie (T-13); na een
 patchwijziging vervalt de hele verificatie. De vergelijking met de open-klemspanning van een LC200 (single-open) werkt
@@ -286,6 +288,51 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
    pulsenergie van één cel; route b: "alle gezonde cellen aan"; keuze Vincent). Dit is de doorslaggevende vraag van
    route A. Blokkeert het antwoord de primaire proef, dan wordt D-01 opnieuw beoordeeld.
 3. **Een bypass stroomafwaarts** tijdens bedrijf: alleen de zekering (TS-PROT-08).
+4. **Twee enkelfouten in één LC200 die met alle gates uit blijven geleiden** (derde review PR #4, SFMEA S-27/S-28):
+   - Q101 D-S kort: stroom via RS101 en de bodydiode van Q102. RS101 ziet het.
+   - D101 kort: stroom buiten beide FET's en RS101 om. **Alleen CH11 ziet het.** Daarom vergelijkt de MCB de
+     CH11-stroom bij elk commando, ook bij alles uit, met de verwachting.
+
+   Een gekwalificeerde weerstand maakt zo'n pad niet veilig: `residual_path_verdict` oordeelt alleen over de weerstand,
+   `residual_path_verdict_full` over het hele pad. Een ongekwalificeerd onderdeel houdt het pad *open*
+   (`test_resistor_verdict_is_not_a_path_verdict`).
+
+### 7.1 O-33: onderzoeksrichting (opdracht Vincent 17-12)
+
+**Route (a) is de onderzoeksrichting; route (b) mag aanvullend worden onderzocht; de MSP blijft als uitbreiding
+beschikbaar (D-01: aansluiting + ruimte).** Geen besluit: HiCap × 10P1S blijft geblokkeerd tot er bewijs is.
+
+**Referentieprofiel** (ideaal, zuiver ohms, gelijke weerstanden, geen ESR, FET- of diodeverlies;
+`test_o33_single_cell_hicap_profile`): 200 F in één blijvend geleidende cel van 2 × 1,2 Ω parallel, τ = 120 s.
+
+| Per weerstand | 14,4 V (bedrijfsreferentie, HW-001 §5) | 16 V (bovengrens, apart te onderbouwen) |
+|---|---|---|
+| beginvermogen | 172,8 W | 213,3 W |
+| tijd boven de typeplaat (100 W) | 32,8 s | 45,5 s |
+| energie tot volledige ontlading | 10,37 kJ | 12,8 kJ |
+
+De normale stop bij 9 V helpt niet: de fout kan al bij het aansluiten bestaan.
+
+**Stappen voor route (a)**, goedkoopste eerst:
+1. **Pulsgegevens van het gemonteerde weerstandstype** opvragen of zoeken (overbelasting tegen tijd, O-26). Methode zoals
+   de applicatienotitie van TT Electronics over gewikkelde weerstanden onder puls- en overbelasting; de getallen moeten
+   van het werkelijke type komen.
+2. **Rekenen met dat profiel** (tijdprofiel, begin- en wikkelingstemperatuur, montage op het GoodWe-koellichaam,
+   tolerantie van R en C). Het koellichaam zelf is geen grens: 20,7 kJ is ~10 K over 2,2 kg (HW-001 §5); de wikkeling en
+   de overgang naar de behuizing zijn dat wel.
+3. **Het hele foutpad** (S-27/S-28): bodydiode van Q102 met `P(t) = I(t)·VF(I,T)` uit de datasheetkrommen, energie
+   ≤ VF·C·V₀ (≤ 2 880 C door de diode bij 14,4 V, `test_body_diode_energy_bound_is_charge_times_vf`); RS101; een korte
+   D101 en het koper `RES_LO`–`PWR_B` (O-61).
+4. **Meting** op één weerstand op het koellichaam met een geladen HiCap via een handschakelaar (TS-THERM-05), eerst bij
+   lage spanning; wikkelings- of behuizingstemperatuur loggen. Dat is werk op de werkbank, geen nieuwe print.
+
+**Route (b), aanvullend en zonder veiligheidskrediet** (SFMEA bevinding 9): bij gelijke klemspanning blijft het
+beginvermogen per weerstand 172,8 W; tien cellen verkorten alleen de tijd boven de typeplaat tot 3,3 s
+(`test_o33_ten_cells_do_not_lower_the_initial_power`), en dat alleen als ze direct en gelijk geleiden. Na een HC-1-stop
+of met een geblokkeerde interlock kan (b) niet; (b) heft een stop nooit op.
+
+**Uitwijk:** haalt het primaire profiel met (a) geen bewijs, dan komt D-01 (MSP) terug op tafel. De aansluiting op de
+MCB en de ruimte in de kast houden die weg open zonder herontwerp.
 
 ## 8. Beslispakket voor Vincent
 
@@ -299,7 +346,7 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
 | D-11, D-12 | RSP = LC200; HDA-002-correcties | formeel sluiten (ingehaald door RC2) | administratie |
 | D-14 | budget | geen ingangseis (§1): per BOM-regel de toegevoegde waarde aantonen; €500-doel blijft | — |
 | D-02/03/04/07/08/13/15 | MSP-details, RLC-klem, accu in 10P1S | uitstellen tot de MSP | — |
-| **N-1** | geleidende paden zonder MSP | per pad en bron het oordeel van `residual_path_verdict`: *permitted* toegelaten, *refused* geweigerd, *open* geweigerd tot de pulsgrens gekwalificeerd is (O-26, O-33). Voorbeeld: één BYPASS-R over de bron is toegelaten met de labvoeding (stroombegrensd), geweigerd met de accu, open met de HiCap. 10P1S met accu blijft geweigerd. Afgedwongen via het testprofiel | firmware-eis |
+| **N-1** | geleidende paden zonder MSP | per pad en bron het oordeel van `residual_path_verdict`: *permitted* toegelaten, *refused* geweigerd, *open* geweigerd tot de pulsgrens gekwalificeerd is (O-26, O-33). Daarna het hele pad (`residual_path_verdict_full`): elk ongekwalificeerd onderdeel (bodydiode, RS101, korte D101) houdt het *open*. Voorbeeld: één BYPASS-R over de bron is toegelaten met de labvoeding (stroombegrensd), geweigerd met de accu, open met de HiCap. 10P1S met accu blijft geweigerd. Afgedwongen via het testprofiel | firmware-eis |
 | **N-2** | laag stroombereik CH11 | eerst optie 3 (RD6006-uitlezing) meten volgens §5; terugval optie 2 als DNP op de CH11-print | CH11-schema |
 | **N-3** | UI | USB-serieel naar een PC; hostverlies = verlopen sessie, afbreken, geen automatische hervatting | MCB-schema |
 | **N-4** | failsafe-bias (HC-3) | op de MCB; JP302/JP303 open op alle LC200's | MCB-schema |

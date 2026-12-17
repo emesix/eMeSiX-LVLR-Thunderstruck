@@ -95,21 +95,51 @@ def test_single_bypass_resistor_across_the_source():  # SFMEA-001 S-16, L-14 (44
     assert M.residual_path_verdict(HICAP, 0.6) == S.single_cell_string_verdict(HICAP)  # same rule
 
 
+SESSION = 8  # the controller's current session id in these tests
+
+
+def _release(cfg, data, plan, ts, tol, sessions="current", current=SESSION):
+    if sessions == "current":
+        sessions = [SESSION] * len(plan)
+    return V.verify_for_release(cfg, data, plan, 10, ts, tol, sessions, current)
+
+
 @pytest.mark.parametrize("name", list(V.STANDARD))
-def test_release_requires_the_full_mask_plan(name):  # CA-51 follow-up (review PR #4): a shortened plan passed verify()
+def test_release_requires_the_full_mask_plan(name):  # CA-57 (review PR #4): a shortened plan passed verify()
     cfg, masks, ts, data = _clean(*V.STANDARD[name])
     tol = V.Tolerance()
-    assert V.verify_for_release(cfg, data, masks, 10, ts, tol, session_ids=[7] * len(masks)) == []
+    assert _release(cfg, data, masks, ts, tol) == []
     k = masks.index(0x3FE)  # single-open CH01
     partial, plan = data[:k] + data[k + 1 :], masks[:k] + masks[k + 1 :]
     assert V.verify(cfg, partial, plan, 10, ts, tol) == []  # the general comparator still supports partial plans
-    assert V.verify_for_release(cfg, partial, plan, 10, ts, tol)  # missing single-open
-    assert V.verify_for_release(cfg, [], [], 10, ts, tol)  # empty
+    # every negative case carries valid session tags, so it fails on the plan and nothing else
+    assert _release(cfg, partial, plan, ts, tol) == ["missing masks: [1022]"]
+    assert _release(cfg, [], [], ts, tol)  # empty
     dup = masks[:k] + [masks[k - 1]] + masks[k + 1 :]
-    assert V.verify_for_release(cfg, data, dup, 10, ts, tol)  # replaced by a duplicate
+    assert _release(cfg, data, dup, ts, tol)  # replaced by a duplicate
     rot = masks[1:] + masks[:1]
-    assert V.verify_for_release(cfg, data[1:] + data[:1], rot, 10, ts, tol)  # all-off not first
-    assert V.verify_for_release(cfg, data, masks, 10, ts, tol, session_ids=[7] * 21 + [8])  # two sessions
+    assert _release(cfg, data[1:] + data[:1], rot, ts, tol) == ["plan must start with the all-off mask"]
+
+
+@pytest.mark.parametrize("name", list(V.STANDARD))
+def test_release_requires_the_current_session(name):  # CA-58 (third review PR #4): session tags were optional
+    cfg, masks, ts, data = _clean(*V.STANDARD[name])
+    tol = V.Tolerance()
+    n = len(masks)
+    bad = {
+        "no tags": None,
+        "empty tags": [],
+        "unset tags": [None] * n,
+        "mixed": [SESSION] * (n - 1) + [SESSION - 1],
+        "complete but stale": [SESSION - 1] * n,
+        "one tag short": [SESSION] * (n - 1),
+    }
+    for case, sessions in bad.items():
+        assert _release(cfg, data, masks, ts, tol, sessions) == [
+            "measurements are not all from the current test session"
+        ], case
+    for current in (None, ""):
+        assert _release(cfg, data, masks, ts, tol, [current] * n, current) == ["no valid current session id"]
 
 
 def test_centre_fed_rails_five_taps_per_side():  # HW-017 §6, review PR #4 (10P1S LOAD, 16 V DC)
@@ -119,3 +149,53 @@ def test_centre_fed_rails_five_taps_per_side():  # HW-017 §6, review PR #4 (10P
     arms = [(i * (m & 31).bit_count(), i * (m >> 5).bit_count()) for m in range(1024)]
     assert max(max(a) for a in arms) == pytest.approx(139.885, abs=0.001)  # per rail half
     assert max(sum(a) for a in arms) == pytest.approx(279.77, abs=0.01)  # centre feed carries the full bank current
+
+
+# --------------------------------------------------------------------------- third review PR #4 (O-33, S-16 split)
+R_EACH = 1.2  # REQ params.Bank.r_each
+P_RATED = 100.0  # REQ params.Bank.p_each_rated (nameplate)
+
+
+@pytest.mark.parametrize(
+    ("v0", "p0", "e", "t_above"),
+    [(14.4, 172.8, 10_368.0, 32.82), (16.0, 213.33, 12_800.0, 45.46)],  # HW-001 §5 reference / worst case
+)
+def test_o33_single_cell_hicap_profile(v0, p0, e, t_above):  # HW-017 §7.1, reviewer pytest (route a)
+    one = M.hicap_into_cells(v0, S.HICAP.c, R_EACH, p_rated=P_RATED)
+    assert one["tau"] == pytest.approx(120.0)
+    assert one["p0_per_resistor"] == pytest.approx(p0, abs=0.01)
+    assert one["e_per_resistor"] == pytest.approx(e)
+    assert one["t_above_rated"] == pytest.approx(t_above, abs=0.01)
+    assert 2 * one["e_per_resistor"] == pytest.approx(0.5 * S.HICAP.c * v0**2)  # both resistors = 1/2 C V^2
+
+
+@pytest.mark.parametrize("v0", [14.4, 16.0])
+def test_o33_ten_cells_do_not_lower_the_initial_power(v0):  # route (b) gets no safety credit from t = 0
+    one = M.hicap_into_cells(v0, S.HICAP.c, R_EACH, p_rated=P_RATED)
+    ten = M.hicap_into_cells(v0, S.HICAP.c, R_EACH, p_rated=P_RATED, n_cells=10)
+    assert ten["p0_per_resistor"] == one["p0_per_resistor"]  # same terminal voltage, same initial power
+    assert ten["t_above_rated"] == pytest.approx(one["t_above_rated"] / 10)
+    assert ten["e_per_resistor"] == pytest.approx(one["e_per_resistor"] / 10)
+
+
+def test_resistor_verdict_is_not_a_path_verdict():  # SFMEA-001 S-16, S-27, S-28 (third review PR #4)
+    assert M.residual_path_verdict(HICAP, 0.6, e_element_max=25_600) == "permitted"  # resistor only
+    path_s27 = {"resistor": True, "RS101": False, "Q102 body diode": False}  # Q101 D-S short, gates off
+    path_s28 = {"resistor": True, "D101 shorted": False, "copper RES_LO-PWR_B": False}  # FETs and RS101 bypassed
+    for path in (path_s27, path_s28):
+        assert M.residual_path_verdict_full("permitted", path) == "open"
+        assert M.residual_path_verdict_full("permitted", dict.fromkeys(path, True)) == "permitted"
+    assert M.residual_path_verdict_full("refused", dict.fromkeys(path_s27, True)) == "refused"
+    assert M.residual_path_verdict_full("open", dict.fromkeys(path_s27, True)) == "open"
+
+
+def test_body_diode_energy_bound_is_charge_times_vf():  # S-27: P(t) = I(t) * VF(I, T), VF from the datasheet
+    q = M.hicap_into_cells(14.4, S.HICAP.c, R_EACH)["charge"]
+    assert q == pytest.approx(2880.0)  # coulomb through the diode, at most
+    assert M.diode_energy_bound(S.HICAP.c, 14.4, vf_max=1.0) == pytest.approx(2880.0)  # per volt of VF, illustration
+
+
+def test_o33_heatsink_is_not_the_limit():  # HW-017 §7.1 step 2: the winding and its interface are, not the 2.2 kg
+    from thunderstruck import thermal
+
+    assert thermal.adiabatic_rise(0.5 * S.HICAP.c * 14.4**2) == pytest.approx(10.5, abs=0.5)

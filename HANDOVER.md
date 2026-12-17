@@ -1,4 +1,4 @@
-# HANDOVER — actuele stand (bijgewerkt 16-12-2026, Claude)
+# HANDOVER — actuele stand (bijgewerkt 17-12-2026, Claude)
 
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
@@ -9,7 +9,7 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Route A gekozen:** MCB (hoofdcontroller, `SYS_GND`) + CH11-print (CH11 + IMD, `ISO_GND_11`) via JLCPCB; zekering,
   scheider en busbars los ingekocht; MSP alleen een aansluiting.
 - **Voorstel, niet aanvaard:** `docs/hardware/HW-017-hoofdcontroller-systeemarchitectuur.md` (architectuur, interfaces,
-  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-26). Rekenwerk: `main_controller.py`,
+  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-28). Rekenwerk: `main_controller.py`,
   `tests/test_main_controller.py`.
 - **Review ChatGPT op PR #4 verwerkt (16-12):** AGREE met route A; vier correcties (CA-51…CA-56): de verificatie
   vergelijkt nu CH11-U én -I per masker met nulpunt- en geldigheidscontrole; bankstroom zonder MSP 279,8 A DC /
@@ -18,8 +18,15 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Vervolgreview (17-12):** vrijgavepoort `verify_for_release` (CA-57); D-14 is geen ingangseis maar toegevoegde
   waarde per BOM-regel; middenvoeding met getapte koperrails (HW-017 §6.1, onderzoeken); ruimte voor een sommatiekern
   (D-05). Hoofdgebruik 10P1S + HiCap blijft geblokkeerd tot O-33 (keuze route a/b, Vincent).
-- **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), D-14 (bedrag), N-1…N-4 (HW-017 §8).
-- Geen componentselectie vóór die besluiten.
+- **Derde review (17-12) + opdracht Vincent:** vrijgavepoort eist het actuele sessiekenmerk (CA-58); S-16 gesplitst in
+  S-27 (Q101 kort → bodydiode Q102) en S-28 (D101 kort → alleen CH11 ziet het), oordeel over het hele pad
+  `residual_path_verdict_full` (CA-59, O-61). **O-33: route (a) is de onderzoeksrichting**, (b) aanvullend zonder
+  veiligheidskrediet, MSP blijft uitbreiding (HW-017 §7.1, CA-60). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  `docs/requirements.md` (status P).
+- **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
+  zijn concept en laten die besluiten open.
+- Volgende stap: componentselectie voor de onderdelen die niet van een open besluit afhangen (MCU, RS-485, buffers,
+  24 V-verdeling), met datasheet en LCSC-voorraad.
 
 ## Afsluiting ontwikkelfase LC200 RC2 (16-12-2026, opdracht Vincent)
 **LC200 RC2 is bevroren.** Geen ontwerpwijzigingen meer, geen bestelling en geen merge zonder Vincents expliciete

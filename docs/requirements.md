@@ -8,7 +8,7 @@ aan hardware.
 
 > **Stand 16-12-2026:** de ontwikkelfase LC200 RC2 is afgesloten. Per requirement staat het bewijs en het open
 > kwalificatiepunt in de verificatiematrix `docs/verification/VM-001-lc200-rc2.md`. Requirements voor de hoofdcontroller:
-> zie `HANDOVER-MAIN-CONTROLLER.md`.
+> concept TS-MCB-*/TS-CH11-* onderaan (status P), achtergrond in `HANDOVER-MAIN-CONTROLLER.md` en HW-017.
 
 ## Systeem
 
@@ -239,3 +239,36 @@ Status **P** tot de gebruiker de conflicten C-01…C-17 heeft afgehandeld. Model
 | TS-RLC-02 | P | In CAPACITIVE/FILTER kent de balanscontrole (TS-MEAS-05) de term C·dV/dt. | `test_capacitive_mode_breaks_the_plain_kcl_balance`, firmware |
 | TS-RLC-03 | P | INDUCTIVE heeft een eigen bidirectionele clamp over de spoel; de energie gaat niet naar de cel- of MSP-TVS. | `test_inductive_mode_turnoff_energy` |
 | TS-RLC-04 | P | Donorcomponenten alleen met gemeten waarden (geen aangenomen L, C, I_sat). | `test_donor_parts_refuse_unmeasured_values` |
+
+## Hoofdcontroller (MCB) en CH11-print — **concept** (HW-017, SFMEA-001; 17-12-2026)
+Status **P**: voorstel, niets aanvaard. Gebaseerd op HW-017 §4–§8 en de drie reviews op PR #4. Waar een eis van een
+open besluit afhangt, staat dat erbij; die besluiten (D-01/05/06/09/10, N-1…N-4) blijven bij Vincent. LC200 RC2 wordt
+niet gewijzigd: de controller past zich aan de bevroren interface aan. Elke BOM-regel die hieruit volgt, moet zijn nut
+voor de werkelijke toepassing aantonen (D-14, HW-017 §1); bestaande hardware gaat voor.
+
+| ID | St | Requirement | Toets |
+|---|---|---|---|
+| TS-MCB-01 | P | Twee heartbeatuitgangen, één per SATA-arm, elk met een eigen buffer en serieweerstand. R_out met toleranties onder het nominale budget (1,1 kΩ bij V_IH 2,0 V van de CA-IS3742); ≤ 1 kHz, periode korter dan de kortste timeout. Een kortsluiting op één arm laat de andere werken. | `test_heartbeat_series_resistor_budget`, `test_heartbeat_load_per_arm_and_total`, proto HW-010 §7 op beide armen met verkeer (O-58) |
+| TS-MCB-02 | P | Hardware-interlock: AND vóór beide buffers, actief hoog, default laag, onafhankelijk van de applicatiesoftware. Ingangen: IMD_OK, hulpcontact scheider (hangt af van D-06), reserve MSP (D-01), DNP-testjumper. Vóór elk armen wordt elke ingang apart geforceerd en het effect op **beide fysieke uitgangen** gecontroleerd (S-4). | fault-injectie, proto |
+| TS-MCB-03 | P | De heartbeat togglet alleen als elke bewakingstaak deze ronde een vers, geldig resultaat binnen haar deadline leverde (sequentienummer + node-ID); de toestemming wordt per ronde verbruikt; plus de window-watchdog van de MCU (S-1, CA-55, aanvulling op TS-PROT-11). | firmwaretest: één taak bevriezen terwijl bus en UI doorlopen → heartbeat stopt |
+| TS-MCB-04 | P | Herstel na een stop pas na een verse bevestiging "uit" (met nonce) van alle tien modules; anders blijft de heartbeat uit tot een power cycle van de 24 V. Geen automatische hervatting (S-26, CA-54). | herstelproef proto (O-58) |
+| TS-MCB-05 | P | HC-1: bij communicatieverlies de actieve test afbreken en beide heartbeats stoppen (S-7). | firmware, proto |
+| TS-MCB-06 | P | RS-485-master in het midden van de twee armen, geen terminatie op de MCB; failsafe-bias op de MCB en JP302/JP303 open op alle LC200's (hangt af van N-4). | review, discovery/CRC-proef (L-13) |
+| TS-MCB-07 | P | 24 V-verdeling: omkeerbeveiliging, een zekering per SATA-arm en per ventilator; AUX-meting, armen geweigerd buiten 21,6–26,4 V (S-8, S-10). Overspanningsbeveiliging per arm alleen als de componentfase het nut aantoont. | `test_aux_feed_stays_inside_the_ps401_input_range`, proto |
+| TS-MCB-08 | P | Vermogensvrijgave alleen na `verify_for_release`: all-off eerst, alle 22 gestructureerde maskers precies één keer, elk meetrecord met het **actuele** sessiekenmerk van de controller. Ontbrekend, leeg, gemengd of verouderd blokkeert (invulling TS-VER-05; CA-57, CA-58). | `test_release_requires_the_full_mask_plan`, `test_release_requires_the_current_session` |
+| TS-MCB-09 | P | Toelating bron × topologie uit het testprofiel (N-1, nog open): per resterend pad eerst de weerstand (`residual_path_verdict`), dan het hele pad (`residual_path_verdict_full`); *open* telt als geweigerd. Accu × 10P1S geweigerd; HiCap × 10P1S geweigerd zolang O-33 open is. Een profielnaam bewijst niet dat er geen accu of lader aan hangt (S-20). | `test_single_bypass_resistor_across_the_source`, `test_resistor_verdict_is_not_a_path_verdict`, `test_single_cell_strings_are_source_dependent` |
+| TS-MCB-10 | P | De MCB vergelijkt de CH11-stroom bij **elk** commando met de verwachting, ook bij alles uit; een afwijking → stop, zoemer, melding. Dit is de enige detectie van een korte D101 (S-28) en van een vastgeleidende LOAD achter een BYPASS (S-16). | nog geen test: drempel hangt af van het lage meetbereik (TS-CH11-02, O-56); firmware, fault-injectie proto |
+| TS-MCB-11 | P | "Alle gezonde cellen aan" (O-33 route b) is geen veiligheidsfunctie: heft nooit een stop op, draait niet na HC-1 of met een geblokkeerde interlock, en telt niet mee in de toelating (SFMEA bevinding 9). | `test_o33_ten_cells_do_not_lower_the_initial_power` (onderbouwing), firmware |
+| TS-MCB-12 | P | UI via USB-serieel naar een PC; testprofielen draaien op de MCB. Hostverlies = verlopen sessie: afbreken, geen automatische hervatting, een nieuwe sessie begint bij de precheck (hangt af van N-3; S-21). | firmware |
+| TS-MCB-13 | P | Service: een communicatietest met alleen 24 V en een USB-RS485-adapter, apart van de functietest met bekende last en bekende isolatieweerstand. | proto |
+| TS-MCB-14 | P | MSP als uitbreiding open houden: een interlockingang, een connector op de MCB en ruimte in de kast; geen MSP-elektronica in deze bestelling (hangt af van D-01). | review |
+| TS-MCB-15 | P | MCB alleen op `SYS_GND` (USB inbegrepen); geen galvanische verbinding met `ISO_GND_11` behalve via de isolator. MCB en CH11-print zijn los te testen en los te vervangen; gecodeerde, vergrendelde connectoren (S-25). | review, ERC |
+| TS-CH11-01 | P | Stroom, hoog bereik: ±400 A piek, gesynchroniseerd met de cellen (TS-SYS-03). Shunt in de DUT−-busbar aan de DUT-zijde van de scheider; dimensionering op 279,8 A DC / 395,7 A piek zonder MSP. | `test_bank_current_without_msp`, `test_ch11_single_shunt_needs_microvolt_resolution` |
+| TS-CH11-02 | P | Stroom, topologietest: ≤ 3 A met σ ≈ 40 mA (TS-VER-07); het dynamisch bereik met één shunt is 80 dB. Keuze volgens N-2 (open): eerst de RD6006-uitlezing meten (O-56), terugval een aparte shunt als DNP. | `test_ch11_dynamic_range_is_80_db`, meting O-56 |
+| TS-CH11-03 | P | DUT-spanning: DC, RMS en piek apart beoordeeld (TS-SAFE-10), meetbereik met marge boven 22,6 V. | `test_arm_check_separates_dc_rms_and_peak` |
+| TS-CH11-04 | P | Geldigheid vóór elk oordeel: ruwe nulpuntcontrole vóór de auto-zero, eindige waarden, volledige set; U én I per masker tegen de voorspelling (CA-51). | `test_verification_rejects_a_dead_or_offset_ch11` |
+| TS-CH11-05 | P | Na een bronwissel opnieuw nulpunt, bronspanning (T-11) en isolatie (T-13); na een patchwijziging vervalt de verificatie. | firmware |
+| TS-CH11-06 | P | IMD: schakelbare brug DUT+/DUT− ↔ CHASSIS met zelftest op een bekende weerstand bij elk armen (TS-SAFE-02/09). Drempel en dekking van zwevende segmenten nog open (O-57). | proto |
+| TS-CH11-07 | P | CH11 en IMD op `ISO_GND_11` (hangt af van D-10), met een geïsoleerde voeding en datalink naar de MCB; IMD_OK actief hoog via de isolator naar de interlock. | review, ERC |
+| TS-CH11-08 | P | Het gedeelde domein apart beproeven: referentieverschuiving terwijl de link geldige frames levert, stilstaande data, open Kelvin-draad (S-13). | NEEDS-MEASUREMENT (O-59) |
+| TS-CH11-09 | P | Geen galvanisch pad van `ISO_GND_11` naar USB of `SYS_GND`; de aansluiting van de RD6006 en zijn retour via USB of netaarde worden in het schema gecontroleerd (O-60). | review |

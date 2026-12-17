@@ -114,12 +114,14 @@ def verify_for_release(
     n: int,
     ts: TestSetup,
     tol: Tolerance,
-    session_ids: list | None = None,
+    session_ids: list,
+    current_session,
 ) -> list[str]:
     """Gate for power release (TS-VER-01/02/05): the received plan must be the full structured set.
 
     verify() also accepts partial plans for experiments; release does not. All-off first, every one of the
-    2n + 2 structured masks exactly once, all from the same test session (review PR #4, CA-51).
+    2n + 2 structured masks exactly once, and every received record tagged with the controller's *current*
+    session id (CA-57, CA-58). Missing, empty, mixed or uniformly stale session tags block release.
     """
     required = structured_masks(n)
     issues = []
@@ -133,8 +135,10 @@ def verify_for_release(
         issues.append(f"missing masks: {sorted(missing)}")
     if extra:
         issues.append(f"unexpected masks: {sorted(extra)}")
-    if session_ids is not None and (len(session_ids) != len(mask_ids) or len(set(session_ids)) != 1):
-        issues.append("measurements are not from one test session")
+    if current_session is None or current_session == "":
+        issues.append("no valid current session id")
+    elif session_ids is None or len(session_ids) != len(mask_ids) or any(s != current_session for s in session_ids):
+        issues.append("measurements are not all from the current test session")
     if issues:
         return issues
     return verify(expected, data, mask_ids, n, ts, tol)

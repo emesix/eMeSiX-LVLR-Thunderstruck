@@ -3,6 +3,7 @@
 Only interface arithmetic against the frozen LC200 RC2 and the requirements; no component selection.
 """
 
+import math
 from dataclasses import dataclass
 
 
@@ -78,3 +79,43 @@ def residual_path_verdict(
     if e_element_max is None:
         return "open"
     return "permitted" if src.energy * r_element / r_path <= e_element_max else "refused"
+
+
+def residual_path_verdict_full(resistor_verdict: str, elements_qualified: dict[str, bool]) -> str:
+    """Verdict for a whole fault path, not just its resistor (third review PR #4, CA-59).
+
+    residual_path_verdict and safety.single_cell_string_verdict judge the resistor only. A path is 'permitted'
+    only if the resistor is and every other element in it (body diode, shunt, shorted TVS, copper, contacts) is
+    qualified for the same profile; an unqualified element keeps the path 'open' (= refused until proven).
+    """
+    if resistor_verdict == "refused":
+        return "refused"
+    if not all(elements_qualified.values()):
+        return "open"
+    return resistor_verdict
+
+
+def hicap_into_cells(v0: float, c: float, r_each: float, n_res: int = 2, p_rated: float = 100.0, n_cells: int = 1):
+    """O-33 reference profile: an ideal capacitor discharging into n_cells identical LC200 loads (n_res parallel).
+
+    Purely ohmic, equal resistors, no ESR, FET, diode or cable losses (third review PR #4). Per resistor: P0 = v0^2/R
+    regardless of n_cells; more cells only shorten the pulse. Returns per-resistor values and the voltage time
+    constant tau.
+    """
+    tau = (r_each / n_res) / n_cells * c
+    p0 = v0**2 / r_each
+    return {
+        "tau": tau,
+        "p0_per_resistor": p0,
+        "t_above_rated": tau / 2 * math.log(p0 / p_rated) if p0 > p_rated else 0.0,
+        "e_per_resistor": p0 * tau / 2,
+        "charge": c * v0,
+    }
+
+
+def diode_energy_bound(c: float, v0: float, vf_max: float) -> float:
+    """Upper bound of the energy in a series diode while a capacitor discharges through it: E <= VF_max * C * v0.
+
+    vf_max must come from the datasheet over the current and temperature range (VERIFY); not filled in here.
+    """
+    return vf_max * c * v0
