@@ -35,6 +35,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   CAP-cel alleen na gemeten stap V_DA − V_B + ontlaadweerstand; BNC's geïsoleerd (IMD meet tegen CHASSIS, mantel = PE);
   V2 = trend pluspad, `contact_state` vraagt meetstroom; fasekalibratie nooit op de eigen bank; RLC-stroom apart begrensd;
   RS-485 arm C: 161 mV < 200 mV → segment per arm (O-67). Open: systeembus, O-65 (voorstel 10/100 kHz), O-67.
+- **Componentselectie MCB deel 1 (HW-020, 17-12):** voorlopige keuzes uit HW-019 aangenomen als P; MCU-voorstel
+  STM32G0B1CBT6 (DS13560: 6 USART met DE, USB FS crystal-less; C2847904, 1 178 op voorraad); SP3485/TPS709/B2412S
+  hergebruikt van de LC200. Deel 2: voedingsboom, eFuses, buffers, SATA-geslacht (tegen echte kabel), TVS ≥ 26,4 V.
 - **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
   koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
   verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in
