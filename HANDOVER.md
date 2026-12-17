@@ -41,6 +41,11 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Vijfde review (17-12, CA-69…72):** PA1-conflict USART2_DE/USART4_RX → proefindeling USART1/2/3 armen, USART6
   systeembus, USART5 reserve (HW-020 §2.1); G070/G0B1K alleen herontwerpoptie; ontbrekende arm C blokkeert herstel nu;
   CAP-grenzen eindig en positief; TS-MCB-06 per O-67-variant. RD6006 voorlopig apart via USB.
+- **Zesde ronde (17-12):** SATA-tekst gecorrigeerd (uitgangen parallel, adergroepen gescheiden); fancontroller zelfstandig,
+  tacho optioneel; HW-017 §9: drie printen + scope-piggyback optioneel, prioriteitentabel, O-33 parallel.
+- **HW-020 deel 2 (§5):** alleen 3V3 (224 mA) via LMR38010; ingang AO4485 + SMBJ28A (TVS-datasheet VERIFY);
+  4 × TPS27S100B (armen A/B/C + piggyback, 0,71–1,27 A, IMON via deler, foutniveau ≤ 3,27 V); 2 × SN74LVC08 voor
+  interlock + heartbeat-AND, LOOP_OK als draadlus door STOP/hulpcontact; R_out 330 Ω; trigger DNP met LC200-onderdelen.
 - **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
   koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
   verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in

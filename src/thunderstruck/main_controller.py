@@ -236,3 +236,45 @@ def cap_close_allowed(v_step: float | None, r_path_min: float | None, i_max: flo
 def bleed_time(c: float, r_bleed: float, v0: float, v_safe: float) -> float:
     """Time for a passive bleeder to bring a capacitor from v0 to v_safe."""
     return r_bleed * c * math.log(v0 / v_safe)
+
+
+# --- HW-020 part 2: MCB periphery -----------------------------------------------------------------------------
+# TPS27S100B high-side switch per arm (TI SLVSE42B, checked 17-12-2026)
+HSS_V_ILIM_TH = 1.233  # VERIFY checked: VIMON(th), table 6.5
+HSS_K_ILIM = 2000.0  # VERIFY checked: K(ILIM)
+HSS_K_IMON = 500.0  # VERIFY checked: K(IMON)
+HSS_ILIM_TOL_WARM = 0.20  # VERIFY checked: external current-limit accuracy, Ilimit >= 0.5 A, 25..150 degC
+HSS_ILIM_TOL_COLD = 0.28  # VERIFY checked: idem, -40..25 degC
+HSS_V_IMON_FAULT_MAX = 4.9  # VERIFY checked: VIMON(H) max in fault mode
+HSS_V_ABS_TRANSIENT = 48.0  # VERIFY checked: supply, transients < 400 ms
+MCU_V_PIN_MAX = 3.6  # ASSUME 3V3 + 0.3 V for a TT_a pin; check per pin in DS13560 before layout
+
+
+def hss_r_ilim(i_limit: float) -> float:
+    """R_ILIM for a TPS27S100 external current limit (datasheet eq. 2)."""
+    return HSS_V_ILIM_TH * HSS_K_ILIM / i_limit
+
+
+def hss_limit_band(r_ilim: float, tol: float = HSS_ILIM_TOL_COLD) -> tuple[float, float]:
+    """Worst-case current-limit band for a given R_ILIM."""
+    i = HSS_V_ILIM_TH * HSS_K_ILIM / r_ilim
+    return i * (1 - tol), i * (1 + tol)
+
+
+def imon_adc_voltage(i_load: float, r_top: float, r_bottom: float) -> float:
+    """Voltage at the ADC pin: IMON current into a divider r_top + r_bottom to SYS_GND, tapped at r_bottom."""
+    return i_load / HSS_K_IMON * r_bottom
+
+
+def imon_fault_adc_voltage(r_top: float, r_bottom: float) -> float:
+    """In fault mode IMON is pulled up to VIMON(H): the divider must keep the ADC pin below its maximum."""
+    return HSS_V_IMON_FAULT_MAX * r_bottom / (r_top + r_bottom)
+
+
+def rail_budget(loads: dict[str, float]) -> float:
+    """Sum of the currents on one rail."""
+    return sum(loads.values())
+
+
+def buck_input_current(v_out: float, i_out: float, v_in: float, efficiency: float) -> float:
+    return v_out * i_out / (efficiency * v_in)

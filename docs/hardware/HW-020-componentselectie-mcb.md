@@ -1,6 +1,6 @@
 # HW-020 — Componentselectie hoofdcontroller (MCB), deel 1: kern (17-12-2026)
 
-**Status: VOORSTEL (P).** Werkt de voorlopige keuzes uit van HW-019: een RS-485-segment per arm (O-67), een systeembus
+**Status: VOORSTEL (P).** Deel 2 (randschakelingen) staat in §5. Werkt de voorlopige keuzes uit van HW-019: een RS-485-segment per arm (O-67), een systeembus
 (RS-485 #2), meetband 10 kHz gekalibreerd en 100 kHz als ontwerpdoel (O-65), plus de vier extra's. Vincent kan elk
 daarvan omgooien. Voorraad: JLCPCB-API op 17-12-2026. **Voorraad verschuift dagelijks: opnieuw ophalen vlak vóór de
 bestelling.** Aantal MCB's: 2 prototypes + 1 reserve (ASSUME, bestelbesluit Vincent).
@@ -71,8 +71,24 @@ De indeling van ChatGPT hieronder heb ik zelf nagelopen tegen DS13560 tabel 12 (
 - **Al in huis (HW-006 §1):** drie grote GoodWe-spoelen; DC-link-, elektrolytische, film- en X/Y-condensatoren;
   stroomsensoren (type en geschiktheid onbekend); scheider GHX5-32P (niet gekwalificeerd voor de hoofdstroom); een
   gekochte fancontroller (type onbekend). Alles nog ongekarakteriseerd (M-DON-1…9).
-- **SATA-splitter:** geslacht van de ingang nog onbevestigd. Bij de controle ook nagaan dat **alle vijf adergroepen
-  werkelijk gescheiden** zijn (geen doorverbonden RS-485 of heartbeat tussen de uitgangen).
+- **SATA-splitter (gecorrigeerd, zesde ronde; conform HW-010 §2a):** binnen één kabelarm zijn de vijf uitgangen
+  **juist parallel** verbonden: elke ader loopt naar alle uitgangen. Wat gescheiden moet zijn, zijn de **vijf
+  adergroepen onderling**:
+
+  | SATA-pinnen | Functie |
+  |---|---|
+  | 1–3 | RS485_A |
+  | 4–6 | RS485_B |
+  | 7–9 | AUX24 |
+  | 10–12 | SYS_GND |
+  | 13–15 | HEARTBEAT |
+
+  Vooral de twee oorspronkelijke massagroepen (4–6 en 10–12) mogen nergens onderling verbonden zijn, niet in de kabel
+  en niet in een stekker. Mijn eerdere zin haalde parallelle uitgangen en gescheiden groepen door elkaar.
+  Het **geslacht van de ingang blijft VERIFY** tot fysieke controle.
+- **Fancontroller:** uitgangspunt is een **zelfstandige commerciële temperatuurregeling** met eigen sensor. De MCB
+  regelt niets; hij levert 24 V via een eigen zekering (TS-MCB-07) en heeft een **optionele tacho-ingang** (DNP-baar).
+  Exact type VERIFY.
 
 ## 3. Nog te kiezen in deel 2
 - **Voedingsboom:** 24 V → 5 V/3V3 (buck), stroombudget MCB + heartbeatbuffers + zoemer.
@@ -85,8 +101,137 @@ De indeling van ChatGPT hieronder heb ik zelf nagelopen tegen DS13560 tabel 12 (
 - **STOP, trigger-BNC (geïsoleerd in het paneel), zoemer, tacho-ingang.**
 - **Voorraad van alles opnieuw ophalen** en vastleggen als snapshot, zoals bij de LC200 (`bom_rc2.py`).
 
+## 5. Deel 2: randschakelingen (17-12-2026, P)
+
+Ontwerpregel (Vincent): per nieuwe BOM-regel staat erbij welke functie die oplevert en of bestaande hardware het al kan.
+Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
+`test_arm_switch_current_limit_stays_above_the_worst_arm`, `test_imon_divider_reads_the_arm_and_survives_the_fault_level`,
+`test_heartbeat_output_worst_case_with_330_ohm`). Voorraad: JLCPCB-API 17-12-2026.
+
+### 5.1 Voedingsboom: alleen 3V3
+
+- **De MCB heeft geen 5 V nodig.** MCU, SP3485, logica en de heartbeat werken op 3V3. De meet-piggyback krijgt 24 V via
+  de systeembuskabel en maakt zijn eigen geïsoleerde voeding. De zoemer en de fancontroller hangen aan 24 V.
+- **Budget 3V3: 224 mA** (MCU 30 mA, 4 × SP3485 40 mA zendend, 4 biasnetwerken, 3 heartbeatarmen, LED's en logica;
+  aannames gemarkeerd in de test). Uit 24 V bij 80 % rendement: ~39 mA.
+- **Waarom geen LDO:** 20,7 V × 0,224 A = 4,6 W. Ook de TPS709 van de LC200 kan dit niet (150 mA).
+- **Buck: LMR38010SDDAR** (C5219310, 7 546 op voorraad, ~$0,42). TI SNVSC73B:
+  - 4,2–80 V in, 85 V abs. max., 1 A, synchroon (geen vangdiode), interne compensatie, VREF 1,0 V ±1 %;
+  - variant S = PFM met spread spectrum, F = FPWM zonder; voor de MCB volstaat S;
+  - HSOIC-8 met PowerPAD: met de hand te vervangen (repareerbaar), anders dan QFN-alternatieven.
+- **Overwogen en afgewezen:** TPS560430/LMR51420 (36 V, te weinig marge boven de TVS), TPS54360B (3,5 A, externe
+  compensatie en vangdiode: meer onderdelen), LMR36006 (QFN, weinig voorraad).
+
+### 5.2 24 V-ingang: ompoling en overspanning
+
+| Functie | Onderdeel | LCSC | Voorraad | Bron |
+|---|---|---|---|---|
+| Ompoolbeveiliging (P-FET in de plusleiding, gate via zener) | AO4485 | C51499 | 28 034 | AOS: V_DS −40 V, V_GS ±20 V, R_DS(on) < 15 mΩ bij −10 V |
+| Gate-klem 10 V | BZT52C10 | C173431 | 118 233 | zener, generiek |
+| Overspanning (na de FET) | SMBJ28A (Littelfuse) | C178227 | 27 325 | **VERIFY: datasheet op 17-12 niet bereikbaar** |
+| Ingangszekering | traag, ~3 A, houder of SMD | — | — | waarde na het 24 V-budget van de armen en de fan |
+
+- **Waarom een P-FET en geen diode:** ~2,5 A totaal; een Schottky kost 1,25 W, de FET < 0,1 W.
+- **Waarom de TVS ná de FET:** bij ompoling ziet alleen de FET de negatieve spanning (≤ 26,4 V < 40 V). Een
+  unidirectionele TVS vóór de FET zou in doorlaat de voeding kortsluiten.
+- **Eis aan de TVS (nog te controleren in de datasheet):** V_RWM ≥ 26,4 V (CA-50) en de klemspanning bij de verwachte
+  piek ≤ 48 V, de transiëntgrens van de TPS27S100 (< 400 ms). Pas na de datasheetcontrole gebruiken.
+
+### 5.3 Schakelbare zekering per uitgang: TPS27S100BPWPR
+
+- **Onderdeel:** TPS27S100BPWPR (C2680365, 2 010 op voorraad, ~$1,17), HTSSOP-14. TI SLVSE42B:
+  - 3,5–40 V, 48 V transiënt < 400 ms; 80 mΩ; EN 3,3 V-compatibel;
+  - instelbare stroomgrens 0,5–6 A met R_ILIM = 1,233 V × 2000 / I; nauwkeurigheid ±20 % (warm), ±28 % (koud);
+  - **variant B:** analoge stroommonitor IMON = I/500, ±5 % vanaf 0,1 A. Variant A heeft alleen een foutvlag.
+- **Vier stuks:** arm A, arm B, arm C en de voeding van de meet-piggyback.
+- **Wat het oplevert** (Self-Diagnosing, Repairable):
+  - een arm met kortsluiting gaat alleen uit; de andere werken door (TS-MCB-01);
+  - de power cycle van TS-MCB-04 kan per arm vanuit de MCB, zonder aan de kabels te komen;
+  - stroom per arm terugmeten: een ontbrekende, extra of defecte module valt op (tegen de discovery);
+  - een piggyback die hangt, kan opnieuw worden opgestart.
+- **Kan het met bestaande hardware?** Een gewone zekering per arm geeft alleen de eerste functie, zonder terugmelding.
+- **Instelling:** R_ILIM = 2,49 kΩ → 0,71–1,27 A over de hele tolerantie; altijd boven de 0,55 A van een volle arm.
+- **IMON naar de ADC:** deler 499 Ω + 1 kΩ naar SYS_GND, aftak op de 1 kΩ:
+  - 0,55 A → 1,10 V; bovenkant stroomgrens → 2,54 V; ~0,4 mA per ADC-stap;
+  - **valkuil:** bij een fout trekt de TPS27S100 IMON naar 4,3–4,9 V. Met deze deler komt er maximaal 3,27 V op de
+    ADC-pin, onder de 3,6 V (MCU_V_PIN_MAX, ASSUME: per pin controleren). Een fout is dus te onderscheiden van elke
+    lineaire meting.
+- EN met pull-down: een MCU in reset laat alle uitgangen uit. DIAG_EN aan een GPIO.
+
+### 5.4 Heartbeat-uitgangen en hardware-interlock
+
+- **Logica: 2 × SN74LVC08ADR** (C468253, 53 820 op voorraad, ~$0,07), SOIC-14 (te vervangen met de bout). 8 AND-poorten,
+  één BOM-regel:
+
+  | Poort | Ingangen | Uitgang |
+  |---|---|---|
+  | 1 | IMD_OK · LEK_OK | ILK1 |
+  | 2 | ILK1 · MSP_OK (reserve; 0 Ω naar 3V3 zolang er geen MSP is, D-01) | ILK2 |
+  | 3 | ILK2 · LOOP_OK | **ILK_OK** (teruglezing naar de MCU) |
+  | 4–6 | ILK_OK · HB_x van de MCU-timer | HEARTBEAT_A/B/C via R_out |
+  | 7–8 | reserve, ingangen naar SYS_GND | — |
+
+- **LOOP_OK** is een draadlus van 3V3 in serie door het verbreekcontact van de STOP-knop, het hulpcontact van de
+  scheider (D-06) en een DNP-testjumper, met een pull-down aan het eind. Een draadbreuk of een ontbrekende stekker geeft
+  laag. Geen elektronica nodig.
+- **Default laag:** elke ingang heeft een pull-down (100 kΩ). Wat er niet is, schakelt uit. SN74LVC08A: VIH 2 V,
+  ingangen tot 5,5 V.
+- **Waarom een statisch hoog niets doet:** de LC200 heeft een ladingspomp op HEARTBEAT; alleen een toggelend signaal
+  geeft HB_OK. Een AND-uitgang die vastzit (hoog of laag) schakelt dus uit.
+- **R_out = 330 Ω** (0805):
+  - in het slechtste geval 2,36 V op de module-ingang (> 2,0 V van de CA-IS3742);
+  - kortsluiting naar SYS_GND: 10 mA, binnen de 24 mA van de LVC;
+  - een kortsluiting op AUX24 kan in de kabel niet direct (HEARTBEAT ligt alleen naast SYS_GND, HW-010 §2a). Bij een
+    dubbele fout brandt R_out door als zekering; te bevestigen op het prototype.
+- **Teruglezing (TS-MCB-02):** ILK_OK en elke HEARTBEAT na R_out via 10 kΩ naar een GPIO. Vóór elk armen forceert de
+  MCU elke ingang apart en controleert alle drie de uitgangen.
+
+### 5.5 STOP, zoemer, tacho, trigger
+
+| Functie | Uitvoering | Nieuwe BOM-regel? | Prioriteit |
+|---|---|---|---|
+| STOP | gekochte paddenstoelknop met mechanische vergrendeling, verbreekcontact in LOOP_OK; tweede contact (indien aanwezig) naar een GPIO | alleen connector | nu |
+| Zoemer | gekochte 24 V-paneelzoemer via een low-side FET **AO3400A** (C20917, **basic**, 1,35 M) met vrijloopdiode | nee (basic) | voorstel |
+| Fan-tacho | optioneel: connector, 10 kΩ pull-up naar 3V3, serieweerstand naar een timer-ingang; DNP-baar | nee | reserveren |
+| Fan-voeding | 24 V via een eigen zekering, de commerciële regeling regelt zelf | nee | nu |
+| BNC-trigger | voorbereid, DNP: kanaal van een **CA-IS3742LN** (LC200), geïsoleerde zijde gevoed door **B2412S** + **TPS70933** (LC200), 50 Ω serie naar een geïsoleerd gemonteerde paneel-BNC (O-66) | nee (hergebruik) | voorbereiden |
+
+- AO3400A (AOS): V_DS 30 V, V_GS(th) max 1,45 V, R_DS(on) < 48 mΩ bij 2,5 V. Geschikt voor 3V3-sturing. De
+  vrijloopdiode houdt V_DS onder 30 V bij 26,4 V AUX.
+- Bankspanningsindicatie en NTC's op de verbindingen horen bij de vermogensprint/piggyback A (ander massadomein),
+  niet bij de MCB.
+
+### 5.6 USB en overige
+
+- **USB-C:** TYPE-C-31-M-12 (C165948, 167 881) + ESD **USBLC6-2SC6** (C2687116, 116 575) + 2 × 5,1 kΩ CC. Zonder
+  kristal: HSI48 met CRS levert de USB-klok (DS13560). USB-massa = SYS_GND = pc-aarde: zie O-60 en HW-017 §3.
+- **SWD:** 2 × 5 1,27 mm-header zoals op de LC200.
+
+### 5.7 Nieuwe BOM-regels tegenover deel 1
+
+| Regel | Waarom nodig | Bestaand alternatief? |
+|---|---|---|
+| LMR38010SDDAR + spoel | 3V3 uit 24 V zonder 4,6 W warmte | nee |
+| AO4485 + BZT52C10 | ompoolbeveiliging (TS-MCB-07) | nee |
+| SMBJ28A | overspanning 24 V (VERIFY) | SMAJ15A/SMCJ26CA van de LC200 te laag |
+| TPS27S100BPWPR | zekering + schakelen + stroom per uitgang | gewone zekering: alleen de eerste functie |
+| SN74LVC08ADR | interlock en heartbeat-AND (TS-MCB-02) | nee |
+| TYPE-C + USBLC6 | USB naar de pc (N-3) | nee |
+| AO3400A | zoemer | basic part, geen opslag |
+
+Hergebruik zonder nieuwe regel: SP3485 (4×), CA-IS3742LN, B2412S, TPS70933, 0603-passieven.
+
+### 5.8 Open punten deel 2
+
+- SMBJ28A-datasheet controleren (V_BR min, V_C bij I_PP).
+- Pinrating van de SATA-connector en het geslacht van de splitteringang (VERIFY, fysiek).
+- Spoel en condensatoren van de LMR38010 kiezen volgens SNVSC73B §9 (frequentie, L, C_OUT).
+- 24 V-budget van fan en piggyback (typen VERIFY) → ingangszekering.
+- Resetniveaus van alle EN-, DE- en heartbeatpinnen vóór de layout (§2.1).
+
 ## 4. Bronnen
 - STMicroelectronics, DS13560 Rev 6, STM32G0B1xB/xC/xE datasheet: voorpagina, tabel 2 (features), tabel 9 (USART),
   tabel 12 (pennen), tabellen 13/15/16 (alternatieve functies).
 - ST AN5969, migratie tussen STM32G0 en STM32C0.
+- TI SNVSC73B (LMR38010), SLVSE42B (TPS27S100), SN74LVC08A-datasheet; AOS AO4485 en AO3400A (17-12-2026).
 - JLCPCB-componentdatabase, opgevraagd 17-12-2026 (voorraad en LCSC-nummers hierboven).

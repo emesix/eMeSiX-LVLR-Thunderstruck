@@ -349,3 +349,49 @@ def test_25_mm2_still_fine_with_two_rlc_cells():  # HW-018 §5 RLC note: no bigg
     i = math.hypot(M.rms_current_from_cooling(100, R_BANK_MIN), 2 * 28.0)  # 2 RLC cells at 28 A (VM-001 C-1)
     assert i == pytest.approx(69.9, abs=0.1)
     assert i**2 * M.busbar_resistance(25, 0.3) == pytest.approx(1.0, abs=0.05)  # W in a whole bar
+
+
+# --- HW-020 part 2 -----------------------------------------------------------------------------------------------
+ARM_I_WORST = 0.55  # REQ HW-010 §2a: worst case per arm of 1-in-5
+
+
+def test_arm_switch_current_limit_stays_above_the_worst_arm():  # HW-020 §5.3
+    r = M.hss_r_ilim(1.0)
+    assert r == pytest.approx(2466, abs=1)
+    lo, hi = M.hss_limit_band(2.49e3)  # E96 value
+    assert lo == pytest.approx(0.713, abs=0.001) and hi == pytest.approx(1.268, abs=0.001)
+    assert lo > ARM_I_WORST  # cold, worst tolerance: still no false trip on a full arm
+    assert hi < 3.0  # 18 AWG and the SATA contacts see at most this before the switch limits (pin rating VERIFY)
+
+
+def test_imon_divider_reads_the_arm_and_survives_the_fault_level():  # HW-020 §5.3
+    r_top, r_bot = 499.0, 1e3
+    assert M.imon_adc_voltage(ARM_I_WORST, r_top, r_bot) == pytest.approx(1.10, abs=0.01)
+    assert M.imon_adc_voltage(1.268, r_top, r_bot) == pytest.approx(2.54, abs=0.01)  # top of the limit band
+    assert (1.268 / M.HSS_K_IMON) * (r_top + r_bot) < 4.0  # inside VIMON(lin)
+    v_fault = M.imon_fault_adc_voltage(r_top, r_bot)
+    assert v_fault == pytest.approx(3.27, abs=0.01) and v_fault < M.MCU_V_PIN_MAX
+    assert v_fault > 2.54  # fault level is distinguishable from any linear reading
+    lsb = 3.3 / 4096 / r_bot * M.HSS_K_IMON
+    assert lsb == pytest.approx(0.40e-3, abs=0.01e-3)  # A per ADC count
+
+
+def test_mcb_3v3_budget_and_24v_input():  # HW-020 §5.1
+    loads = {
+        "mcu": 30e-3,  # ASSUME: DS13560 table 28 gives 9.7 mA max core at 64 MHz; margin for USB, GPIO, ADC
+        "rs485": 4 * 40e-3,  # ASSUME as lc200_rev_a i_tx: 4 SP3485 all driving a doubly terminated segment
+        "bias": 4 * 3.3 / (2 * 390 + 60),  # one failsafe-bias network per segment (390 Ohm, test above)
+        "heartbeat": 3 * M.HeartbeatArm().i_source(330.0),
+        "leds_logic": 15e-3,  # ASSUME
+    }
+    i = M.rail_budget(loads)
+    assert i == pytest.approx(0.224, abs=0.002)
+    assert i < 0.5 * 1.0  # LMR38010: 1 A, keep 50 % margin
+    assert M.buck_input_current(3.3, i, 24.0, 0.80) == pytest.approx(0.0385, abs=0.0005)  # efficiency ASSUME
+
+
+def test_heartbeat_output_worst_case_with_330_ohm():  # HW-020 §5.4, TS-MCB-01
+    arm = M.HeartbeatArm(v_source=3.0)  # 3V3 low end plus LVC VOH drop (ASSUME, SN74LVC08A VOH table)
+    v = arm.v_module_input(330.0 * 1.01)
+    assert v == pytest.approx(2.36, abs=0.01) and v > CA_IS3742_VIH
+    assert arm.i_short(330.0 * 0.99) < 24e-3  # SN74LVC08A IOH/IOL rating 24 mA at 3 V

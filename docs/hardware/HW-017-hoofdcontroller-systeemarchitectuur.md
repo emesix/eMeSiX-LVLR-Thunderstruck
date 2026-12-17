@@ -386,12 +386,37 @@ voldoende? Dat beslist Vincent. Het is geen ontwerpwijziging aan de LC200.
 
 ## 9. Planning naar 16-01-2027
 
+**Bijgewerkt 17-12 (na HW-019).** Niet meer twee printontwerpen, maar **drie noodzakelijke en één optioneel**:
+
+| # | Print | Massadomein | Status richting 16-01 |
+|---|---|---|---|
+| 1 | Hoofdcontroller (MCB) | `SYS_GND` | nu ontwikkelen |
+| 2 | Vermogensprint (shunt, Kelvin-taps, delers, IMD-bruggen, LEM-connectoren) | hoogstroompad | nu ontwikkelen |
+| 3 | Meet-piggyback A (V1–V5, S1/S2, IMD-schakeling, ADC, MCU, IMD_OK/LEK_OK) | `ISO_AGND`/`ISO_DGND` | nu ontwikkelen |
+| 4 | Scope-piggyback B (geïsoleerde BNC-uitgangen) | eigen ISO-domein | **optioneel, later**; vermogensprint houdt de connector vrij |
+
+Prioriteiten (Vincent via ChatGPT, 17-12):
+
+| Onderdeel | Prioriteit |
+|---|---|
+| Hoofdcontroller, vermogensprint, meet-piggyback A | nu ontwikkelen |
+| STOP en hardware-interlock | nu uitwerken |
+| NTC's op de verbindingen, bankspanningsindicatie | meenemen als voorstel |
+| BNC-trigger | voorbereiden (aansluiting en isolatie, onderdeel optioneel bestukt) |
+| Scope-piggyback B | later |
+| Elektronische MSP | alleen aansluiting reserveren, afhankelijk van O-33 |
+| RLC | arm C voorbereiden, kwalificatie later |
+| Display en wifi | later |
+
+**O-33 loopt parallel.** De startmotorproef met de HiCap is de reden dat dit instrument er is. Het profielbesluit
+(HiCap × 10P1S) blijft bij Vincent; het onderzoek gaat door naast het printwerk en houdt de MSP-aansluiting open.
+
 | Week | Werk | Klaar als |
 |---|---|---|
-| 51 (t/m 20-12) | dit document, SFMEA-001, beslispakket | besluiten D-01/09/10/14, N-1…N-4 |
-| 52 (21–27-12) | requirements TS-MCB-*/TS-CH11-*, rekenwerk + tests, componentselectie (datasheet + LCSC-voorraad) | VERIFY-waarden gecontroleerd |
-| 1 (28-12…3-1) | KiCad-schema's (generator zoals LC200), ERC 0/0, schemareview | review afgerond |
-| 2 (4…10-1) | layout + routing beide printen, DRC/pariteit 0/0/0, fab-pakket | delta-review |
+| 51 (t/m 20-12) | dit document, SFMEA-001, HW-018/019, componentselectie MCB (HW-020) | MCB-BOM met gecontroleerde datasheets en voorraad |
+| 52 (21–27-12) | componentselectie vermogensprint en meet-piggyback A; MCB-schema (generator zoals LC200) | VERIFY-waarden gecontroleerd |
+| 1 (28-12…3-1) | schema's vermogensprint en piggyback A, ERC 0/0, schemareview alle drie | review afgerond |
+| 2 (4…10-1) | layout + routing van de drie printen, DRC/pariteit 0/0/0, fab-pakket | delta-review |
 | 11…15-1 | JLCPCB-offerte + DFM, voorraad opnieuw ophalen, fabricageakkoord Vincent | — |
 | 16-01 | bestelling (alleen op opdracht van Vincent) | — |
 
