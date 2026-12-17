@@ -297,42 +297,22 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
    `residual_path_verdict_full` over het hele pad. Een ongekwalificeerd onderdeel houdt het pad *open*
    (`test_resistor_verdict_is_not_a_path_verdict`).
 
-### 7.1 O-33: onderzoeksrichting (opdracht Vincent 17-12)
+### 7.1 O-33: proportioneel bekeken (Vincent 17-12)
 
-**Route (a) is de onderzoeksrichting; route (b) mag aanvullend worden onderzocht; de MSP blijft als uitbreiding
-beschikbaar (D-01: aansluiting + ruimte).** Geen besluit: HiCap × 10P1S blijft geblokkeerd tot er bewijs is.
+Het instrument maakt **korte pieken**, en de temperatuur wordt **per weerstand** bewaakt (twee NTC's per module,
+TS-THERM-01/06). Een HiCap die via een vastgelopen cel leegloopt, is geen testprofiel. Het is één foutgeval, en de NTC's
+en "stroom terwijl uit" zien het.
 
-**Referentieprofiel** (ideaal, zuiver ohms, gelijke weerstanden, geen ESR, FET- of diodeverlies;
-`test_o33_single_cell_hicap_profile`): 200 F in één blijvend geleidende cel van 2 × 1,2 Ω parallel, τ = 120 s.
+De vraag is dus alleen: **overleeft één weerstand op het koellichaam die ene ontlading?** Ideaal, zuiver ohms
+(`test_o33_single_cell_hicap_profile`):
+- bij 14,4 V begint elke weerstand op 172,8 W en zakt in ongeveer 33 s onder de 100 W van de typeplaat;
+- bij 16 V is dat 213,3 W en ongeveer 45 s.
 
-| Per weerstand | 14,4 V (bedrijfsreferentie, HW-001 §5) | 16 V (bovengrens, apart te onderbouwen) |
-|---|---|---|
-| beginvermogen | 172,8 W | 213,3 W |
-| tijd boven de typeplaat (100 W) | 32,8 s | 45,5 s |
-| energie tot volledige ontlading | 10,37 kJ | 12,8 kJ |
+Het koellichaam is niet de grens: de volledige 20,7 kJ geeft ongeveer 10 K (`test_o33_heatsink_is_not_the_limit`).
 
-De normale stop bij 9 V helpt niet: de fout kan al bij het aansluiten bestaan.
-
-**Stappen voor route (a)**, goedkoopste eerst:
-1. **Pulsgegevens van het gemonteerde weerstandstype** opvragen of zoeken (overbelasting tegen tijd, O-26). Methode zoals
-   de applicatienotitie van TT Electronics over gewikkelde weerstanden onder puls- en overbelasting; de getallen moeten
-   van het werkelijke type komen.
-2. **Rekenen met dat profiel** (tijdprofiel, begin- en wikkelingstemperatuur, montage op het GoodWe-koellichaam,
-   tolerantie van R en C). Het koellichaam zelf is geen grens: 20,7 kJ is ~10 K over 2,2 kg (HW-001 §5); de wikkeling en
-   de overgang naar de behuizing zijn dat wel.
-3. **Het hele foutpad** (S-27/S-28): bodydiode van Q102 met `P(t) = I(t)·VF(I,T)` uit de datasheetkrommen, energie
-   ≤ VF·C·V₀ (≤ 2 880 C door de diode bij 14,4 V, `test_body_diode_energy_bound_is_charge_times_vf`); RS101; een korte
-   D101 en het koper `RES_LO`–`PWR_B` (O-61).
-4. **Meting** op één weerstand op het koellichaam met een geladen HiCap via een handschakelaar (TS-THERM-05), eerst bij
-   lage spanning; wikkelings- of behuizingstemperatuur loggen. Dat is werk op de werkbank, geen nieuwe print.
-
-**Route (b), aanvullend en zonder veiligheidskrediet** (SFMEA bevinding 9): bij gelijke klemspanning blijft het
-beginvermogen per weerstand 172,8 W; tien cellen verkorten alleen de tijd boven de typeplaat tot 3,3 s
-(`test_o33_ten_cells_do_not_lower_the_initial_power`), en dat alleen als ze direct en gelijk geleiden. Na een HC-1-stop
-of met een geblokkeerde interlock kan (b) niet; (b) heft een stop nooit op.
-
-**Uitwijk:** haalt het primaire profiel met (a) geen bewijs, dan komt D-01 (MSP) terug op tafel. De aansluiting op de
-MCB en de ruimte in de kast houden die weg open zonder herontwerp.
+Aantonen: de overbelastingsgegevens van het weerstandstype controleren en één keer op de werkbank meten, met de NTC's die
+er al zijn. Geen nieuwe hardware. Route (b) ("alle gezonde cellen aan") is hooguit een extraatje en telt niet als
+beveiliging. De MSP-aansluiting blijft als uitwijk.
 
 ## 8. Beslispakket voor Vincent
 
