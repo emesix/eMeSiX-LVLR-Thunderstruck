@@ -27,7 +27,10 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   weerstanden falen open of naar de behuizing, niet in kortsluiting. LEM-type open (O-62).
 - **Onderzoek stroommeting (HW-018, 17-12):** S1 hoofdstroom (shunt of LEM, blindstroom in AC: fase bepaalt alles, O-63),
   S2 verschilstroom (fluxgate-LEM om beide busbars), 3D-mal = centrering + isolatie (O-64). Inventaris van functies uit
-  de LC200-fase die nu bij de MCB horen: HW-018 §6. Vragen aan Vincent: HW-018 §7. **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  de LC200-fase die nu bij de MCB horen: HW-018 §7. Vragen aan Vincent: HW-018 §8.
+- **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
+  koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
+  verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in
   `docs/requirements.md` (status P).
 - **Wacht op Vincent:** D-01, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
   zijn concept en laten die besluiten open.

@@ -155,3 +155,23 @@ def skew_phase_deg(f: float, dt: float) -> float:
 def reactive_error(s_apparent: float, phase_error_deg: float) -> float:
     """Apparent reactive power (var) that a phase error alone creates on a purely resistive load."""
     return s_apparent * math.sin(math.radians(phase_error_deg))
+
+
+# --------------------------------------------------------------------------- busbar sizing to the heatsink (HW-018 §5)
+RHO_CU = 1.7241e-8  # ohm*m, annealed copper at 20 C (IEC 60028 reference value)
+CV_CU = 8960 * 385  # J/(m^3*K), copper density x specific heat
+
+
+def rms_current_from_cooling(p_cool: float, r_bank: float) -> float:
+    """Long-term RMS bank current the cooling allows: the bank can only shed p_cool on average."""
+    return math.sqrt(p_cool / r_bank)
+
+
+def busbar_resistance(area_mm2: float, length_m: float) -> float:
+    return RHO_CU * length_m / (area_mm2 * 1e-6)
+
+
+def busbar_pulse_rise(i: float, t: float, area_mm2: float) -> float:
+    """Adiabatic copper temperature rise for a current pulse (no cooling during the pulse: conservative)."""
+    j = i / (area_mm2 * 1e-6)
+    return RHO_CU * j**2 * t / CV_CU

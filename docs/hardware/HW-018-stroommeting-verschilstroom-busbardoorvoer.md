@@ -86,7 +86,42 @@ Uitzoeken (O-64):
 - **Controle:** isolatieweerstand bar ↔ bar en bar ↔ CHASSIS meten met de IMD-brug en een isolatietester; de
   nulverschuiving van de LEM meten met stroom door beide bars.
 
-## 5. Wat dit voor de printen betekent (voorlopig)
+## 5. Busbars: dimensioneren naar het koellichaam (Vincent 17-12)
+
+**Uitgangspunt:** het koelvermogen is 77–100 W (met ventilator). Hoge stromen zijn dus altijd korte pulsen; de startpuls
+begint rond 200 A (222 A bij 14,4 V, HW-001 §5) en zakt snel naar ~60 A. Lang duren kan alleen binnen de koeling. Een
+busbar voor 280 A continu is dus overdadig. Doel: µΩ, geen mΩ, met een goede kosten-batenverhouding.
+
+**De som** (`test_cooling_limits_the_long_term_bank_current`, `test_busbar_half_stays_in_micro_ohms`,
+`test_25_mm2_is_enough_for_pulse_and_continuous`):
+- **Continue stroom volgt uit de koeling:** I_rms = √(P_koel / R_bank). In 10P1S (0,0572 Ω, de laagste) is dat
+  **36,7 A bij 77 W en 41,8 A bij 100 W**. Andere configuraties hebben een hogere R en dus minder stroom. De busbar heeft
+  een thermische tijdconstante van minuten en ziet dus deze RMS-waarde, niet de piek.
+- **Puls, adiabatisch (geen koeling tijdens de puls, dus conservatief), 25 mm² koper:**
+  - 222 A, 10 s vol aangehouden: +3,9 K;
+  - het slechtste geval van 279,8 A gedurende 10 s, tot de firmware of de NTC stopt: +6,3 K.
+- **Continu:** 41,8 A in een hele bar van 0,3 m van 25 mm² geeft 0,36 W. Dat is niets.
+- **Weerstand per railhelft** (0,15 m, het koellichaam is ~300 mm, middenvoeding): **16 mm² 162 µΩ, 25 mm² 103 µΩ,
+  48 mm² (12 × 4) 54 µΩ.** Allemaal in de µΩ.
+- **Stroomverdeling:** een verschil van ~100 µΩ tegen 0,6 Ω per cel is < 0,02 %. De rail heeft geen invloed op hoe de
+  stroom over de modules verdeeld wordt.
+
+**Conclusie:** **25 mm² koper-equivalent is ruim genoeg**; thermisch zou zelfs 16 mm² volstaan. Meer koper koopt alleen
+nog µΩ die er niet toe doen. Neem daarom wat goedkoop en standaard te krijgen is: een degelijke **aardrail met
+voorgeboorde gaten** van ≥ 25 mm² (een gangbare 12 × 4 mm-rail is 48 mm² en dus ruim). De voorgeboorde gaten zijn de
+echte waarde: elke module zit met één schroef vast, los te nemen en te vervangen.
+
+**Waar de µΩ wél zitten: de verbindingen.** Elke schroefverbinding (module-aftakking, middenaansluiting, scheider,
+shunt) ligt in dezelfde orde als de hele railhelft (ASSUME, meten). Schone contactvlakken, het juiste aanhaalmoment en
+borging zijn belangrijker dan de doorsnede. De MCB ziet een verslechterende verbinding als restterm in de balanscontrole
+(T-14) en, bij de scheider, in de spanningsval (TS-CH11-10).
+
+**Hetzelfde principe geldt voor de rest van de keten** (voorstel, uitzoeken bij de componentkeuze):
+- de scheider, kabels en shuntmontage dimensioneren op ~42 A RMS plus de pulsen, binnen de kortstondige rating van het
+  type (VERIFY per onderdeel), niet op 280 A continu;
+- de hoofdzekering blijft gekozen op het afschakelvermogen (ADR-0004). Dat staat los van de continue stroom.
+
+## 6. Wat dit voor de printen betekent (voorlopig)
 
 | Print | Gevolg |
 |---|---|
@@ -97,7 +132,7 @@ De voeding en het uitgangstype van de LEM's liggen pas vast na de keuze. De MCB 
 sensoringang** (voeding selecteerbaar via soldeerbrug, analoge ingang met instelbare deler), zodat de print niet
 wacht op de busbarkeuze. Dat is het voorstel om 16-01 te halen.
 
-## 6. Functies uit de LC200-fase die nu bij de hoofdcontroller horen
+## 7. Functies uit de LC200-fase die nu bij de hoofdcontroller horen
 
 Alles wat in de LC200-fase optioneel, uitgesteld of "systeemniveau" was en binnen de scope valt.
 
@@ -123,7 +158,7 @@ Alles wat in de LC200-fase optioneel, uitgesteld of "systeemniveau" was en binne
 Niet overgenomen, omdat het in de LC200 zit en bevroren is: het fijne V_DS-pad (TS-DIAG-03, DNP) en de optionele NTC bij
 de FET's. De MCB gebruikt ze als ze ooit geplaatst worden; er zijn geen eisen aan.
 
-## 7. Vragen aan Vincent
+## 8. Vragen aan Vincent
 1. Klopt de interpretatie S1 (hoofdstroom, shunt of LEM) + S2 (verschilstroom, LEM)?
 2. Welk AC-frequentiebereik voor de blindstroom: alleen netfrequentie, of ook rimpel/dynamo in de kHz?
 3. Mag de MCB een generieke sensoringang krijgen, zodat de print 16-01 haalt vóórdat busbars en LEM's gekozen zijn?

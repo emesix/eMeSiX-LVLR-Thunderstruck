@@ -237,3 +237,26 @@ def test_phase_error_turns_into_false_reactive_power():  # HW-018 §2
     assert M.reactive_error(S_BANK, M.sensor_phase_deg(50, 50e3)) == pytest.approx(4.5, abs=0.1)
     assert M.reactive_error(S_BANK, 1.0) == pytest.approx(78.1, abs=0.1)  # 1 degree at 4.5 kVA
     assert M.skew_phase_deg(50, 10e-6) == pytest.approx(0.18)  # 10 us between U and I already costs 0.18 deg
+
+
+# --------------------------------------------------------------------------- HW-018 §5: busbar sized to the heatsink
+R_BANK_MIN = 0.05719  # ohm, msp.bank_r_min(with_msp=False), 10P1S
+
+
+@pytest.mark.parametrize(("p_cool", "i_rms"), [(77, 36.7), (100, 41.8)])
+def test_cooling_limits_the_long_term_bank_current(p_cool, i_rms):  # Vincent 17-12: 77-100 W
+    assert M.rms_current_from_cooling(p_cool, R_BANK_MIN) == pytest.approx(i_rms, abs=0.1)
+
+
+@pytest.mark.parametrize(("area", "r_half_uohm"), [(16, 162), (25, 103), (48, 54)])
+def test_busbar_half_stays_in_micro_ohms(area, r_half_uohm):  # 0.15 m per rail half (heatsink ~300 mm)
+    assert M.busbar_resistance(area, 0.15) * 1e6 == pytest.approx(r_half_uohm, abs=1)
+
+
+def test_25_mm2_is_enough_for_pulse_and_continuous():  # HW-018 §5
+    assert M.busbar_pulse_rise(222, 10, 25) == pytest.approx(3.9, abs=0.1)  # start pulse, 10 s held flat
+    assert M.busbar_pulse_rise(279.77, 10, 25) == pytest.approx(6.3, abs=0.1)  # worst case until the firmware stops
+    i = M.rms_current_from_cooling(100, R_BANK_MIN)
+    assert i**2 * M.busbar_resistance(25, 0.3) == pytest.approx(0.36, abs=0.01)  # W in a whole 0.3 m bar
+    r_rail = M.busbar_resistance(25, 0.15)
+    assert r_rail / 0.6 < 2e-4  # rail differences vs one 0.6 ohm cell: current sharing unaffected

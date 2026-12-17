@@ -244,7 +244,7 @@ heartbeatuitgangen (NEEDS-MEASUREMENT).
 |---|---|---|
 | Hoofdzekering | DC-afschakelvermogen ≥ 7,3 kA (accu), **≥ 9,6 kA zolang de HiCap-ESR niet gemeten is**; in DUT+ (bij AC/beide polariteiten: O-28) | U (ADR-0004, TS-PROT-08); part O |
 | DC-scheider | tweepolig, I_th boven de bankstroom hieronder, I_cw gecoördineerd met de zekering. **Zonder MSP maakt niets hem stroomloos: hij moet zijn functie als DC-lastscheider zelf aankunnen.** Een hulpcontact meldt de stand, maar bewijst niet dat hij stroomloos opent | U (TS-SAFE-06), D-06 O |
-| Busbars | bankstroom hieronder; uitvoering zie §6.1 | U (ADR-0007 §3) |
+| Busbars | gedimensioneerd naar het koellichaam (≤ 41,8 A RMS + pulsen), niet naar de bankstroom: HW-018 §5 | U (ADR-0007 §3) |
 | MSP-plek | ruimte in de kast + aansluiting op de MCB | P (D-01) |
 
 **Bankstroom zonder MSP** (gecorrigeerd na review PR #4; 278 A / 393 A was het voorbeeld mét MSP):
