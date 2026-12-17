@@ -20,8 +20,8 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
   (D-05). Hoofdgebruik 10P1S + HiCap blijft geblokkeerd tot O-33 (keuze route a/b, Vincent).
 - **Derde review (17-12) + opdracht Vincent:** vrijgavepoort eist het actuele sessiekenmerk (CA-58); S-16 gesplitst in
   S-27 (Q101 kort → bodydiode Q102) en S-28 (D101 kort → alleen CH11 ziet het), oordeel over het hele pad
-  `residual_path_verdict_full` (CA-59, O-61). **O-33 proportioneel (Vincent):** korte pieken, temperatuur per weerstand bewaakt;
-  alleen aantonen dat één weerstand één foutontlading overleeft (datasheet + werkbank), MSP als uitwijk (HW-017 §7.1, CA-60). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  `residual_path_verdict_full` (CA-59, O-61). **Bijsturing Vincent (17-12):** LC200 en weerstanden zijn een gegeven;
+  de MCB detecteert en bemiddelt (HW-017 §7, reacties R1…R5). HiCap × 10P1S is een profielbesluit (O-33, CA-60). **Concept TS-MCB-01…15 en TS-CH11-01…09** in
   `docs/requirements.md` (status P).
 - **Wacht op Vincent:** D-01, D-05, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
   zijn concept en laten die besluiten open.

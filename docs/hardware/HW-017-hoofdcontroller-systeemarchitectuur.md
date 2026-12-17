@@ -271,48 +271,39 @@ Deze posten kosten geld buiten de JLCPCB-bestelling (D-14, budget).
   verschilmeting ziet geen fout die volledig via de normale retour terugloopt (zoals een vastgelopen module); de
   IMD blijft de functie voor de eerste isolatiefout.
 
-## 7. Wat zonder MSP niet is opgelost (eerlijk restrisico)
+## 7. Detecteren en bemiddelen: wat de MCB doet per fout
 
-1. **"Alle gates uit" is niet hetzelfde als "veilig vóór menselijke interventie"** (TS-SAFE-05). Een gezonde, geopende
-   LOAD in serie onderbreekt. Een BYPASS voegt R in, en zijn shunt meet alleen de FET-tak (HW-013 §4). Er blijven paden
-   geleiden, bijvoorbeeld:
-   - één BYPASS-weerstand over de bron: tot 449 W in R (FMEA-001 L-14, `test_config_modes`);
-   - een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS: 16 V over 2 × 0,6 Ω = 13,3 A, terwijl de
-     BYPASS-shunt 0 A ziet (`test_stuck_load_in_series_with_bypass`).
+De LC200 RC2 en de weerstanden zijn een gegeven (Vincent 17-12). Ze worden niet veranderd of opnieuw beoordeeld. De taak
+van de MCB is **elke fout zien en erop reageren** met de middelen die er zijn.
 
-   Zonder centrale elektronische schakelaar kan het instrument dat niet zelf onderbreken. Beslispunt N-1: per
-   resterend pad het vermogen bij onbeperkte duur of de energie van de bron toetsen, met dezelfde regel als
-   `safety.single_cell_string_verdict` (`main_controller.residual_path_verdict`).
-2. **10P1S met de accu** blijft verboden (TS-SAFE-11, C-16).
-   **10P1S met de HiCap, het hoofdgebruik, blijft geblokkeerd zolang O-33 open is** (route a: gekwalificeerde
-   pulsenergie van één cel; route b: "alle gezonde cellen aan"; keuze Vincent). Dit is de doorslaggevende vraag van
-   route A. Blokkeert het antwoord de primaire proef, dan wordt D-01 opnieuw beoordeeld.
-3. **Een bypass stroomafwaarts** tijdens bedrijf: alleen de zekering (TS-PROT-08).
-4. **Twee enkelfouten in één LC200 die met alle gates uit blijven geleiden** (derde review PR #4, SFMEA S-27/S-28):
-   - Q101 D-S kort: stroom via RS101 en de bodydiode van Q102. RS101 ziet het.
-   - D101 kort: stroom buiten beide FET's en RS101 om. **Alleen CH11 ziet het.** Daarom vergelijkt de MCB de
-     CH11-stroom bij elk commando, ook bij alles uit, met de verwachting.
+**Middelen die de MCB heeft** (geen extra hardware):
+- **R1** per module uit via RS-485;
+- **R2** beide heartbeats stoppen (alle gates uit, hardware);
+- **R3** gezonde cellen gericht aan, om de stroom en energie van een energiebegrensde bron te verdelen;
+- **R4** zoemer en melding met een concrete handeling ("open de scheider");
+- **R5** armen blokkeren tot de oorzaak is opgeheven, en loggen.
 
-   Een gekwalificeerde weerstand maakt zo'n pad niet veilig: `residual_path_verdict` oordeelt alleen over de weerstand,
-   `residual_path_verdict_full` over het hele pad. Een ongekwalificeerd onderdeel houdt het pad *open*
-   (`test_resistor_verdict_is_not_a_path_verdict`).
+| Fout | Ziet de MCB via | Reactie |
+|---|---|---|
+| Cel geleidt terwijl uit (vastgelopen FET, S-20/S-27) | "stroom terwijl uit" van die module (RS101), CH11 ≠ verwachting, NTC-stijging van die cel | test afbreken; bij de **HiCap**: R3, de gezonde cellen aan zodat de energie verdeeld wordt en de puls korter is; bij de **accu** of een onbekende bron: R3 niet (dat verhoogt de stroom), wel R2, R4 "open de scheider", R5 |
+| Stroom buiten de FET's om (D101 kort, S-28) | alleen CH11 ≠ verwachting, ook bij alles uit | R2, R4 "open de scheider", R5; de module markeren in de registry |
+| Pad door een BYPASS-weerstand met gates uit (S-16) | CH11-stroom na "alles uit" | als hierboven; het testprofiel weigert vooraf de combinaties waar dit niet te verdragen is (N-1) |
+| Weerstand te warm (TS-THERM-06) | NTC per weerstand | derating, daarna testinhibit en melding (TS-THERM-07) |
+| Communicatie weg (S-7) | timeouts | HC-1: R2, test afbreken |
+| Module reageert niet of bevestigt "uit" niet (S-26) | geen verse bevestiging | heartbeat blijft uit; herstel alleen na een power cycle |
+| 24 V buiten bereik (S-8, S-9) | AUX-meting | R2, R5 |
+| Isolatiefout (TS-SAFE-04) | IMD_OK laag | interlock → R2 (hardware), R4, R5 |
+| Bron te hoog of verkeerde polariteit (TS-SAFE-10) | CH11 U vóór het armen | R5; tijdens bedrijf R4 |
+| Patch klopt niet (TS-VER) | topologieverificatie, vrijgavepoort | R5 |
+| Externe kortsluiting stroomafwaarts (S-17) | CH11 | de zekering onderbreekt; MCB: R2, R4, R5 |
 
-### 7.1 O-33: proportioneel bekeken (Vincent 17-12)
+**Wat bewust bij de mens blijft:** de DC-scheider openen. Zonder MSP kan de MCB een geleidend pad buiten de FET's om
+niet zelf onderbreken. Hij moet het dus snel zien en duidelijk melden. De MSP-aansluiting op de MCB (D-01) houdt de weg
+open om dit later te automatiseren. De MCB-firmware is daar al op voorbereid, want "open de scheider" wordt dan een
+uitgang in plaats van een melding.
 
-Het instrument maakt **korte pieken**, en de temperatuur wordt **per weerstand** bewaakt (twee NTC's per module,
-TS-THERM-01/06). Een HiCap die via een vastgelopen cel leegloopt, is geen testprofiel. Het is één foutgeval, en de NTC's
-en "stroom terwijl uit" zien het.
-
-De vraag is dus alleen: **overleeft één weerstand op het koellichaam die ene ontlading?** Ideaal, zuiver ohms
-(`test_o33_single_cell_hicap_profile`):
-- bij 14,4 V begint elke weerstand op 172,8 W en zakt in ongeveer 33 s onder de 100 W van de typeplaat;
-- bij 16 V is dat 213,3 W en ongeveer 45 s.
-
-Het koellichaam is niet de grens: de volledige 20,7 kJ geeft ongeveer 10 K (`test_o33_heatsink_is_not_the_limit`).
-
-Aantonen: de overbelastingsgegevens van het weerstandstype controleren en één keer op de werkbank meten, met de NTC's die
-er al zijn. Geen nieuwe hardware. Route (b) ("alle gezonde cellen aan") is hooguit een extraatje en telt niet als
-beveiliging. De MSP-aansluiting blijft als uitwijk.
+**10P1S met de HiCap (O-33):** met bovenstaande reacties wordt dit een vraag voor het testprofiel: is R3 plus melden
+voldoende? Dat beslist Vincent. Het is geen ontwerpwijziging aan de LC200.
 
 ## 8. Beslispakket voor Vincent
 

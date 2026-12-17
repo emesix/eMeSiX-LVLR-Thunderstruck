@@ -160,7 +160,7 @@ P_RATED = 100.0  # REQ params.Bank.p_each_rated (nameplate)
     ("v0", "p0", "e", "t_above"),
     [(14.4, 172.8, 10_368.0, 32.82), (16.0, 213.33, 12_800.0, 45.46)],  # HW-001 §5 reference / worst case
 )
-def test_o33_single_cell_hicap_profile(v0, p0, e, t_above):  # HW-017 §7.1, reviewer pytest (route a)
+def test_o33_single_cell_hicap_profile(v0, p0, e, t_above):  # HW-017 §7, reviewer pytest
     one = M.hicap_into_cells(v0, S.HICAP.c, R_EACH, p_rated=P_RATED)
     assert one["tau"] == pytest.approx(120.0)
     assert one["p0_per_resistor"] == pytest.approx(p0, abs=0.01)
@@ -195,7 +195,7 @@ def test_body_diode_energy_bound_is_charge_times_vf():  # S-27: P(t) = I(t) * VF
     assert M.diode_energy_bound(S.HICAP.c, 14.4, vf_max=1.0) == pytest.approx(2880.0)  # per volt of VF, illustration
 
 
-def test_o33_heatsink_is_not_the_limit():  # HW-017 §7.1 step 2: the winding and its interface are, not the 2.2 kg
+def test_o33_heatsink_is_not_the_limit():  # HW-017 §7: 20.7 kJ into the 2.2 kg heatsink
     from thunderstruck import thermal
 
     assert thermal.adiabatic_rise(0.5 * S.HICAP.c * 14.4**2) == pytest.approx(10.5, abs=0.5)
