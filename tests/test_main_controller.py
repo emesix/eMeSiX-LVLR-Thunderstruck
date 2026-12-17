@@ -294,14 +294,34 @@ def test_masks_and_r3_never_switch_reactive_cells():  # CA-62
     assert len(V.structured_masks(10)) == 22  # the release plan stays on the ten RES positions
 
 
+ARMS = {"A", "B", "C"}
+
+
+def _acks(arms):
+    return {(a, m) for a, mods in arms.items() for m in (mods or [])}
+
+
 @pytest.mark.parametrize("extra", [[], [10], [10, 11]])
 def test_heartbeat_restore_needs_every_reachable_module(extra):  # S-26 on all arms, CA-62
-    arms = {"A": [0, 1, 2, 3, 4], "B": [5, 6, 7, 8, 9], "C": extra}
-    acks = set(range(10))
-    assert M.heartbeat_restore_allowed(arms, acks | set(extra))
+    arms = {"A": [0, 1, 2, 3, 4], "B": [0, 1, 2, 3, 4], "C": extra}
+    acks = _acks(arms)
+    assert M.heartbeat_restore_allowed(ARMS, arms, acks)
     if extra:
-        assert not M.heartbeat_restore_allowed(arms, acks)  # an RLC cell outside the profile still blocks
-    assert not M.heartbeat_restore_allowed(arms | {"C": None}, acks | set(extra))  # unknown arm
+        assert not M.heartbeat_restore_allowed(ARMS, arms, acks - {("C", extra[0])})  # RLC cell outside profile
+    assert not M.heartbeat_restore_allowed(ARMS, arms | {"C": None}, acks)  # unknown arm
+
+
+def test_heartbeat_restore_compares_against_the_configured_arms():  # CA-69, review 5
+    arms = {"A": [0, 1], "B": [0, 1], "C": []}
+    acks = _acks(arms)
+    assert M.heartbeat_restore_allowed(ARMS, arms, acks)  # C proven empty
+    assert not M.heartbeat_restore_allowed(ARMS, {"A": [0, 1], "B": [0, 1]}, acks)  # C missing from discovery
+    assert not M.heartbeat_restore_allowed(ARMS, {}, set())  # empty dictionary
+    assert not M.heartbeat_restore_allowed(set(), {}, set())  # no configuration
+    assert not M.heartbeat_restore_allowed(ARMS, arms | {"D": []}, acks)  # arm that does not exist
+    assert not M.heartbeat_restore_allowed(ARMS, arms, acks - {("B", 1)})  # one acknowledgement missing
+    # address 1 on B is not address 1 on A (TS-ID-08)
+    assert not M.heartbeat_restore_allowed(ARMS, arms, {("A", 0), ("B", 0), ("B", 1)})
 
 
 def test_cap_close_needs_a_valid_measured_step():  # CA-63
@@ -309,6 +329,19 @@ def test_cap_close_needs_a_valid_measured_step():  # CA-63
     assert not M.cap_close_allowed(14.4, 0.6, 5.0)  # charged C across the closing path: 24 A
     assert not M.cap_close_allowed(None, 0.6, 5.0)  # no reading after reset or patch
     assert not M.cap_close_allowed(float("nan"), 0.6, 5.0)
+    for r, i in [
+        (math.inf, 5.0),
+        (0.6, math.inf),
+        (None, 5.0),
+        (0.6, None),
+        (math.nan, 5.0),
+        (0.6, math.nan),
+        (0.0, 5.0),
+        (-0.6, 5.0),
+        (0.6, 0.0),
+        (0.6, -5.0),
+    ]:
+        assert not M.cap_close_allowed(14.4, r, i), (r, i)  # CA-70: profile limits finite and positive
     assert M.bleed_time(0.01, 1e3, 16.0, 1.0) == pytest.approx(27.7, abs=0.1)  # example 10 mF, 1 kOhm (ASSUME)
 
 

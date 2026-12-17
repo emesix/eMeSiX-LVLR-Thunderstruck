@@ -38,6 +38,9 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Componentselectie MCB deel 1 (HW-020, 17-12):** voorlopige keuzes uit HW-019 aangenomen als P; MCU-voorstel
   STM32G0B1CBT6 (DS13560: 6 USART met DE, USB FS crystal-less; C2847904, 1 178 op voorraad); SP3485/TPS709/B2412S
   hergebruikt van de LC200. Deel 2: voedingsboom, eFuses, buffers, SATA-geslacht (tegen echte kabel), TVS ≥ 26,4 V.
+- **Vijfde review (17-12, CA-69…72):** PA1-conflict USART2_DE/USART4_RX → proefindeling USART1/2/3 armen, USART6
+  systeembus, USART5 reserve (HW-020 §2.1); G070/G0B1K alleen herontwerpoptie; ontbrekende arm C blokkeert herstel nu;
+  CAP-grenzen eindig en positief; TS-MCB-06 per O-67-variant. RD6006 voorlopig apart via USB.
 - **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
   koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
   verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in

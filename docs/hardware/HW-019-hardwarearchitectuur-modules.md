@@ -109,7 +109,8 @@ gedefinieerde meetstroom. Voor de stand gebruikt de MCB het hulpcontact plus die
   heartbeat kan krijgen** (vierde review, CA-62):
   - HC-1: uitval op welke arm ook → test afbreken, **alle drie** de heartbeats stoppen;
   - herstel pas na een verse uitbevestiging van **iedere bereikbare module**, ook een RLC-cel buiten het profiel; een arm
-    met onbekende bezetting blijft uit (`heartbeat_restore_allowed`);
+    die ontbreekt of onbekend is blijft uit; de verwachte armen komen uit de MCB-configuratie, niet uit discovery
+    (`heartbeat_restore_allowed`, CA-69);
   - testen met 0, 1 en 2 extra nodes, uitval op iedere arm, wegvallen van de meetmodule, IMD_OK, LEK_OK en STOP, met
     controle van alle fysieke heartbeatuitgangen.
 - **RS-485 op arm C (vierde review, CA-64, NEEDS-MEASUREMENT):** een derde heartbeatbuffer lost het aftakpunt van de
@@ -133,7 +134,7 @@ gedefinieerde meetstroom. Voor de stand gebruikt de MCB het hulpcontact plus die
       sluiten is V_DA − V_B;
     - het profiel toont per toegestane patch een **begrensd pad** aan (bijv. in serie met een weerstandscel);
     - vlak vóór het sluiten: gemeten stap / padweerstand ≤ toegestane stroom. Geen geldige meting → CAP geblokkeerd
-      (`cap_close_allowed`);
+      (`cap_close_allowed`; padweerstand en stroomgrens uit het profiel eindig en positief, CA-70);
     - een **passieve ontlaadweerstand** vast over elke C, ook na STOP of AUX-uitval, zonder software
       (`bleed_time`); patchen pas als V_C gemeten onder de veilige grens is. ADR-0013 rekende op een MSP-pad en geldt
       hier niet.

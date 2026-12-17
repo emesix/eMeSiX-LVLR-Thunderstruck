@@ -198,20 +198,39 @@ def command_mask(roles: dict[int, str], mask: set[int], allow_reactive: frozense
     return {m for m in mask if roles.get(m) == RES or (m in allow_reactive and roles.get(m) in (CAP, IND))}
 
 
-def heartbeat_restore_allowed(arms: dict[str, list[int] | None], fresh_off_acks: set[int]) -> bool:
+def heartbeat_restore_allowed(
+    expected_arms: set[str], arms: dict[str, list[int] | None], fresh_off_acks: set[tuple[str, int]]
+) -> bool:
     """Restore the shared heartbeats only if every module that could receive one, on every physical arm, has
-    freshly confirmed 'off' (S-26, CA-62). An arm with unknown occupancy (None) blocks the restore."""
+    freshly confirmed 'off' (S-26, CA-62, CA-69).
+
+    expected_arms comes from the MCB configuration (the physical outputs), not from discovery: an arm that is
+    missing from `arms` or has unknown occupancy (None) blocks. `[]` means proven empty. Acknowledgements are keyed
+    by (arm, local address), so an address on B never stands in for the same address on A (TS-ID-08).
+    """
+    if not expected_arms or set(arms) != set(expected_arms):
+        return False
     if any(mods is None for mods in arms.values()):
         return False
-    return all(m in fresh_off_acks for mods in arms.values() for m in mods)
+    return all((arm, m) in fresh_off_acks for arm, mods in arms.items() for m in mods)
 
 
-def cap_close_allowed(v_step: float | None, r_path: float, i_max: float) -> bool:
+def _finite_positive(x: float | None) -> bool:
+    return x is not None and math.isfinite(x) and x > 0
+
+
+def cap_close_allowed(v_step: float | None, r_path_min: float | None, i_max: float | None) -> bool:
     """CAP cell: close only if the voltage across the path about to close (measured by that LC200 just before:
-    V_DA - V_B) is valid and drives at most i_max through the bounded path of this patch (CA-63)."""
-    if v_step is None or not math.isfinite(v_step) or r_path <= 0:
+    V_DA - V_B) is valid and drives at most i_max through the bounded path of this patch (CA-63).
+
+    r_path_min (the minimum resistance of that path) and i_max come from the profile and must be finite and positive:
+    an unknown path or a missing limit never permits (CA-70).
+    """
+    if v_step is None or not math.isfinite(v_step):
         return False
-    return abs(v_step) / r_path <= i_max
+    if not (_finite_positive(r_path_min) and _finite_positive(i_max)):
+        return False
+    return abs(v_step) / r_path_min <= i_max
 
 
 def bleed_time(c: float, r_bleed: float, v0: float, v_safe: float) -> float:

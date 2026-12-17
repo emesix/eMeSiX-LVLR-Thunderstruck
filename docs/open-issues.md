@@ -34,7 +34,7 @@ Architectuur: HW-017, faalwijzen: SFMEA-001. Correcties in het register CA-51…
 | O-57 | IMD-dekking | wat de brug ziet met de scheider open/dicht; zwevende segmenten achter open cellen via de V-sense-delers kwantificeren (HW-017 §5.1, S-15) | CH11-schema |
 | O-58 | Heartbeat: foutisolatie en herstel | HW-010 §7 op beide armen met verkeer; laatste flank, opstart, afvaltijd; herstelproef met hoog gehouden `GATE_CMD` (S-5, S-6, S-26) | kwalificatie, firmware |
 | O-59 | Gedeeld domein CH11 + IMD | referentieverschuiving met geldige frames, stilstaande data, open Kelvin-draad apart beproeven (S-13, D-10) | kwalificatie |
-| O-60 | Aansluiting RD6006 en onbedoelde retouren | aansluitwijze tijdens de topologietest; retour via USB/netaarde van de RD6006, scoopaarde (HW-017 §5.1) | CH11-schema |
+| O-60 | Aansluiting RD6006 en onbedoelde retouren | aansluitwijze tijdens de topologietest; retour via USB/netaarde van de RD6006, scoopaarde (HW-017 §5.1). Voorstel: RD6006 en MCB elk apart via USB op de pc, USART5 gereserveerd (HW-020 §2.2) | CH11-schema |
 | O-61 | Detectie van paden buiten de FET's (S-28) en via een bodydiode (S-27) | CH11-vergelijking bij elk commando (TS-MCB-10): drempel en reactietijd vastleggen in de firmware | TS-MCB-10 |
 | O-62 | LEM voor de verschilstroom | type (donor of nieuw), doorvoer voor beide busbars, voeding en uitgang, gevoeligheid voor de positie van de geleiders bij ~280 A; waarschuwings- en afschakelgrens | MCB-schema, mechaniek |
 | O-63 | Hoofdstroom S1: shunt of LEM, blindstroom in AC | frequentiebereik; shunt-L en LEM-fase van kandidaten; simultane U/I-sampling; fasekalibratie op de ohmse bank (HW-018 §2) | CH11-/MCB-schema |
