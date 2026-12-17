@@ -39,11 +39,25 @@ Drie bronnen van fasefout, elk met een eigen test:
 - **Hoe dan ook:** U en I **gelijktijdig** samplen (simultane ADC of een vaste, gecorrigeerde vertraging). Anders bepaalt
   het tijdverschil de fase, niet de sensor.
 
+**Meetband (O-65, advies ChatGPT, voorstel):**
+- **10 kHz gekalibreerd** voor startmotorbelasting, blindvermogen en harmonischen; V1 en S1 als gelijktijdig paar voor het
+  bronvermogen, V5 voor de bankzijde. Bij THD de gebruikte band en orde rapporteren (bij 1 kHz past de tiende harmonische
+  in 10 kHz, bij 10 kHz alleen de grondgolf). Een anti-aliasfilter vóór elke ADC.
+- **100 kHz als ontwerpdoel** voor de snelle analoge paden (S1, V1, V5, de scope-piggyback) en voor karakterisering volgens
+  TS-EMC-04. Wie compensatie boven 10 kHz kwantitatief wil beoordelen, moet het U/I-paar daar op gain en fase controleren.
+  De scope haalt verloren bandbreedte in S1 niet terug.
+- Fasezuiverheid (NEEDS-MEASUREMENT): 1° is 278 ns bij 10 kHz en 27,8 ns bij 100 kHz (`test_review4_examples`).
+- V4/IMD, temperatuur en het S2-interlockpad houden hun eigen, lagere meetfrequentie en responstijd.
+
 **Nog uitzoeken (O-63):**
 1. Welk frequentiebereik: alleen netfrequentie, of ook dynamo/rimpel tot in de kHz? Bij kHz wint de LEM duidelijk.
 2. Shunt-L van concrete kandidaten (datasheet of meting met de RLC-meter/scoop), LEM-fase van concrete kandidaten.
-3. Kalibratie: met een zuiver ohmse last (de bank zelf) is Q ≈ 0. De resterende schijn-Q geeft de fasefout van de keten,
-   en die kan in software gecorrigeerd worden. **Dat werkt voor beide sensortypes en kost geen hardware.**
+3. **Kalibratie (gecorrigeerd, vierde review PR #4, CA-66):** de eerdere tekst wilde de fase op nul zetten op de eigen
+   weerstandsbank, "want die is ohms". Daarmee kalibreer je precies de zelfinductie weg die we willen zien en
+   compenseren (HW-019 §5–6). Wel: een **onafhankelijke bekende fase** (een niet-inductieve referentie, of de apart
+   gekarakteriseerde Z(f) van dezelfde patch volgens TS-EMC-01/04), en de **relatieve fase van beide volledige ketens**
+   (U en I, inclusief isolatie, filters en ADC) meten. Een opgegeven −3 dB-bandbreedte legt de fase niet uniek vast; het
+   eerste-ordemodel in de tabel is een voorbeeld.
 4. Of de RLC-modi (ADR-0014, CAPACITIVE/INDUCTIVE) de blindstroom moeten verifiëren: dan is de meting meteen de proef van
    die modi.
 
@@ -115,6 +129,13 @@ echte waarde: elke module zit met één schroef vast, los te nemen en te vervang
 shunt) ligt in dezelfde orde als de hele railhelft (ASSUME, meten). Schone contactvlakken, het juiste aanhaalmoment en
 borging zijn belangrijker dan de doorsnede. De MCB ziet een verslechterende verbinding als restterm in de balanscontrole
 (T-14) en, bij de scheider, in de spanningsval (TS-CH11-10).
+
+**RLC-bedrijf (vierde review, CA-67):** de 41,8 A RMS uit het koelvermogen geldt voor een **ohmse** last. Met blindstroom
+kan de aanvoer meer stroom voeren zonder evenredige warmte in de weerstanden. Voorbeeld: 40 A door de bank (91,5 W) plus
+20 A in kwadratuur geeft 44,7 A RMS in de aanvoer (`test_review4_examples`). Bij compensatie kan een tak juist veel
+stroom voeren terwijl S1 klein blijft. Daarom begrenst het profiel de **werkelijke RMS- en piekstroom van S1 én van de
+betrokken RLC-takken** (elk met de shunt van zijn eigen LC200). Een grotere rail is niet nodig: 25 mm² heeft bij die
+stromen nog ruim marge.
 
 **Hetzelfde principe geldt voor de rest van de keten** (voorstel, uitzoeken bij de componentkeuze):
 - de scheider, kabels en shuntmontage dimensioneren op ~42 A RMS plus de pulsen, binnen de kortstondige rating van het

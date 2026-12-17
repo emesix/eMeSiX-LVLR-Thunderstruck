@@ -39,8 +39,9 @@ Architectuur: HW-017, faalwijzen: SFMEA-001. Correcties in het register CA-51…
 | O-62 | LEM voor de verschilstroom | type (donor of nieuw), doorvoer voor beide busbars, voeding en uitgang, gevoeligheid voor de positie van de geleiders bij ~280 A; waarschuwings- en afschakelgrens | MCB-schema, mechaniek |
 | O-63 | Hoofdstroom S1: shunt of LEM, blindstroom in AC | frequentiebereik; shunt-L en LEM-fase van kandidaten; simultane U/I-sampling; fasekalibratie op de ohmse bank (HW-018 §2) | CH11-/MCB-schema |
 | O-64 | 3D-geprinte mal door de LEM | maat tegen de opening (koppelt busbar- en LEM-keuze), isolatie bar ↔ bar ontworpen tot 60 V, materiaal tegen busbartemperatuur, herhaalbaar centreren (HW-018 §4) | mechaniek |
-| O-65 | Hoogste meetfrequentie (blindstroom, geschakelde voedingen) | 10 of 100 kHz: bepaalt ADC, S1-sensor, bandbreedte van V1…V5 en de scopeversterkers (HW-019 §6) | meet-piggyback |
-| O-66 | Scope-piggyback | kanalen, schaal, bandbreedte; lek en koppelcapaciteit van de barrière (die hoort bij de IMD-isolatie) (HW-019 §3) | scope-piggyback |
+| O-65 | Meetband | voorstel 10 kHz gekalibreerd, 100 kHz ontwerpdoel snelle analoge paden; fasezuiverheid en anti-aliasfilter meten (HW-018 §2) | meet-piggyback |
+| O-66 | Scope-piggyback en BNC-massa | kanalen, schaal, bandbreedte; geïsoleerde paneelmontage van alle BNC's (ook trigger); IMD-proef met en zonder scope/USB en een bekende lekweerstand naar de mantel; invloed op de primaire kanalen (HW-019 §3) | scope-piggyback |
+| O-67 | RS-485-topologie met arm C | segment per arm (advies) / doorlussen / korte stub; twee afsluitingen per segment; proef met verkeer op de echte kabel (HW-019 §5) | MCB-schema |
 
 ## Register (historie, stand tot 13-12-2026)
 

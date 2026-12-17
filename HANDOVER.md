@@ -31,6 +31,10 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Modulaire hardware (HW-019, Vincent 17-12):** MCB + vermogenspadmodule (vermogensprint met meet-piggyback en
   optionele geïsoleerde scope-piggyback naar BNC) + gekochte fancontroller + 1–2 LC200's als RLC-cel (derde kabelarm).
   V1…V5 potentiaalvrij; scheider ontworpen tweepolig (start enkelpolig). Open: O-65 (frequentie), systeembus, O-66.
+- **Vierde review (17-12, CA-62…CA-68):** arm C overal doorgevoerd (HC-1, herstel, interlock, maskers/R3 alleen RES);
+  CAP-cel alleen na gemeten stap V_DA − V_B + ontlaadweerstand; BNC's geïsoleerd (IMD meet tegen CHASSIS, mantel = PE);
+  V2 = trend pluspad, `contact_state` vraagt meetstroom; fasekalibratie nooit op de eigen bank; RLC-stroom apart begrensd;
+  RS-485 arm C: 161 mV < 200 mV → segment per arm (O-67). Open: systeembus, O-65 (voorstel 10/100 kHz), O-67.
 - **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
   koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
   verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in

@@ -79,6 +79,7 @@ def test_contact_state_recognition():
     assert I.contact_state(13.9, 14.0, 0) == "open"
     assert I.contact_state(4.0, 14.0, 50) == "inconclusive"
     assert I.contact_state(0.0, 0.2, 0) == "no-source"
+    assert I.contact_state(0.0, 14.4, 0) == "inconclusive"  # open with the far side charged: CA-65 counterexample
 
 
 def test_welded_contact_needs_an_auxiliary_contact():

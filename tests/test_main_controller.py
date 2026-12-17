@@ -178,15 +178,19 @@ def test_o33_ten_cells_do_not_lower_the_initial_power(v0):  # route (b) gets no 
     assert ten["e_per_resistor"] == pytest.approx(one["e_per_resistor"] / 10)
 
 
-def test_resistor_verdict_is_not_a_path_verdict():  # SFMEA-001 S-16, S-27, S-28 (third review PR #4)
+def test_resistor_verdict_is_not_a_path_verdict():  # SFMEA-001 S-16, S-27, S-28; CA-59, CA-68
     assert M.residual_path_verdict(HICAP, 0.6, e_element_max=25_600) == "permitted"  # resistor only
-    path_s27 = {"resistor": True, "RS101": False, "Q102 body diode": False}  # Q101 D-S short, gates off
-    path_s28 = {"resistor": True, "D101 shorted": False, "copper RES_LO-PWR_B": False}  # FETs and RS101 bypassed
+    path_s27 = {"resistor", "RS101", "Q102 body diode"}  # Q101 D-S short, gates off
+    path_s28 = {"resistor", "D101 shorted", "copper RES_LO-PWR_B"}  # FETs and RS101 bypassed
     for path in (path_s27, path_s28):
-        assert M.residual_path_verdict_full("permitted", path) == "open"
-        assert M.residual_path_verdict_full("permitted", dict.fromkeys(path, True)) == "permitted"
-    assert M.residual_path_verdict_full("refused", dict.fromkeys(path_s27, True)) == "refused"
-    assert M.residual_path_verdict_full("open", dict.fromkeys(path_s27, True)) == "open"
+        assert M.residual_path_verdict_full("permitted", {"resistor": True}, path) == "open"  # partial input
+        weak = sorted(path - {"resistor"})[0]
+        assert M.residual_path_verdict_full("permitted", dict.fromkeys(path, True) | {weak: False}, path) == "open"
+        assert M.residual_path_verdict_full("permitted", dict.fromkeys(path, True), path) == "permitted"
+    assert M.residual_path_verdict_full("permitted", {}, path_s27) == "open"  # empty input (fourth review)
+    assert M.residual_path_verdict_full("permitted", {"resistor": True}, set()) == "open"  # profile names nothing
+    assert M.residual_path_verdict_full("refused", dict.fromkeys(path_s27, True), path_s27) == "refused"
+    assert M.residual_path_verdict_full("open", dict.fromkeys(path_s27, True), path_s27) == "open"
 
 
 def test_body_diode_energy_bound_is_charge_times_vf():  # S-27: P(t) = I(t) * VF(I, T), VF from the datasheet
@@ -260,3 +264,55 @@ def test_25_mm2_is_enough_for_pulse_and_continuous():  # HW-018 §5
     assert i**2 * M.busbar_resistance(25, 0.3) == pytest.approx(0.36, abs=0.01)  # W in a whole 0.3 m bar
     r_rail = M.busbar_resistance(25, 0.15)
     assert r_rail / 0.6 < 2e-4  # rail differences vs one 0.6 ohm cell: current sharing unaffected
+
+
+# --------------------------------------------------------------------------- fourth review PR #4 (HW-019)
+def test_review4_examples():  # reviewer pytest: timing, data rate, bias, RLC current
+    for f, ns in [(10_000, 277.78), (100_000, 27.78)]:
+        dt = 1 / (360 * f)
+        assert M.skew_phase_deg(f, dt) == pytest.approx(1)
+        assert dt * 1e9 == pytest.approx(ns, abs=0.01)
+    assert 7 * 2 * 10 * 100_000 == 14_000_000  # 7 ch x 2 bytes x 10 bit (8N1) x 100 kS/s: 14 Mbit/s raw
+    r = M.bank_current_bounds_without_msp()["r_bank"]
+    assert 40**2 * r == pytest.approx(91.5, abs=0.01)  # W in the resistors
+    assert math.hypot(40, 20) == pytest.approx(44.72, abs=0.01)  # A RMS in the feed with 20 A in quadrature
+    assert 40 < M.rms_current_from_cooling(100, r) < math.hypot(40, 20)  # the cooling bound is not a feed bound
+
+
+@pytest.mark.parametrize(("n_term", "mv", "ok"), [(2, 235.7, True), (3, 161.0, False)])
+def test_third_arm_breaks_the_failsafe_bias(n_term, mv, ok):  # CA-64: 3.3 V, 2 x 390 ohm (RA-001 R6)
+    v = M.failsafe_bias(3.3, 390, n_term)
+    assert v * 1e3 == pytest.approx(mv, abs=0.1)
+    assert (v > 0.200) is ok  # SP3485 receiver threshold (test_rc2_controller)
+
+
+def test_masks_and_r3_never_switch_reactive_cells():  # CA-62
+    roles = {i: M.RES for i in range(10)} | {10: M.CAP, 11: M.IND}
+    assert M.command_mask(roles, set(range(12))) == set(range(10))  # generic all-on
+    assert M.command_mask(roles, set(range(12)), frozenset({10})) == set(range(11))  # explicitly allowed CAP
+    assert M.command_mask(roles, {12}) == set()  # unknown module
+    assert len(V.structured_masks(10)) == 22  # the release plan stays on the ten RES positions
+
+
+@pytest.mark.parametrize("extra", [[], [10], [10, 11]])
+def test_heartbeat_restore_needs_every_reachable_module(extra):  # S-26 on all arms, CA-62
+    arms = {"A": [0, 1, 2, 3, 4], "B": [5, 6, 7, 8, 9], "C": extra}
+    acks = set(range(10))
+    assert M.heartbeat_restore_allowed(arms, acks | set(extra))
+    if extra:
+        assert not M.heartbeat_restore_allowed(arms, acks)  # an RLC cell outside the profile still blocks
+    assert not M.heartbeat_restore_allowed(arms | {"C": None}, acks | set(extra))  # unknown arm
+
+
+def test_cap_close_needs_a_valid_measured_step():  # CA-63
+    assert M.cap_close_allowed(0.5, 0.6, 5.0)
+    assert not M.cap_close_allowed(14.4, 0.6, 5.0)  # charged C across the closing path: 24 A
+    assert not M.cap_close_allowed(None, 0.6, 5.0)  # no reading after reset or patch
+    assert not M.cap_close_allowed(float("nan"), 0.6, 5.0)
+    assert M.bleed_time(0.01, 1e3, 16.0, 1.0) == pytest.approx(27.7, abs=0.1)  # example 10 mF, 1 kOhm (ASSUME)
+
+
+def test_25_mm2_still_fine_with_two_rlc_cells():  # HW-018 §5 RLC note: no bigger rail needed
+    i = math.hypot(M.rms_current_from_cooling(100, R_BANK_MIN), 2 * 28.0)  # 2 RLC cells at 28 A (VM-001 C-1)
+    assert i == pytest.approx(69.9, abs=0.1)
+    assert i**2 * M.busbar_resistance(25, 0.3) == pytest.approx(1.0, abs=0.05)  # W in a whole bar

@@ -81,16 +81,19 @@ def residual_path_verdict(
     return "permitted" if src.energy * r_element / r_path <= e_element_max else "refused"
 
 
-def residual_path_verdict_full(resistor_verdict: str, elements_qualified: dict[str, bool]) -> str:
-    """Verdict for a whole fault path, not just its resistor (third review PR #4, CA-59).
+def residual_path_verdict_full(
+    resistor_verdict: str, elements_qualified: dict[str, bool], required: frozenset[str] | set[str]
+) -> str:
+    """Verdict for a whole fault path, not just its resistor (third review PR #4, CA-59; fourth review CA-68).
 
-    residual_path_verdict and safety.single_cell_string_verdict judge the resistor only. A path is 'permitted'
-    only if the resistor is and every other element in it (body diode, shunt, shorted TVS, copper, contacts) is
-    qualified for the same profile; an unqualified element keeps the path 'open' (= refused until proven).
+    The profile names the elements its path contains (`required`). A missing or unqualified element keeps the path
+    'open' (= refused until proven); an empty or partial input never releases.
     """
     if resistor_verdict == "refused":
         return "refused"
-    if not all(elements_qualified.values()):
+    if not required or not set(required) <= elements_qualified.keys():
+        return "open"
+    if not all(elements_qualified[k] for k in required):
         return "open"
     return resistor_verdict
 
@@ -175,3 +178,42 @@ def busbar_pulse_rise(i: float, t: float, area_mm2: float) -> float:
     """Adiabatic copper temperature rise for a current pulse (no cooling during the pulse: conservative)."""
     j = i / (area_mm2 * 1e-6)
     return RHO_CU * j**2 * t / CV_CU
+
+
+# --------------------------------------------------------------------------- HW-019 (fourth review PR #4)
+RES, CAP, IND = "RES", "CAP", "IND"
+
+
+def failsafe_bias(v_supply: float, r_bias: float, n_terminations: int, r_term: float = 120.0) -> float:
+    """Idle differential voltage of one RS-485 segment with pull-up/pull-down r_bias and n terminations."""
+    rt = r_term / n_terminations
+    return v_supply * rt / (2 * r_bias + rt)
+
+
+def command_mask(roles: dict[int, str], mask: set[int], allow_reactive: frozenset[int] = frozenset()) -> set[int]:
+    """Bits that may actually be switched on: RES only, plus CAP/IND cells the profile explicitly allows.
+
+    A generic all-on, a topology mask or R3 ("all healthy cells on") never switches a CAP/IND cell (CA-62).
+    """
+    return {m for m in mask if roles.get(m) == RES or (m in allow_reactive and roles.get(m) in (CAP, IND))}
+
+
+def heartbeat_restore_allowed(arms: dict[str, list[int] | None], fresh_off_acks: set[int]) -> bool:
+    """Restore the shared heartbeats only if every module that could receive one, on every physical arm, has
+    freshly confirmed 'off' (S-26, CA-62). An arm with unknown occupancy (None) blocks the restore."""
+    if any(mods is None for mods in arms.values()):
+        return False
+    return all(m in fresh_off_acks for mods in arms.values() for m in mods)
+
+
+def cap_close_allowed(v_step: float | None, r_path: float, i_max: float) -> bool:
+    """CAP cell: close only if the voltage across the path about to close (measured by that LC200 just before:
+    V_DA - V_B) is valid and drives at most i_max through the bounded path of this patch (CA-63)."""
+    if v_step is None or not math.isfinite(v_step) or r_path <= 0:
+        return False
+    return abs(v_step) / r_path <= i_max
+
+
+def bleed_time(c: float, r_bleed: float, v0: float, v_safe: float) -> float:
+    """Time for a passive bleeder to bring a capacitor from v0 to v_safe."""
+    return r_bleed * c * math.log(v0 / v_safe)

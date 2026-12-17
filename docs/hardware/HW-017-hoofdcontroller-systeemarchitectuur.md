@@ -297,8 +297,8 @@ de dingen die het zwaar hebben. De systeemfouten in §7.2 zijn software en vrage
   open of naar de behuizing, en die behuizing ligt op het koellichaam (CHASSIS).
 - Twee grenzen: een waarschuwing (trend, melden) en een afschakelgrens (R2, R4, R5). De waarden volgen uit de
   gekozen LEM en een meting (O-62).
-- De LEM is zelf galvanisch gescheiden. Het signaal kan dus naar de **MCB op `SYS_GND`**: een hardwarecomparator
-  rechtstreeks in de interlock-AND (snel, zonder software), plus een ADC voor het profiel.
+- Comparator en ADC zitten op de meet-piggyback van de vermogenspadmodule; LEK_OK gaat als eigen actief-hoge draad naar
+  de interlock-AND op de MCB, onafhankelijk van busverkeer (HW-019 §2, vierde review).
 - **Samen met de IMD:** in het zwevende systeem geeft de eerste fout naar CHASSIS nog geen stroom
   (`test_floating_system_first_fault_gives_no_residual_current`). Die ziet de IMD, als dalende isolatieweerstand. De
   LEM ziet het zodra er een pad is: een geaarde DUT-pool, een scoopmassa, de voertuigmassa of een tweede fout. De IMD
