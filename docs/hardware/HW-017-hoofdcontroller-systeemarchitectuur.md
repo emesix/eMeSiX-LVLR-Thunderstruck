@@ -458,3 +458,19 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
 - **Ruwe orde van grootte (geen ontwerpwaarde):** 4 parallel per richting van ~1 mΩ geeft samen ~0,5 mΩ; bij 280 A is dat
   ~39 W, 10 s ≈ 0,4 kJ, verdeeld over twee rails van ~26 J/K elk (25 mm², 0,3 m): ~8 K per rail. Onderdelen en
   waarden komen bij het ontwerp van die module.
+
+### 10.1 Fase 0: schakelende vaste bank (Vincent 18-12, U voor de richting; onderdelen VERIFY)
+
+- **Besluit Vincent:** twee gelijke N-kanaal-SOT-227-FET's, één in de plus en één in de min, in plaats van een P- en een
+  N-FET. Een P-FET met dezelfde weerstand bestaat niet (gaten zijn 2 à 3 × trager); zes P-FET's parallel kosten zes keer
+  zoveel. Eén type = één reservedeel.
+- **Kandidaat:** IXFN420N10T (C508471, 100 V; waarden volgens de LCSC-lijst, datasheet nog te controleren).
+- **Plus-FET:** gate ten opzichte van zijn eigen source, dus een zwevende gatevoeding (B2412S, al in de BOM). Min-FET:
+  low-side, driver op de min. Elke FET een eigen driver, zodat één hangende driver niet beide aan houdt.
+- **Oriëntatie (keuze bij het ontwerp):** beide FET's sperren de normale ontlaadrichting → twee onafhankelijke
+  onderbrekingen tegen "blijft aan" (A2-03). Terugstroom loopt dan via de bodydiodes en wordt niet tegengehouden:
+  verkeerd aansluiten mechanisch onmogelijk maken (verschillende boutmaten), zekering in de aanvoer. Tegengesteld
+  oriënteren spert beide richtingen, maar geeft maar één onderbreking per richting.
+- **Startmotor:** vrijloopdiode over de motor (kandidaat LGK2S16045, C3010118, VERIFY), kleine TVS per FET voor de
+  kabelinductantie.
+- Dimensioneren op de eenmalige piek (§2), bodem op de behuizingswand (§10).
