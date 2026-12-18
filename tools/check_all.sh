@@ -11,7 +11,9 @@ trap 'rm -rf "$TMP"' EXIT
 cd "$ROOT"
 status=0
 
-tree="$(git diff --quiet -- . ":(exclude)docs/sync/results" && echo clean || echo DIRTY)"  # before tee truncates summary.txt
+# Clean means: no unstaged, staged or untracked changes outside the results dir (A2-12).
+dirty="$(git status --porcelain --untracked-files=all -- . ":(exclude)docs/sync/results")"
+tree="$([ -z "$dirty" ] && echo clean || echo DIRTY)"  # before tee truncates summary.txt
 echo "== commit: $(git rev-parse --short HEAD) $tree" | tee "$OUT/summary.txt"
 
 if uv run pytest -q -rsx --junitxml="$OUT/pytest-junit.xml" >"$OUT/pytest.txt" 2>&1; then
@@ -38,27 +40,44 @@ else
   echo "[FAIL] generator output differs from the committed files" | tee -a "$OUT/summary.txt"; status=1
 fi
 
+# Every KiCad run starts from a deleted report and must exit 0 and write a fresh report (A2-12): a stale report from an
+# earlier run can never count as a pass.
+kicad_run() {  # kicad_run <report> <kicad-cli args...>
+  local rpt="$1"; shift
+  rm -f "$rpt"
+  kicad-cli "$@" -o "$rpt" >/dev/null 2>&1 && [ -s "$rpt" ]
+}
+# Explicit list of designs that must be checked; a missing file is a failure, not a skip.
+REQUIRED=(
+  hardware/lc200/kicad/lc200.kicad_sch hardware/lc200/kicad/lc200.kicad_pcb
+  hardware/lc200/kicad-rc2/power/lc200_power.kicad_sch hardware/lc200/kicad-rc2/power/lc200_power.kicad_pcb
+  hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_sch hardware/lc200/kicad-rc2/controller/lc200_ctrl.kicad_pcb
+)
+for f in "${REQUIRED[@]}"; do
+  [ -e "$f" ] || { echo "[FAIL] required design missing: $f" | tee -a "$OUT/summary.txt"; status=1; }
+done
+
 if command -v kicad-cli >/dev/null; then
-  kicad-cli sch erc --severity-all -o "$OUT/erc.rpt" hardware/lc200/kicad/lc200.kicad_sch >/dev/null 2>&1 || true
-  erc="$(grep -E 'ERC messages' "$OUT/erc.rpt" || echo 'no summary')"
-  if grep -qE 'ERC messages: 0 ' "$OUT/erc.rpt"; then
+  rc=0; kicad_run "$OUT/erc.rpt" sch erc --severity-all hardware/lc200/kicad/lc200.kicad_sch || rc=1
+  erc="$(grep -E 'ERC messages' "$OUT/erc.rpt" 2>/dev/null || echo 'no summary')"
+  if [ $rc -eq 0 ] && grep -qE 'ERC messages: 0 ' "$OUT/erc.rpt"; then
     echo "[OK]   KiCad ERC ($(kicad-cli version)): $erc" | tee -a "$OUT/summary.txt"
   else
     echo "[FAIL] KiCad ERC: $erc" | tee -a "$OUT/summary.txt"; status=1
   fi
   for sch in power/lc200_power controller/lc200_ctrl; do  # RC2 (HW-010)
     rpt="$OUT/erc_rc2_$(basename "$sch").rpt"
-    kicad-cli sch erc --severity-all -o "$rpt" "hardware/lc200/kicad-rc2/$sch.kicad_sch" >/dev/null 2>&1 || true
-    sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
-    if grep -qE 'ERC messages: 0 ' "$rpt"; then
+    rc=0; kicad_run "$rpt" sch erc --severity-all "hardware/lc200/kicad-rc2/$sch.kicad_sch" || rc=1
+    [ -e "$rpt" ] && sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
+    if [ $rc -eq 0 ] && grep -qE 'ERC messages: 0 ' "$rpt"; then
       echo "[OK]   KiCad ERC RC2 $(basename "$sch"): $(grep -E 'ERC messages' "$rpt")" | tee -a "$OUT/summary.txt"
     else
-      echo "[FAIL] KiCad ERC RC2 $(basename "$sch"): $(grep -E 'ERC messages' "$rpt" || echo 'no summary')" | tee -a "$OUT/summary.txt"; status=1
+      echo "[FAIL] KiCad ERC RC2 $(basename "$sch") (exit $rc): $(grep -E 'ERC messages' "$rpt" 2>/dev/null || echo 'no summary')" | tee -a "$OUT/summary.txt"; status=1
     fi
   done
-  kicad-cli pcb drc --schematic-parity --severity-all -o "$OUT/drc.rpt" hardware/lc200/kicad/lc200.kicad_pcb >/dev/null 2>&1 || true
-  drc="$(grep -E '^\*\* Found' "$OUT/drc.rpt" | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' -)"
-  if grep -q 'Found 0 DRC violations' "$OUT/drc.rpt" && grep -q 'Found 0 unconnected pads' "$OUT/drc.rpt" \
+  rc=0; kicad_run "$OUT/drc.rpt" pcb drc --schematic-parity --severity-all hardware/lc200/kicad/lc200.kicad_pcb || rc=1
+  drc="$(grep -E '^\*\* Found' "$OUT/drc.rpt" 2>/dev/null | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' - || true)"
+  if [ $rc -eq 0 ] && grep -q 'Found 0 DRC violations' "$OUT/drc.rpt" && grep -q 'Found 0 unconnected pads' "$OUT/drc.rpt" \
       && grep -q 'Found 0 Footprint errors' "$OUT/drc.rpt"; then
     echo "[OK]   KiCad DRC + schematic parity: $drc" | tee -a "$OUT/summary.txt"
   else
@@ -67,23 +86,24 @@ if command -v kicad-cli >/dev/null; then
   for pcb in hardware/lc200/kicad-rc2/*/*.kicad_pcb; do  # RC2 boards that have a layout (HW-010 §9 step 3)
     [ -e "$pcb" ] || continue
     rpt="$OUT/drc_rc2_$(basename "$pcb" .kicad_pcb).rpt"
-    kicad-cli pcb drc --schematic-parity --severity-all -o "$rpt" "$pcb" >/dev/null 2>&1 || true
-    sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
-    drc="$(grep -E '^\*\* Found' "$rpt" | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' -)"
-    if grep -q 'Found 0 DRC violations' "$rpt" && grep -q 'Found 0 unconnected pads' "$rpt" \
+    rc=0; kicad_run "$rpt" pcb drc --schematic-parity --severity-all "$pcb" || rc=1
+    [ -e "$rpt" ] && sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$rpt"
+    drc="$(grep -E '^\*\* Found' "$rpt" 2>/dev/null | sed 's/\*\* Found //; s/ \*\*//' | paste -sd ',' - || true)"
+    if [ $rc -eq 0 ] && grep -q 'Found 0 DRC violations' "$rpt" && grep -q 'Found 0 unconnected pads' "$rpt" \
         && grep -q 'Found 0 Footprint errors' "$rpt"; then
       echo "[OK]   KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"
-    elif [ -e "$(dirname "$pcb")/PLACEMENT_ONLY" ] && grep -q 'Found 0 DRC violations' "$rpt" \
+    elif [ $rc -eq 0 ] && [ -e "$(dirname "$pcb")/PLACEMENT_ONLY" ] && grep -q 'Found 0 DRC violations' "$rpt" \
         && grep -q 'Found 0 Footprint errors' "$rpt"; then  # placed, not routed yet: only missing connections
       echo "[WARN] KiCad DRC RC2 $(basename "$pcb") (placement only, not routed): $drc" | tee -a "$OUT/summary.txt"
     else
       echo "[FAIL] KiCad DRC RC2 $(basename "$pcb"): $drc" | tee -a "$OUT/summary.txt"; status=1
     fi
   done
-  sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$OUT/drc.rpt" "$OUT/erc.rpt"
+  for r in "$OUT/drc.rpt" "$OUT/erc.rpt"; do [ -e "$r" ] && sed -i 's|^\*\* Created on .*|** Created on (stripped) **|' "$r"; done
 else
   echo "[WARN] kicad-cli not found: ERC, DRC and netlist comparison skipped (not a full electrical build)" | tee -a "$OUT/summary.txt"
   status=1
 fi
 
+[ "$tree" = clean ] || { echo "[FAIL] tree not clean: results do not belong to a commit" | tee -a "$OUT/summary.txt"; status=1; }
 exit $status

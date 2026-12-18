@@ -1,7 +1,65 @@
-# HANDOVER — actuele stand (bijgewerkt 16-12-2026, Claude)
+# HANDOVER — actuele stand (bijgewerkt 17-12-2026, Claude)
 
 Levend document volgens `AGENTS.md`. De volledige overdracht van de architectuursynchronisatie (de acht vragen van de brief)
 staat in `docs/sync/HANDOVER-2026-12-13.md`.
+
+## Start fase hoofdcontroller (16-12-2026, branch `claude/main-controller`)
+- **Randvoorwaarden (Vincent):** bestelmoment JLCPCB **16-01-2027**, samen met LC200 RC2; budget op; modulair en
+  repareerbaar is een must; proportioneel (hobby-/labinstrument, geen industriële overkill).
+- **Route A gekozen:** MCB (hoofdcontroller, `SYS_GND`) + CH11-print (CH11 + IMD, `ISO_GND_11`) via JLCPCB; zekering,
+  scheider en busbars los ingekocht; MSP alleen een aansluiting.
+- **Voorstel, niet aanvaard:** `docs/hardware/HW-017-hoofdcontroller-systeemarchitectuur.md` (architectuur, interfaces,
+  beslispakket §8, planning §9) en `docs/safety/SFMEA-001.md` (S-1…S-28). Rekenwerk: `main_controller.py`,
+  `tests/test_main_controller.py`.
+- **Review ChatGPT op PR #4 verwerkt (16-12):** AGREE met route A; vier correcties (CA-51…CA-56): de verificatie
+  vergelijkt nu CH11-U én -I per masker met nulpunt- en geldigheidscontrole; bankstroom zonder MSP 279,8 A DC /
+  395,7 A piek; N-1 per pad en bron (`residual_path_verdict`); heartbeatherstel pas na verse bevestiging van alle
+  modules (S-26). Open punten O-56…O-60. Volgende stap na de besluiten: requirements en componentselectie.
+- **Vervolgreview (17-12):** vrijgavepoort `verify_for_release` (CA-57); D-14 is geen ingangseis maar toegevoegde
+  waarde per BOM-regel; middenvoeding met getapte koperrails (HW-017 §6.1, onderzoeken); ruimte voor een sommatiekern
+  (D-05). Hoofdgebruik 10P1S + HiCap blijft geblokkeerd tot O-33 (keuze route a/b, Vincent).
+- **Derde review (17-12) + opdracht Vincent:** vrijgavepoort eist het actuele sessiekenmerk (CA-58); S-16 gesplitst in
+  S-27 (Q101 kort → bodydiode Q102) en S-28 (D101 kort → alleen CH11 ziet het), oordeel over het hele pad
+  `residual_path_verdict_full` (CA-59, O-61). **Bijsturing Vincent (17-12):** LC200 en weerstanden zijn een gegeven;
+  de MCB detecteert en bemiddelt (HW-017 §7, reacties R1…R5). HiCap × 10P1S is een profielbesluit (O-33, CA-60).
+- **Fysieke foutdetectie (Vincent 17-12, HW-017 §7.1, CA-61):** verschilstroom DC + AC met één LEM om beide busbars
+  (D-05 besloten: wel), spanningsval per pool over de scheider (profiel en trend), open weerstand uit R = U/I. Gewikkelde
+  weerstanden falen open of naar de behuizing, niet in kortsluiting. LEM-type open (O-62).
+- **Onderzoek stroommeting (HW-018, 17-12):** S1 hoofdstroom (shunt of LEM, blindstroom in AC: fase bepaalt alles, O-63),
+  S2 verschilstroom (fluxgate-LEM om beide busbars), 3D-mal = centrering + isolatie (O-64). Inventaris van functies uit
+  de LC200-fase die nu bij de MCB horen: HW-018 §7. Vragen aan Vincent: HW-018 §8.
+- **Modulaire hardware (HW-019, Vincent 17-12):** MCB + vermogenspadmodule (vermogensprint met meet-piggyback en
+  optionele geïsoleerde scope-piggyback naar BNC) + gekochte fancontroller + 1–2 LC200's als RLC-cel (derde kabelarm).
+  V1…V5 potentiaalvrij; scheider ontworpen tweepolig (start enkelpolig). Open: O-65 (frequentie), systeembus, O-66.
+- **Vierde review (17-12, CA-62…CA-68):** arm C overal doorgevoerd (HC-1, herstel, interlock, maskers/R3 alleen RES);
+  CAP-cel alleen na gemeten stap V_DA − V_B + ontlaadweerstand; BNC's geïsoleerd (IMD meet tegen CHASSIS, mantel = PE);
+  V2 = trend pluspad, `contact_state` vraagt meetstroom; fasekalibratie nooit op de eigen bank; RLC-stroom apart begrensd;
+  RS-485 arm C: 161 mV < 200 mV → segment per arm (O-67). Open: systeembus, O-65 (voorstel 10/100 kHz), O-67.
+- **Componentselectie MCB deel 1 (HW-020, 17-12):** voorlopige keuzes uit HW-019 aangenomen als P; MCU-voorstel
+  STM32G0B1CBT6 (DS13560: 6 USART met DE, USB FS crystal-less; C2847904, 1 178 op voorraad); SP3485/TPS709/B2412S
+  hergebruikt van de LC200. Deel 2: voedingsboom, eFuses, buffers, SATA-geslacht (tegen echte kabel), TVS ≥ 26,4 V.
+- **Vijfde review (17-12, CA-69…72):** PA1-conflict USART2_DE/USART4_RX → proefindeling USART1/2/3 armen, USART6
+  systeembus, USART5 reserve (HW-020 §2.1); G070/G0B1K alleen herontwerpoptie; ontbrekende arm C blokkeert herstel nu;
+  CAP-grenzen eindig en positief; TS-MCB-06 per O-67-variant. RD6006 voorlopig apart via USB.
+- **AUDIT-002 + zesde review (18-12, CA-73…79):** check_all.sh faalt nu op oude rapporten, exitcodes en een vuile boom
+  (negatieve proef: 6 × FAIL); stopgeheugen met SN74LVC1G74 na de AND (+ TIM1-break); LOOP_OK met Schmitt-ingang en
+  normaal geplaatste testjumper; R_out 150 Ω (datasheetmarge 43 mV); IMON 390/680 (RC2-waarden); TPS-fout vasthouden;
+  restenergie na STOP (tot 12,8 kJ per weerstand, SFMEA bevinding 10) en gedeelde koeling (132 W) → HiCap × 10P1S blijft
+  dicht; vrijgavepoort: exact tien RES, bevestigde maskers, onafhankelijk schaalpunt; NaN/teken/geleidende bank opgelost.
+  Strenge audittoets: 2 van 29 open, beide met reden. A2-01…12 in `docs/open-issues.md`.
+- **Zesde ronde (17-12):** SATA-tekst gecorrigeerd (uitgangen parallel, adergroepen gescheiden); fancontroller zelfstandig,
+  tacho optioneel; HW-017 §9: drie printen + scope-piggyback optioneel, prioriteitentabel, O-33 parallel.
+- **HW-020 deel 2 (§5):** alleen 3V3 (224 mA) via LMR38010; ingang AO4485 + SMBJ28A (TVS-datasheet VERIFY);
+  4 × TPS27S100B (armen A/B/C + piggyback, 0,71–1,27 A, IMON via deler, foutniveau ≤ 3,27 V); 2 × SN74LVC08 voor
+  interlock + heartbeat-AND, LOOP_OK als draadlus door STOP/hulpcontact; R_out 330 Ω; trigger DNP met LC200-onderdelen.
+- **Busbars (HW-018 §5, Vincent 17-12):** dimensioneren naar het koellichaam (77–100 W → ≤ 41,8 A RMS); 25 mm²
+  koper-equivalent ruim genoeg (puls 222 A / 10 s: +3,9 K); standaard aardrail met voorgeboorde gaten. De µΩ zitten in de
+  verbindingen. **Concept TS-MCB-01…15 en TS-CH11-01…09** in
+  `docs/requirements.md` (status P).
+- **Wacht op Vincent:** D-01, D-06, D-09, D-10, D-11/12 (formeel sluiten), N-1…N-4 (HW-017 §8). De requirements
+  zijn concept en laten die besluiten open.
+- Volgende stap: componentselectie voor de onderdelen die niet van een open besluit afhangen (MCU, RS-485, buffers,
+  24 V-verdeling), met datasheet en LCSC-voorraad.
 
 ## Afsluiting ontwikkelfase LC200 RC2 (16-12-2026, opdracht Vincent)
 **LC200 RC2 is bevroren.** Geen ontwerpwijzigingen meer, geen bestelling en geen merge zonder Vincents expliciete

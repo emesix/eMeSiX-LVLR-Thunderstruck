@@ -1,5 +1,24 @@
 # Open punten en aannames
 
+## AUDIT-002 · open verificatiepunten (18-12-2026)
+
+Nummering van ChatGPT (AUDIT-002, bundel `72b1041`) overgenomen; bestaande O-nummers blijven. Status na `claude/main-controller`.
+
+| ID | Onderwerp | Wat er nu ligt | Wat nog ontbreekt |
+|---|---|---|---|
+| A2-01 | Stopgeheugen | flipflop na de AND + TIM1-break (CA-74, HW-020 §5.9) | proef: korte stop, dender, UVLO, vastgelopen MCU met lopende timer, oud GATE_CMD |
+| A2-02 | AUX-voeding | TVS + schakelaar per arm; fout vasthouden | **niet blokkerend (Vincent 18-12):** de 24 V-bron is nog niet gekozen (de huidige acculader is ongeschikt); kabels ~30 cm. Controle op het prototype |
+| A2-03 | Restenergie en gedeelde warmte | SFMEA bevinding 10/11, CA-76 | pulsrating gemonteerd paar; C/ESR HiCap; besluit Vincent (O-33, D-01) |
+| A2-04 | Binding opdracht ↔ meting, identiteit | CA-77 | firmware-protocol: bevestigd masker, UID, arm, adres en event per record; koppeling meetprint ↔ kalibratie |
+| A2-05 | Schaal en geldigheid | CA-78 | schaalpunt bij de echte grens, oversturing, onzekerheidsregel |
+| A2-06 | Scheider- en IMD-toestanden | CA-79 | eigen IMD-schema enkelpolige start (minbrug); begrensde toetsfase voor `contact_state` (0,821 A in 1P10S bij 5 V/3 A) |
+| A2-07 | Tripmodel LC200 (INA181 0,99108, R530/R206) | open, geen RC2-wijziging | O-39: uitschakelpiek 244 A bij 3,7 µs (koude HiCap) tegenover TVS-klempunt 35,7 A |
+| A2-08 | Fase lokale filters | 33,13° bij 10 kHz alleen al passief: lokale celmetingen niet voor fase | V1/S1 centraal ijken (TS-CH11-12) |
+| A2-09 | Pinmatrix en protocolbudget | USART-indeling §2.1; TIM1 PA8/9/10 + PC13 | volledige pinmatrix; 5 × 24 B bij 1 Mbit/s = 1,20 ms tegen ~1,9 ms timeout |
+| A2-10 | Mechaniek, BOM, DFM | — | O-53/54/21, sensoropening, gecombineerde BOM tegen functie |
+| A2-11 | Oude eisen tegen actuele varianten | — | één actueel voorstel (TS-PROT-05/11, TS-AUX-03, TS-RCM-01, TS-ISW-01, TS-SAFE-11) |
+| A2-12 | Bewijsbeheer | CA-73 | — |
+
 ## Synchronisatie 16-12-2026: afsluiting LC200 RC2
 De ontwikkelfase LC200 RC2 is afgesloten en bevroren (`HANDOVER.md`). Hieronder staat de stand van de punten die door
 RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdcontroller staan in
@@ -24,6 +43,24 @@ RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdco
 | O-55 | **Gesloten (Vincent 16-12, HC-1):** individuele modulebesturing via RS-485; bij communicatieverlies de actieve test afbreken en beide gedeelde heartbeatlijnen stoppen (TS-PROT-11 herzien) |
 
 Geplande besteldatum LC200 RC2: **16-01-2027**. Niet bestellen zonder Vincents expliciete opdracht.
+
+## Hoofdcontroller: open punten uit de review van PR #4 (16-12-2026)
+Architectuur: HW-017, faalwijzen: SFMEA-001. Correcties in het register CA-51…CA-56.
+
+| ID | Onderwerp | Wat is nodig | Blokkeert |
+|---|---|---|---|
+| O-56 | Laag stroombereik CH11 via de RD6006-uitlezing (N-2 optie 3) | meting tegen een onafhankelijke referentie: nulpunt, punten tot 3 A, σ, offset, herhaalbaarheid, insteltijd, CV/CC, uitlezing per masker, linkuitval | CH11-schema (DNP-terugval optie 2) |
+| O-57 | IMD-dekking | wat de brug ziet met de scheider open/dicht; zwevende segmenten achter open cellen via de V-sense-delers kwantificeren (HW-017 §5.1, S-15) | CH11-schema |
+| O-58 | Heartbeat: foutisolatie en herstel | HW-010 §7 op beide armen met verkeer; laatste flank, opstart, afvaltijd; herstelproef met hoog gehouden `GATE_CMD` (S-5, S-6, S-26) | kwalificatie, firmware |
+| O-59 | Gedeeld domein CH11 + IMD | referentieverschuiving met geldige frames, stilstaande data, open Kelvin-draad apart beproeven (S-13, D-10) | kwalificatie |
+| O-60 | Aansluiting RD6006 en onbedoelde retouren | aansluitwijze tijdens de topologietest; retour via USB/netaarde van de RD6006, scoopaarde (HW-017 §5.1). Voorstel: RD6006 en MCB elk apart via USB op de pc, USART5 gereserveerd (HW-020 §2.2) | CH11-schema |
+| O-61 | Detectie van paden buiten de FET's (S-28) en via een bodydiode (S-27) | CH11-vergelijking bij elk commando (TS-MCB-10): drempel en reactietijd vastleggen in de firmware | TS-MCB-10 |
+| O-62 | LEM voor de verschilstroom | type (donor of nieuw), doorvoer voor beide busbars, voeding en uitgang, gevoeligheid voor de positie van de geleiders bij ~280 A; waarschuwings- en afschakelgrens | MCB-schema, mechaniek |
+| O-63 | Hoofdstroom S1: shunt of LEM, blindstroom in AC | frequentiebereik; shunt-L en LEM-fase van kandidaten; simultane U/I-sampling; fasekalibratie op de ohmse bank (HW-018 §2) | CH11-/MCB-schema |
+| O-64 | 3D-geprinte mal door de LEM | maat tegen de opening (koppelt busbar- en LEM-keuze), isolatie bar ↔ bar ontworpen tot 60 V, materiaal tegen busbartemperatuur, herhaalbaar centreren (HW-018 §4) | mechaniek |
+| O-65 | Meetband | voorstel 10 kHz gekalibreerd, 100 kHz ontwerpdoel snelle analoge paden; fasezuiverheid en anti-aliasfilter meten (HW-018 §2) | meet-piggyback |
+| O-66 | Scope-piggyback en BNC-massa | kanalen, schaal, bandbreedte; geïsoleerde paneelmontage van alle BNC's (ook trigger); IMD-proef met en zonder scope/USB en een bekende lekweerstand naar de mantel; invloed op de primaire kanalen (HW-019 §3) | scope-piggyback |
+| O-67 | RS-485-topologie met arm C | segment per arm (advies) / doorlussen / korte stub; twee afsluitingen per segment; proef met verkeer op de echte kabel (HW-019 §5) | MCB-schema |
 
 ## Register (historie, stand tot 13-12-2026)
 
@@ -63,7 +100,7 @@ Geplande besteldatum LC200 RC2: **16-01-2027**. Niet bestellen zonder Vincents e
 | O-32 | ESR en capaciteit van de HiCap | DC-ESR van beide modules parallel meten met een stroomstap bij beperkte stroom (bijv. één 0,6 Ω-paar via een handschakelaar, eerst bij verlaagde spanning; spanning Kelvin op de modulepolen met de scoop, stroom met de stroomtang; ESR ≈ ΔV/ΔI direct na de stap). C uit dV/dt bij bekende stroom. Fabrikantgegevens als die er zijn. Bepaalt het dimensionerende afschakelvermogen (≥ 2,8 mΩ → accu) | O-06, TS-PROT-08 |
 | O-34 | Bruikbaar montagevlak en layout | vlakke maat binnen groef, bevestigingspunten en randen (HW-05); werkelijke maten en lipbreedte van de weerstanden (HW-01). **10 cartridges passen fysiek** (indeling 3 + 2 × 2 + 3, foto's 12-12-2026; TS-MECH-06). Nog: definitieve posities, bevestiging en lipposities via de 3D-scan | zagen/boren, layout |
 | O-35 | FET-koelpad in de layout | met de PCB boven het paar bestaat het thermal-pad-pad naar het koellichaam (ADR-0002) niet vanzelf: PCB-koper (1,4 W per FET bij ≈ 2 mΩ), een beugel, of een apart profiel (dan TS-SAFE-12). Geen redesign zonder meting. Rev. A: PCB-koper, geen beugel; **na HDA2-01: DNP-thermische interface reserveren** (CA-33, HW-004 §4 optie B). *13-12: B.Mask-vensters in de layout (HW-007); 28 A × 2 mΩ = 1,57 W per FET, IR-meting vóór stap 3. 15-12: koelribreservering onder de FET's (HW-014 §4); meet ook de in- en uitgaande luchttemperatuur (HW-014 §7)* | layout, proto |
-| O-33 | HiCap in 10P1S na een vastgelopen FET | route (a) pulsenergie van één cel ≥ ½CV² (O-26, TS-THERM-05) of route (b) softwarereactie "alle gezonde cellen aan"; **keuze van de gebruiker** (HDA-04) | TS-SAFE-11 |
+| O-33 | HiCap in 10P1S na een vastgelopen FET — **Vincent 18-12: de HiCap-startmotorproef wordt een eigen module die met dit systeem samenwerkt; geen vraag voor de bestelling van 16-01** | detectie en reactie door de MCB (HW-017 §7): stroom terwijl uit / CH11 / NTC → afbreken, gezonde cellen aan (R3), melding "open de scheider". Toelating in het testprofiel: **besluit Vincent** | TS-SAFE-11 |
 | O-36 | Geïsoleerde NTC op de weerstand | de NTC ligt op CHASSIS-potentiaal (TS-SAFE-12): type met isolatie en spanningsvastheid kiezen; telt mee in de isolatiebewaking | layout, proto |
 | O-37 | 3D-scan van de assemblage | contour, montagegaten, bus- en lipposities, mechanische steun en de printlengte (rev. A heeft 92 mm nodig, HW-002 §6) | layout |
 | O-38 | Primaire 3,3 V tijdens RS-485-zenden | LDO 0,51 W bij 40 mA (aanname) × θJA 212,1 °C/W (SBVS186H) = **108 K**: niet acceptabel bij continu zenden (HDA2-03). Aanvaard: 4 × 100 Ω (≈ 40 K), schema na de sync (CA-35, D-12); daarna O-42 | proto |

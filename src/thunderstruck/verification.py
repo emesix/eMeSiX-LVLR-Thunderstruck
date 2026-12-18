@@ -36,6 +36,7 @@ class Tolerance:
     abs_v: float = 0.10  # V
     abs_i: float = 0.20  # A  (5 sigma of sigma_i: keeps false rejects negligible over ~500 comparisons)
     rel: float = 0.05
+    zero_abs_i: float = 0.50  # A  raw all-OFF current must be a plausible offset (> offset_i + noise) - ASSUME
 
 
 def instance(n: int, hw: Hardware, ts: TestSetup, rng: random.Random) -> tuple[dict[int, float], dict[int, float]]:
@@ -75,6 +76,16 @@ def verify(
     """
     full = 2**n - 1
     issues = []
+    values = [x for cells, src in data for x in (*(c for cell in cells for c in cell), *src)]
+    if len(data) != len(masks) or any(len(cells) != n for cells, _ in data) or not all(map(math.isfinite, values)):
+        return ["invalid or incomplete measurement set"]  # SFMEA-001 S-11/S-12: no verdict on missing data
+    if auto_zero and 0 in masks:
+        cells0, src0 = data[masks.index(0)]
+        for k, (_, ci) in enumerate(cells0):
+            if abs(ci) > tol.zero_abs_i:
+                issues.append(f"all-off CH{k + 1:02d} raw I {ci:+.3f}: implausible zero")
+        if abs(src0[1]) > tol.zero_abs_i:
+            issues.append(f"all-off CH11 raw I {src0[1]:+.3f}: implausible zero")
     if auto_zero and 0 in masks:
         cells0, src0 = data[masks.index(0)]
         z = [ci for _, ci in cells0]
@@ -91,7 +102,73 @@ def verify(
                 issues.append(f"mask {m:#05x} CH{k + 1:02d} V {v:+.3f} vs {pv:+.3f}")
         if abs(src[1] - pred_src[1]) > tol.abs_i + tol.rel * abs(pred_src[1]):
             issues.append(f"mask {m:#05x} CH11 I {src[1]:.3f} vs {pred_src[1]:.3f}")
+        if abs(src[0] - pred_src[0]) > tol.abs_v + tol.rel * abs(pred_src[0]):  # HW-017 §5: CH11 U per mask
+            issues.append(f"mask {m:#05x} CH11 V {src[0]:.3f} vs {pred_src[0]:.3f}")
     return issues
+
+
+N_RES = 10  # REQ  ten RES positions on the bank (HW-019 §5: RLC cells are never part of the release plan)
+SCALE_REL_TOL = 0.01  # ASSUME  CH11 U vs the independent V1 of the measurement piggyback at one point (A2-05)
+
+
+def _valid_session(x) -> bool:
+    return (isinstance(x, int) and not isinstance(x, bool) and x > 0) or (isinstance(x, str) and x != "")
+
+
+def verify_for_release(
+    expected: Config,
+    data: list,
+    mask_ids: list[int],
+    n: int,
+    ts: TestSetup,
+    tol: Tolerance,
+    session_ids: list,
+    current_session,
+    acked_masks: list[int] | None,
+    scale_ref: tuple[float, float] | None,
+) -> list[str]:
+    """Gate for power release (TS-VER-01/02/05): the received plan must be the full structured set.
+
+    verify() also accepts partial plans for experiments; release does not:
+    - exactly the ten RES positions, each once, wired in one of the allowed standard networks (A2-04);
+    - all-off first, every one of the 2n + 2 structured masks exactly once;
+    - every record tagged with the controller's *current* session id, a non-empty str or positive int (CA-58, A2-04);
+    - per record the mask the modules themselves acknowledged as switched (`acked_masks`), equal to the request: the
+      measurement alone cannot tell mask 1 from 511 in 1P10S (A2-04);
+    - one independent scale point: CH11 U against V1 of the measurement piggyback, same instant, within
+      SCALE_REL_TOL (A2-05). A gain error that scales every record alike is invisible to the comparison itself.
+    """
+    issues = []
+    allowed = {expected_config(p, q).net for p, q in STANDARD.values()}
+    if n != N_RES or sorted(expected.cells()) != list(range(N_RES)) or expected.net not in allowed:
+        return [f"release needs exactly the {N_RES} RES positions in an allowed standard network"]
+    required = structured_masks(n)
+    if not mask_ids or mask_ids[0] != 0:
+        issues.append("plan must start with the all-off mask")
+    if len(mask_ids) != len(set(mask_ids)):
+        issues.append("duplicate mask in plan")
+    missing = set(required) - set(mask_ids)
+    extra = set(mask_ids) - set(required)
+    if missing:
+        issues.append(f"missing masks: {sorted(missing)}")
+    if extra:
+        issues.append(f"unexpected masks: {sorted(extra)}")
+    if not _valid_session(current_session):
+        issues.append("no valid current session id")
+    elif session_ids is None or len(session_ids) != len(mask_ids) or any(s != current_session for s in session_ids):
+        issues.append("measurements are not all from the current test session")
+    if acked_masks is None or list(acked_masks) != list(mask_ids):
+        issues.append("acknowledged masks do not match the requested plan")
+    if (
+        scale_ref is None
+        or len(scale_ref) != 2
+        or not all(isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in scale_ref)
+        or abs(scale_ref[0] / scale_ref[1] - 1) > SCALE_REL_TOL
+    ):
+        issues.append("no valid independent scale reference for CH11")
+    if issues:
+        return issues
+    return verify(expected, data, mask_ids, n, ts, tol)
 
 
 # --------------------------------------------------------------------------- patch faults for nPmS configurations
