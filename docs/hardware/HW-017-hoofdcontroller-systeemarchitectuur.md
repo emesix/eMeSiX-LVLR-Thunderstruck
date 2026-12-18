@@ -399,6 +399,7 @@ voldoende? Dat beslist Vincent. Het is geen ontwerpwijziging aan de LC200.
 | 2 | Vermogensprint (shunt, Kelvin-taps, delers, IMD-bruggen, LEM-connectoren) | hoogstroompad | nu ontwikkelen |
 | 3 | Meet-piggyback A (V1–V5, S1/S2, IMD-schakeling, ADC, MCU, IMD_OK/LEK_OK) | `ISO_AGND`/`ISO_DGND` | nu ontwikkelen |
 | 4 | Scope-piggyback B (geïsoleerde BNC-uitgangen) | eigen ISO-domein | **optioneel, later**; vermogensprint houdt de connector vrij |
+| 5 | **FET-driverprintje fase 0** (§10.1), 2 × nodig, 5 × gemaakt; geschroefd op gate/source van de SOT-227 | eigen zwevend domein per FET | **nu ontwikkelen** (Vincent 18-12) |
 
 Prioriteiten (Vincent via ChatGPT, 17-12):
 
@@ -412,6 +413,7 @@ Prioriteiten (Vincent via ChatGPT, 17-12):
 | Elektronische MSP | alleen aansluiting reserveren, afhankelijk van O-33 |
 | RLC | arm C voorbereiden, kwalificatie later |
 | Display en wifi | later |
+| Fase 0: 2 × SOT-227-FET (plus en min) + driverprintje | nu (Vincent 18-12); **geen temperatuurbewaking** op de FET's |
 
 **O-33 loopt parallel.** De startmotorproef met de HiCap is de reden dat dit instrument er is. Het profielbesluit
 (HiCap × 10P1S) blijft bij Vincent; het onderzoek gaat door naast het printwerk en houdt de MSP-aansluiting open.
@@ -469,6 +471,10 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
   voeding (B2412S, al in de BOM) en een geïsoleerde ingang. Ook de min-FET, hoewel die low-side zou kunnen: de besturing
   hangt dan nooit galvanisch aan het vermogenscircuit (geen massasprong bij 200 A die de logica raakt), en het is één
   driverontwerp en één reservedeel. Een hangende driver houdt maar één FET aan.
+- **Driverprintje (P, datasheet nog te controleren):** B2412S + geïsoleerde driver NSi6601B-DSPR (C5307513; volgens de
+  LCSC-lijst 10–32 V aan de uitgang, past bij 12 V) + pull-down G-S + overbrugde zenerplek voor negatieve gatespanning.
+  Afgewezen: UCC23513 (vraagt volgens de lijst ≥ 14 V, dus een tweede DC/DC-type) en kant-en-klare modules.
+- **Geen temperatuurbewaking op de FET's (Vincent 18-12):** één puls is per FET orde 0,7 kJ in de behuizingswand.
 - **Oriëntatie (keuze bij het ontwerp):** beide FET's sperren de normale ontlaadrichting → twee onafhankelijke
   onderbrekingen tegen "blijft aan" (A2-03). Terugstroom loopt dan via de bodydiodes en wordt niet tegengehouden:
   verkeerd aansluiten mechanisch onmogelijk maken (verschillende boutmaten), zekering in de aanvoer. Tegengesteld
