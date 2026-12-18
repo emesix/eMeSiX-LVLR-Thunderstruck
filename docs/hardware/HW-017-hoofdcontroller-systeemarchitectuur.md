@@ -438,7 +438,13 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
   erboven, zoals bij de LC200: vermogen onder, elektronica erop.
 - **Alternatief gemeenschappelijke drain** (alle vlaggen op één middenblok): één koelblok, maar twee gescheiden
   gatereferenties. Minder geschikt.
-- **SOT-227-modules** (geïsoleerde bodem, schroefklemmen): koelen via de bodem, niet via de rails. Past minder bij het idee.
+- **Correctie (Vincent 18-12: "de pootjes zijn erg dun"):** terecht. Bij TO-247/TOLL beperken de pootjes en bonddraden
+  de stroom, niet de chip; datasheets geven daarvoor een aparte pakketgrens ("package limited"). TO-247 kan alleen met
+  meerdere parallel zodat elk pootje een deel draagt.
+- **SOT-227 (ISOTOP) is daarom de betere kandidaat:** source en drain op schroefklemmen (geen dunne pootjes), de
+  geïsoleerde bodem gebout op de rail of het koellichaam. Elektrisch los van de rail, thermisch wel erop. Losschroeven
+  en vervangen kan (repareerbaar). Nadeel: prijs per stuk en afmeting; te toetsen als die module aan de beurt is.
+  Mijn eerdere afwijzing ("koelt niet via de rails") was onjuist: de geïsoleerde bodem kan juist op de rail.
 - **Ruwe orde van grootte (geen ontwerpwaarde):** 4 parallel per richting van ~1 mΩ geeft samen ~0,5 mΩ; bij 280 A is dat
   ~39 W, 10 s ≈ 0,4 kJ, verdeeld over twee rails van ~26 J/K elk (25 mm², 0,3 m): ~8 K per rail. Onderdelen en
   waarden komen bij het ontwerp van die module.
