@@ -490,3 +490,10 @@ def test_fase0_pulse_energy_per_fet():
     i, t, r_hot = 200.0, 4.0, 2 * 2.3e-3
     assert i**2 * 2.3e-3 == pytest.approx(92.0)
     assert i**2 * r_hot * t == pytest.approx(736.0)  # "orde 0,7 kJ"
+
+
+def test_fase0_two_pole_path_and_terminal_limit():
+    """HW-017 §10.1: two IXFN420N10T in series; values via ChatGPT from the datasheet (not seen by me)."""
+    i, r_max, i_terminal_rms = 200.0, 2.3e-3, 200.0
+    assert i <= i_terminal_rms  # exactly at the terminal limit, no margin
+    assert 2 * r_max * i == pytest.approx(0.92)

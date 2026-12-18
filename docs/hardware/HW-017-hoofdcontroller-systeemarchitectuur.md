@@ -466,7 +466,17 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
 - **Besluit Vincent:** twee gelijke N-kanaal-SOT-227-FET's, één in de plus en één in de min, in plaats van een P- en een
   N-FET. Een P-FET met dezelfde weerstand bestaat niet (gaten zijn 2 à 3 × trager); zes P-FET's parallel kosten zes keer
   zoveel. Eén type = één reservedeel.
-- **Kandidaat:** IXFN420N10T (C508471, 100 V; waarden volgens de LCSC-lijst, datasheet nog te controleren).
+- **Kandidaat:** IXFN420N10T (C508471). Datasheetwaarden via ChatGPT (18-12, Littelfuse-datasheet via Mouser; door mij
+  niet zelf ingezien, alle bronnen gaven 403/HTML): 100 V; R_DS(on) ≤ 2,3 mΩ; **aansluitingen max. 200 A RMS**; 1 000 A
+  puls (thermisch begrensd); R_th(j-c) 0,14 K/W; Q_g 670 nC typ.; geïsoleerde bodem 2 500 V RMS/1 min; E_AS 5 J.
+  - De pulsstroom van 200 A × 4 s zit **precies op** de RMS-grens van de aansluitingen. Dat is een continue grens, dus
+    voor 4 s toelaatbaar; de inschakelpiek van de startmotor is kort (kleine I²t). Kwalificeren op het prototype.
+  - Twee polen in serie: samen ≤ 4,6 mΩ, ≤ 0,92 V bij 200 A. Bij een weerstandsbank is dat gewoon een deel van de last
+    (U aan de bank en I met de LEM worden gemeten), geen meetfout.
+- **Donorhardware (ChatGPT 18-12, onderzoeksalternatief, geen wijziging):** heftruck-/palletwagencontrollers, zware
+  BMS-printen (back-to-back met gemeenschappelijke source), 48V-accuschakelaars. Bruikbaar voor koper, shunts,
+  Hall-sensoren en koeling. Voor de schakelfunctie zelf voorkeur voor nieuwe onderdelen met bekende herkomst;
+  een driefasen-controller is niet direct een serieschakelaar (bodydiodes, DC-link).
 - **Gatesturing (Vincent 18-12): twee identieke, geïsoleerde drivers**, één per FET, elk met een eigen zwevende
   voeding (B2412S, al in de BOM) en een geïsoleerde ingang. Ook de min-FET, hoewel die low-side zou kunnen: de besturing
   hangt dan nooit galvanisch aan het vermogenscircuit (geen massasprong bij 200 A die de logica raakt), en het is één
