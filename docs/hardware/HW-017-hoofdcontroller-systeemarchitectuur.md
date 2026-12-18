@@ -18,6 +18,9 @@ Labels: **U** gebruikersbesluit, **P** voorstel, **O** open; bewijsklassen zoals
   zijn. De doorslag geeft de kans dat de print in één keer goed is.
 - **LC200 RC2 is bevroren.** De controller past zich aan de LC200 aan.
 - **Ontwerpfilosofie (Vincent, 17-12): Cheap Cheap, Modular, Repairable, Self-Diagnosing.**
+- **Dimensioneren op de eenmalige piek, niet op continu (Vincent 18-12).** Halfgeleiders op gepulste stroom, SOA en
+  transiënte thermische impedantie Z_th(t_p) bij de pulsduur; koper, verbindingen en zekering op I²t; de koeling bepaalt
+  alleen de wachttijd tot de volgende puls. Continue ratings zijn hier geen ontwerpcriterium.
 - **Budget (D-14, review PR #4):** geen deelbudget als ingangseis. Per extra BOM-regel aantonen welke proef of vereiste
   functie anders vervalt, of bestaand materiaal het kan, hoe dat wordt aangetoond en wat de meerkosten zijn
   (`docs/scope.md`, TS-CAP-01). Het doel van €500 voor het instrument blijft staan; de afwijking wordt besproken zodra
@@ -449,6 +452,9 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
   de DUT-potentiaal, dus het zwevende concept en de IMD blijven intact (alleen de kleine koppelcapaciteit van de bodem
   komt erbij). Voorkeur: een vlak stuk van de **behuizingswand, niet het weerstandskoellichaam**, anders deelt de MSP het
   budget van 77–100 W (A2-03). Vlakke plek, warmtepasta of -pad, aanhaalmoment volgens de datasheet.
+- **Toets voor deze module (Vincent 18-12):** de eenmalige piek. Per FET ΔT_j = P × Z_th(j-c)(t_p) bij de pulsduur (~6 s
+  in het HiCap-model), het gepulste stroom- en SOA-gebied inclusief afschakelen bij piekstroom, en de klemmen op I²t.
+  De wand/rail bepaalt vooral het herstel tussen pulsen.
 - **Ruwe orde van grootte (geen ontwerpwaarde):** 4 parallel per richting van ~1 mΩ geeft samen ~0,5 mΩ; bij 280 A is dat
   ~39 W, 10 s ≈ 0,4 kJ, verdeeld over twee rails van ~26 J/K elk (25 mm², 0,3 m): ~8 K per rail. Onderdelen en
   waarden komen bij het ontwerp van die module.
