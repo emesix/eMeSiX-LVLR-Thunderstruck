@@ -445,6 +445,10 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
   geïsoleerde bodem gebout op de rail of het koellichaam. Elektrisch los van de rail, thermisch wel erop. Losschroeven
   en vervangen kan (repareerbaar). Nadeel: prijs per stuk en afmeting; te toetsen als die module aan de beurt is.
   Mijn eerdere afwijzing ("koelt niet via de rails") was onjuist: de geïsoleerde bodem kan juist op de rail.
+- **Montage (Vincent 18-12): bodem op het metaal van de GoodWe-behuizing.** De geïsoleerde bodem houdt CHASSIS los van
+  de DUT-potentiaal, dus het zwevende concept en de IMD blijven intact (alleen de kleine koppelcapaciteit van de bodem
+  komt erbij). Voorkeur: een vlak stuk van de **behuizingswand, niet het weerstandskoellichaam**, anders deelt de MSP het
+  budget van 77–100 W (A2-03). Vlakke plek, warmtepasta of -pad, aanhaalmoment volgens de datasheet.
 - **Ruwe orde van grootte (geen ontwerpwaarde):** 4 parallel per richting van ~1 mΩ geeft samen ~0,5 mΩ; bij 280 A is dat
   ~39 W, 10 s ≈ 0,4 kJ, verdeeld over twee rails van ~26 J/K elk (25 mm², 0,3 m): ~8 K per rail. Onderdelen en
   waarden komen bij het ontwerp van die module.
