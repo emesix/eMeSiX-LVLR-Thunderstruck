@@ -358,6 +358,8 @@ voldoende? Dat beslist Vincent. Het is geen ontwerpwijziging aan de LC200.
 | # | Vraag | Voorstel Claude | Waarom nu |
 |---|---|---|---|
 | D-01 | MSP ja/nee/alleen footprint | **alleen een aansluiting op de MCB + ruimte in de kast**; MSP na deze bestelling | MCB-schema |
+| D-01 richting (U, Vincent 18-12) | vorm van de latere MSP | railstructuur: vermogens-MOSFET's direct op de koperrails, de rails als koeling (voorstel HW-017 §10) | na deze bestelling |
+| O-33 (U, Vincent 18-12) | HiCap-startmotorproef | **eigen module**, die samenwerkt met dit systeem; geen vraag voor deze bestelling | later |
 | D-09 | CH11 in de MSP of apart | **apart**, op de CH11-print | CH11-schema |
 | D-10 | massanetten | `ISO_GND_11` voor CH11 + IMD; `ISO_GND_21/22` gereserveerd | beide schema's |
 | D-06 | scheider met hulpcontact naar de interlock | ja, als ingang op de MCB; part later | MCB-interlock |
@@ -425,3 +427,18 @@ Planning (AUDIT-002 p. 9, overgenomen als P):
 | 16-01 | bestelling (alleen op opdracht van Vincent) | — |
 
 Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en loopt na het schema door.
+
+## 10. Richting MSP: MOSFET's op de rails (Vincent 18-12, voorstel P, na deze bestelling)
+
+- **Idee Vincent:** een vermogens-MOSFET die direct op de rails zit en de rails als koeling gebruikt.
+- **Uitwerking (P):** MOSFET's met de drain op de koelvlag (TO-247 met boutgat, of TOLL), gebout of gesoldeerd op de rail.
+  De vlag is de drain, dus de rail is dat knooppunt. Voor een tweerichtingsschakelaar (back-to-back) **met gemeenschappelijke
+  source**: de FET's van richting 1 op de ingangsrail, die van richting 2 op de uitgangsrail, de sources verbonden met een
+  korte koperstrip. Elke rail koelt zijn eigen FET's, en één gatedriver volstaat (referentie = de strip). Driverprintje
+  erboven, zoals bij de LC200: vermogen onder, elektronica erop.
+- **Alternatief gemeenschappelijke drain** (alle vlaggen op één middenblok): één koelblok, maar twee gescheiden
+  gatereferenties. Minder geschikt.
+- **SOT-227-modules** (geïsoleerde bodem, schroefklemmen): koelen via de bodem, niet via de rails. Past minder bij het idee.
+- **Ruwe orde van grootte (geen ontwerpwaarde):** 4 parallel per richting van ~1 mΩ geeft samen ~0,5 mΩ; bij 280 A is dat
+  ~39 W, 10 s ≈ 0,4 kJ, verdeeld over twee rails van ~26 J/K elk (25 mm², 0,3 m): ~8 K per rail. Onderdelen en
+  waarden komen bij het ontwerp van die module.
