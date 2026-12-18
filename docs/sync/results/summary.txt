@@ -1,4 +1,4 @@
-== commit: 39f608f clean
+== commit: 4e1da45 clean
 [OK]   pytest: 559 passed, 3 xfailed in 8.66s
 [OK]   ruff check + format
 [OK]   generator reproduces the committed KiCad files
