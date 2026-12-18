@@ -113,7 +113,10 @@ def downstream_voltage_via_bridge(v: float, r_bridge: float, r_downstream: float
 def bridge_ok(
     v: float, r_per_leg: float, n_series: int, r_downstream: float, v_down_max: float, i_leak_max: float
 ) -> bool:
-    """Acceptance with one shorted series resistor (single fault). Limits are open decision D-08."""
-    i = bridge_leakage(v, r_per_leg, n_series, faulted_shorts=1)
-    vd = downstream_voltage_via_bridge(v, r_per_leg * (n_series - 1), r_downstream)
+    """Acceptance with one shorted series resistor (single fault). Limits are open decision D-08.
+
+    Magnitudes: the bridge sees either polarity, so -16 V must be judged like +16 V (A2-06).
+    """
+    i = abs(bridge_leakage(v, r_per_leg, n_series, faulted_shorts=1))
+    vd = abs(downstream_voltage_via_bridge(v, r_per_leg * (n_series - 1), r_downstream))
     return i <= i_leak_max and vd <= v_down_max

@@ -411,13 +411,17 @@ Prioriteiten (Vincent via ChatGPT, 17-12):
 **O-33 loopt parallel.** De startmotorproef met de HiCap is de reden dat dit instrument er is. Het profielbesluit
 (HiCap × 10P1S) blijft bij Vincent; het onderzoek gaat door naast het printwerk en houdt de MSP-aansluiting open.
 
-| Week | Werk | Klaar als |
+Planning (AUDIT-002 p. 9, overgenomen als P):
+
+| Datum | Werk | Klaar als |
 |---|---|---|
-| 51 (t/m 20-12) | dit document, SFMEA-001, HW-018/019, componentselectie MCB (HW-020) | MCB-BOM met gecontroleerde datasheets en voorraad |
-| 52 (21–27-12) | componentselectie vermogensprint en meet-piggyback A; MCB-schema (generator zoals LC200) | VERIFY-waarden gecontroleerd |
-| 1 (28-12…3-1) | schema's vermogensprint en piggyback A, ERC 0/0, schemareview alle drie | review afgerond |
-| 2 (4…10-1) | layout + routing van de drie printen, DRC/pariteit 0/0/0, fab-pakket | delta-review |
-| 11…15-1 | JLCPCB-offerte + DFM, voorraad opnieuw ophalen, fabricageakkoord Vincent | — |
+| 20-12 | toestanden en aansluitingen: alle paden bron → last, enkelpolige variant, STOP, voedingsverlies | Vincent koppelt beschikbare delen |
+| 23-12 | grenzen vóór de schema's: stopgeheugen, pinmatrix, uiterste AUX-spanning, lek over open contacten, meetfouten, restpad | open punten zichtbaar |
+| 27-12 | MCB-schema en kandidaatonderdelen voor alle drie; MSP-ruimte vrij | datasheets, connectoren, footprints |
+| 03-01 | drie schema's met ERC; ChatGPT volgt elke relevante fout van ingang tot gate | blokkades voor layout opgelost |
+| 10-01 | layout en fabricagebestanden (DRC, pariteit, retouren, 3D, Gerbers, BOM, CPL) | delta-review |
+| 14-01 | offerte, voorraad, fabrikantcontrole, herbouw uit schone bron | — |
+| 15-01 | **Vincent beslist per print** (revisie, aantallen, kosten, open proefvoorwaarden) | — |
 | 16-01 | bestelling (alleen op opdracht van Vincent) | — |
 
 Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en loopt na het schema door.

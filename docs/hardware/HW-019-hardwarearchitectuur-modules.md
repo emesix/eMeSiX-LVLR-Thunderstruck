@@ -179,3 +179,12 @@ gedefinieerde meetstroom. Voor de stand gebruikt de MCB het hulpcontact plus die
 - **Systeembus RS-485 #2**: advies ChatGPT akkoord; akkoord Vincent?
 - **O-67** RS-485-topologie met arm C (opties §5).
 - **O-66** scope-piggyback: kanalen, schaal, bandbreedte, lek en koppelcapaciteit van de barrière.
+- **A2-06 (AUDIT-002):** de enkelpolige start (vaste minbrug) krijgt een eigen IMD-schema. `contact_state` "dicht"
+  vraagt een begrensde toetsfase met bekende stroom: bij 5 V/3 A levert 1P10S maar 0,821 A, onder `I_STATE_MIN`, en bij
+  10P1S all-on blijft 0,183 V aan de ingang. Hulpcontact, elektrisch gesloten en overgangsweerstand zijn drie aparte
+  uitspraken; na een bronwissel herhalen.
+- **A2-08 (AUDIT-002), NEEDS-MEASUREMENT:** alleen al de passieve filters van de LC200 RC2 geven tussen lokale U en I
+  0,19° bij 50 Hz, 3,77° bij 1 kHz en 33,13° bij 10 kHz ((1 MΩ ∥ 51 kΩ) × 220 pF tegenover 20 Ω × 10 nF). De lokale
+  celmetingen dienen dus voor de balans (KCL/KVL), **niet** voor fase of Q. Fase en Q komen uit V1/S1 op de
+  meet-piggyback, geijkt tegen een onafhankelijk fasepunt (TS-CH11-12). Gelijktijdig samplen haalt een analoog
+  faseverschil niet weg.

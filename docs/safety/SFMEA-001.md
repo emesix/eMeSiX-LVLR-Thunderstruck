@@ -42,7 +42,7 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
 | S-13 | Geïsoleerde voeding of link van de CH11-print weg — of: de gedeelde referentie verschuift terwijl de link geldige frames en IMD_OK levert | geen of verkeerde CH11 en IMD | uitval: link-timeout, IMD_OK laag (actief-hoog). Verschuiving: alleen via plausibiliteit en IMD-zelftest | armen geweigerd; tijdens test: afbreken. Voeding, referentie, stilstaande data en open Kelvin-draad apart beproeven | SF-2, SF-3 | NEEDS-MEASUREMENT |
 | S-14 | IMD-brug defect (open of verloopt) | eerste framefout onzichtbaar (latent) | IMD-zelftest met bekende testweerstand bij elk armen | TS-SAFE-09 | SF-3 | M-15, proto |
 | S-15 | IMD ziet de bank niet met de scheider open; segmenten achter open cellen alleen via de V-sense-delers | pre-arm isolatietest onvolledig | — | isolatietest met de scheider dicht en de cellen uit; dekking van zwevende segmenten kwantificeren (HW-017 §5.1) | SF-3 | O |
-| S-16 | Geleidend pad met alle gates uit: één BYPASS-R over de bron (tot 449 W), of een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS (13,3 A bij 16 V) | stroom loopt door tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit"; de BYPASS-shunt ziet 0 A (meet alleen de FET-tak) | **N-1:** per pad en bron `residual_path_verdict` (alleen de weerstand) en `residual_path_verdict_full` (het hele pad); *refused* en *open* → profiel geweigerd. Twee enkelfouten apart: S-27, S-28 | — (geen centrale afschakeling) | L-14, `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source`, `test_resistor_verdict_is_not_a_path_verdict` |
+| S-16 | Geleidend pad met alle gates uit (gezamenlijke warmte op één koellichaam: bevinding 11): één BYPASS-R over de bron (tot 449 W), of een vastgeleidende LOAD in serie met een uitgeschakelde BYPASS (13,3 A bij 16 V) | stroom loopt door tot een mens de scheider opent | CH11-stroom ≠ 0 na "alles uit"; de BYPASS-shunt ziet 0 A (meet alleen de FET-tak) | **N-1:** per pad en bron `residual_path_verdict` (alleen de weerstand) en `residual_path_verdict_full` (het hele pad); *refused* en *open* → profiel geweigerd. Twee enkelfouten apart: S-27, S-28 | — (geen centrale afschakeling) | L-14, `test_stuck_load_in_series_with_bypass`, `test_single_bypass_resistor_across_the_source`, `test_resistor_verdict_is_not_a_path_verdict` |
 | S-17 | Externe bypass ontstaat tijdens bedrijf | kA-foutstroom | — | hoofdzekering ≥ 9,6 kA DC (fabrikantgegevens) | SF-4 | TS-PROT-08, ADR-0004 |
 | S-18 | Verkeerde zekering geplaatst (bijv. ANL bij vervanging) | SF-4 te zwak | — | label met type en afschakelvermogen bij de houder; restrisico | SF-4 | — |
 | S-19 | Patchen met gesloten scheider | aanraakspanning ≤ 16 V; vonk/boog bij een geladen HiCap | hulpcontact scheider (als aanwezig) | bedieningsvoorschrift; testprofiel vraagt "scheider open" vóór patchwijziging | — | TS-MSP-09 (analoog) |
@@ -94,6 +94,24 @@ met bekend gedrag (HANDOVER-MAIN-CONTROLLER §2.5), hoofdzekering, scheider, bus
    het beginvermogen per weerstand gelijk (`test_o33_ten_cells_do_not_lower_the_initial_power`); de andere cellen
    verkorten de puls pas zodra ze geleiden. Na een HC-1-stop of met een geblokkeerde interlock is inschakelen niet
    beschikbaar, en (b) heft een stop nooit op. Een profielnaam bewijst niet dat er geen accu of lader aan hangt.
+10. **De energie na STOP bij één blijvend geleidende tak (AUDIT-002 A2-03, ideaal ohms, 200 F):**
+
+    | Scenario | Energie per weerstand van de fouttak |
+    |---|---|
+    | tien takken delen tot nul, 14,4 V | 1 037 J |
+    | negen gezonde takken stoppen bij 9 V | 4 682 J (632 J gedeeld + 4 050 J alleen) |
+    | fouttak vanaf het begin alleen, 14,4 V | 10 368 J |
+    | idem, 16 V | 12 800 J |
+
+    Bij 9 V zit er nog 8 100 J in de bank. **Conclusie: zonder onafhankelijke onderbreking moet één gemonteerd paar
+    (plus bij S-27 de bodydiode, shunt en het koper) de volledige restenergie verdragen.** R3 en de reactietijd van de
+    bediener krijgen geen krediet; ook aansluiten met een latente fout en uitval van AUX tellen mee. Het profiel
+    HiCap × 10P1S blijft dicht (O-33) tot er een pulsrating van het gemonteerde paar is, of tot Vincent een
+    aantoonbaar begrensd profiel of een onafhankelijke onderbreking kiest (D-01). Test:
+    `test_o33_energy_after_stop_with_one_stuck_branch`.
+11. **Lokaal toegestaan is niet thermisch toegestaan (A2-03, S-16).** Een vastgeleidende LOAD met een BYPASS op
+    12,6 V geeft 66,15 W per paar, samen 132,3 W op hetzelfde koellichaam (77–100 W). Het profiel toetst daarom ook
+    de som op het koellichaam (`shared_sink_ok`, `test_two_healthy_pairs_can_overload_the_shared_heatsink`).
 
 ## 4. Wat deze SFMEA niet dekt
 - Kansen en diagnosedekking in cijfers (geen data).

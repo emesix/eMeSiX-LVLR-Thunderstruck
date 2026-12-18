@@ -41,6 +41,12 @@ staat in `docs/sync/HANDOVER-2026-12-13.md`.
 - **Vijfde review (17-12, CA-69…72):** PA1-conflict USART2_DE/USART4_RX → proefindeling USART1/2/3 armen, USART6
   systeembus, USART5 reserve (HW-020 §2.1); G070/G0B1K alleen herontwerpoptie; ontbrekende arm C blokkeert herstel nu;
   CAP-grenzen eindig en positief; TS-MCB-06 per O-67-variant. RD6006 voorlopig apart via USB.
+- **AUDIT-002 + zesde review (18-12, CA-73…79):** check_all.sh faalt nu op oude rapporten, exitcodes en een vuile boom
+  (negatieve proef: 6 × FAIL); stopgeheugen met SN74LVC1G74 na de AND (+ TIM1-break); LOOP_OK met Schmitt-ingang en
+  normaal geplaatste testjumper; R_out 150 Ω (datasheetmarge 43 mV); IMON 390/680 (RC2-waarden); TPS-fout vasthouden;
+  restenergie na STOP (tot 12,8 kJ per weerstand, SFMEA bevinding 10) en gedeelde koeling (132 W) → HiCap × 10P1S blijft
+  dicht; vrijgavepoort: exact tien RES, bevestigde maskers, onafhankelijk schaalpunt; NaN/teken/geleidende bank opgelost.
+  Strenge audittoets: 2 van 29 open, beide met reden. A2-01…12 in `docs/open-issues.md`.
 - **Zesde ronde (17-12):** SATA-tekst gecorrigeerd (uitgangen parallel, adergroepen gescheiden); fancontroller zelfstandig,
   tacho optioneel; HW-017 §9: drie printen + scope-piggyback optioneel, prioriteitentabel, O-33 parallel.
 - **HW-020 deel 2 (§5):** alleen 3V3 (224 mA) via LMR38010; ingang AO4485 + SMBJ28A (TVS-datasheet VERIFY);

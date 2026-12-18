@@ -107,6 +107,14 @@ def verify(
     return issues
 
 
+N_RES = 10  # REQ  ten RES positions on the bank (HW-019 §5: RLC cells are never part of the release plan)
+SCALE_REL_TOL = 0.01  # ASSUME  CH11 U vs the independent V1 of the measurement piggyback at one point (A2-05)
+
+
+def _valid_session(x) -> bool:
+    return (isinstance(x, int) and not isinstance(x, bool) and x > 0) or (isinstance(x, str) and x != "")
+
+
 def verify_for_release(
     expected: Config,
     data: list,
@@ -116,15 +124,25 @@ def verify_for_release(
     tol: Tolerance,
     session_ids: list,
     current_session,
+    acked_masks: list[int] | None,
+    scale_ref: tuple[float, float] | None,
 ) -> list[str]:
     """Gate for power release (TS-VER-01/02/05): the received plan must be the full structured set.
 
-    verify() also accepts partial plans for experiments; release does not. All-off first, every one of the
-    2n + 2 structured masks exactly once, and every received record tagged with the controller's *current*
-    session id (CA-57, CA-58). Missing, empty, mixed or uniformly stale session tags block release.
+    verify() also accepts partial plans for experiments; release does not:
+    - exactly the ten RES positions, each once, wired in one of the allowed standard networks (A2-04);
+    - all-off first, every one of the 2n + 2 structured masks exactly once;
+    - every record tagged with the controller's *current* session id, a non-empty str or positive int (CA-58, A2-04);
+    - per record the mask the modules themselves acknowledged as switched (`acked_masks`), equal to the request: the
+      measurement alone cannot tell mask 1 from 511 in 1P10S (A2-04);
+    - one independent scale point: CH11 U against V1 of the measurement piggyback, same instant, within
+      SCALE_REL_TOL (A2-05). A gain error that scales every record alike is invisible to the comparison itself.
     """
-    required = structured_masks(n)
     issues = []
+    allowed = {expected_config(p, q).net for p, q in STANDARD.values()}
+    if n != N_RES or sorted(expected.cells()) != list(range(N_RES)) or expected.net not in allowed:
+        return [f"release needs exactly the {N_RES} RES positions in an allowed standard network"]
+    required = structured_masks(n)
     if not mask_ids or mask_ids[0] != 0:
         issues.append("plan must start with the all-off mask")
     if len(mask_ids) != len(set(mask_ids)):
@@ -135,10 +153,19 @@ def verify_for_release(
         issues.append(f"missing masks: {sorted(missing)}")
     if extra:
         issues.append(f"unexpected masks: {sorted(extra)}")
-    if current_session is None or current_session == "":
+    if not _valid_session(current_session):
         issues.append("no valid current session id")
     elif session_ids is None or len(session_ids) != len(mask_ids) or any(s != current_session for s in session_ids):
         issues.append("measurements are not all from the current test session")
+    if acked_masks is None or list(acked_masks) != list(mask_ids):
+        issues.append("acknowledged masks do not match the requested plan")
+    if (
+        scale_ref is None
+        or len(scale_ref) != 2
+        or not all(isinstance(x, (int, float)) and math.isfinite(x) and x > 0 for x in scale_ref)
+        or abs(scale_ref[0] / scale_ref[1] - 1) > SCALE_REL_TOL
+    ):
+        issues.append("no valid independent scale reference for CH11")
     if issues:
         return issues
     return verify(expected, data, mask_ids, n, ts, tol)

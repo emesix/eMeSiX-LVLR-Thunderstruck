@@ -98,10 +98,14 @@ def test_single_bypass_resistor_across_the_source():  # SFMEA-001 S-16, L-14 (44
 SESSION = 8  # the controller's current session id in these tests
 
 
-def _release(cfg, data, plan, ts, tol, sessions="current", current=SESSION):
+def _release(cfg, data, plan, ts, tol, sessions="current", current=SESSION, acked="plan", scale="ok", n=10):
     if sessions == "current":
         sessions = [SESSION] * len(plan)
-    return V.verify_for_release(cfg, data, plan, 10, ts, tol, sessions, current)
+    if acked == "plan":
+        acked = list(plan)
+    if scale == "ok":
+        scale = (ts.v_set, ts.v_set)  # CH11 U and the independent V1 agree
+    return V.verify_for_release(cfg, data, plan, n, ts, tol, sessions, current, acked, scale)
 
 
 @pytest.mark.parametrize("name", list(V.STANDARD))
@@ -355,25 +359,26 @@ def test_25_mm2_still_fine_with_two_rlc_cells():  # HW-018 §5 RLC note: no bigg
 ARM_I_WORST = 0.55  # REQ HW-010 §2a: worst case per arm of 1-in-5
 
 
-def test_arm_switch_current_limit_stays_above_the_worst_arm():  # HW-020 §5.3
-    r = M.hss_r_ilim(1.0)
-    assert r == pytest.approx(2466, abs=1)
-    lo, hi = M.hss_limit_band(2.49e3)  # E96 value
-    assert lo == pytest.approx(0.713, abs=0.001) and hi == pytest.approx(1.268, abs=0.001)
-    assert lo > ARM_I_WORST  # cold, worst tolerance: still no false trip on a full arm
-    assert hi < 3.0  # 18 AWG and the SATA contacts see at most this before the switch limits (pin rating VERIFY)
+def test_arm_switch_current_limit_stays_above_the_worst_arm():  # HW-020 §5.3, sixth review
+    assert M.hss_r_ilim(1.0) == pytest.approx(2466, abs=1)
+    lo = M.hss_limit_band(2.49e3 * 1.01)[0]  # cold tolerance plus R_ILIM +1 %
+    hi = M.hss_limit_band(2.49e3 * 0.99)[1]
+    assert (lo, hi) == pytest.approx((0.706, 1.2805), abs=0.001)
+    assert lo > ARM_I_WORST  # static comparison only; the accuracy holds for overloads > 1.5 x setting (§6.5 note 3)
+    assert 4 * hi > 5.0  # A2-02: four switches at their high corner exceed a 5 A AUX supply; selectivity is open
 
 
-def test_imon_divider_reads_the_arm_and_survives_the_fault_level():  # HW-020 §5.3
-    r_top, r_bot = 499.0, 1e3
-    assert M.imon_adc_voltage(ARM_I_WORST, r_top, r_bot) == pytest.approx(1.10, abs=0.01)
-    assert M.imon_adc_voltage(1.268, r_top, r_bot) == pytest.approx(2.54, abs=0.01)  # top of the limit band
-    assert (1.268 / M.HSS_K_IMON) * (r_top + r_bot) < 4.0  # inside VIMON(lin)
-    v_fault = M.imon_fault_adc_voltage(r_top, r_bot)
-    assert v_fault == pytest.approx(3.27, abs=0.01) and v_fault < M.MCU_V_PIN_MAX
-    assert v_fault > 2.54  # fault level is distinguishable from any linear reading
-    lsb = 3.3 / 4096 / r_bot * M.HSS_K_IMON
-    assert lsb == pytest.approx(0.40e-3, abs=0.01e-3)  # A per ADC count
+def test_imon_divider_separates_fault_from_any_linear_reading():  # HW-020 §5.3, sixth review: 390/680 from RC2
+    r_top, r_bot = 390.0, 680.0
+    lin_max = 4.0 * r_bot * 1.01 / (r_bot * 1.01 + r_top * 0.99)  # VIMON(lin) top, divider high
+    fault_min = 4.3 * r_bot * 0.99 / (r_bot * 0.99 + r_top * 1.01)  # VIMON(H) bottom, divider low
+    fault_max = M.imon_fault_adc_voltage(r_top * 0.99, r_bot * 1.01)
+    assert (lin_max, fault_min, fault_max) == pytest.approx((2.561, 2.713, 3.137), abs=0.001)
+    assert lin_max < fault_min < fault_max < 3.3 * 0.985  # LMR38010 PFM rail low end (SNVSC73B §7.6: -1.5 %)
+    assert M.imon_adc_voltage(ARM_I_WORST, r_top, r_bot) == pytest.approx(0.748, abs=0.001)
+    assert 3.3 / 4096 * M.HSS_K_IMON / r_bot == pytest.approx(0.592e-3, abs=1e-6)  # A per ADC count
+    hi = M.hss_limit_band(2.49e3 * 0.99)[1]
+    assert hi / (M.HSS_K_IMON * 0.97) * (r_top + r_bot) * 1.01 < 4.0  # inside VIMON(lin) at the top of the band
 
 
 def test_mcb_3v3_budget_and_24v_input():  # HW-020 §5.1
@@ -390,8 +395,88 @@ def test_mcb_3v3_budget_and_24v_input():  # HW-020 §5.1
     assert M.buck_input_current(3.3, i, 24.0, 0.80) == pytest.approx(0.0385, abs=0.0005)  # efficiency ASSUME
 
 
-def test_heartbeat_output_worst_case_with_330_ohm():  # HW-020 §5.4, TS-MCB-01
-    arm = M.HeartbeatArm(v_source=3.0)  # 3V3 low end plus LVC VOH drop (ASSUME, SN74LVC08A VOH table)
-    v = arm.v_module_input(330.0 * 1.01)
-    assert v == pytest.approx(2.36, abs=0.01) and v > CA_IS3742_VIH
-    assert arm.i_short(330.0 * 0.99) < 24e-3  # SN74LVC08A IOH/IOL rating 24 mA at 3 V
+def test_heartbeat_output_has_datasheet_margin_with_150_ohm():  # HW-020 §5.4, sixth review (330 Ohm had none)
+    arm = M.HeartbeatArm()
+    voh_guaranteed = 2.4  # VERIFY checked: SN74LVC08A VOH at VCC 3 V, IOH -12 mA, to 85 degC (SCAS283W §5.7)
+    assert M.hb_buffer_voltage_needed(CA_IS3742_VIH, 330.0, arm) == pytest.approx(2.541, abs=0.001)  # > 2.4: no
+    need = M.hb_buffer_voltage_needed(CA_IS3742_VIH, 150.0, arm)
+    assert need == pytest.approx(2.357, abs=0.001) and need < voh_guaranteed  # 43 mV left for the SYS_GND drop
+    assert 3.3 / (150.0 * 0.99) < 24e-3  # short to SYS_GND inside the 24 mA rating
+
+
+# --- AUDIT-002 (review PR #4, 18-12): release gate, identities, invalid input --------------------------------------
+REL_MSG = "release needs exactly the 10 RES positions in an allowed standard network"
+
+
+def test_release_needs_exactly_ten_res_positions():  # A2-04
+    cfg, masks, ts, data = _clean(1, 10)
+    tol = V.Tolerance()
+    nine = V.expected_config(9, 1)
+    m9 = T.structured_masks(9)
+    d9 = [T.measure_raw(nine, m, 9, ts) for m in m9]
+    assert _release(nine, d9, m9, ts, tol, n=9) == [REL_MSG]  # 9 RES with 20 masks
+    empty = T.Config(None, ())
+    assert _release(empty, [T.measure_raw(empty, 0, 0, ts)], [0], ts, tol, n=0) == [REL_MSG]  # empty bank
+    assert _release(nine, data, masks, ts, tol) == [REL_MSG]  # 10 slots, only 9 in the net
+    assert "no valid current session id" in _release(cfg, data, masks, ts, tol, sessions=[b""] * 22, current=b"")
+
+
+@pytest.mark.parametrize("name", list(V.STANDARD))
+def test_release_binds_each_record_to_the_acknowledged_mask(name):  # A2-04: 90/420 substitutions in 1P10S
+    cfg, masks, ts, data = _clean(*V.STANDARD[name])
+    tol = V.Tolerance()
+    k = masks.index(1)
+    acked = masks[:k] + [511] + masks[k + 1 :]  # module set 511 although 1 was requested
+    sub = data[:k] + [T.measure_raw(cfg, 511, 10, ts)] + data[k + 1 :]
+    assert _release(cfg, sub, masks, ts, tol, acked=acked) == ["acknowledged masks do not match the requested plan"]
+    assert _release(cfg, data, masks, ts, tol, acked=None) == ["acknowledged masks do not match the requested plan"]
+
+
+@pytest.mark.parametrize("name", list(V.STANDARD))
+def test_release_needs_an_independent_scale_point(name):  # A2-05: CH11 at 0.94 x U passed all four configurations
+    cfg, masks, ts, data = _clean(*V.STANDARD[name])
+    tol = V.Tolerance()
+    scaled = [(cells, (u * 0.94, i)) for cells, (u, i) in data]
+    assert V.verify(cfg, scaled, masks, 10, ts, tol) == []  # the comparison alone cannot see a common gain error
+    msg = ["no valid independent scale reference for CH11"]
+    assert _release(cfg, scaled, masks, ts, tol, scale=(ts.v_set * 0.94, ts.v_set)) == msg
+    for bad in (None, (math.nan, 1.0), (0.0, 0.0), (-1.0, -1.0), (1.0,)):
+        assert _release(cfg, data, masks, ts, tol, scale=bad) == msg, bad
+
+
+def test_heartbeat_restore_refuses_a_duplicate_address():  # A2-04
+    arms = {"A": [1, 1], "B": [], "C": []}
+    assert not M.heartbeat_restore_allowed(ARMS, arms, {("A", 1)})
+
+
+def test_path_verdict_needs_a_real_bool():  # A2-03
+    assert M.residual_path_verdict_full("permitted", {"copper": "False"}, {"copper"}) == "open"
+    assert M.residual_path_verdict_full("permitted", {"copper": 1}, {"copper"}) == "open"
+    assert M.residual_path_verdict_full("permitted", {"copper": True}, {"copper"}) == "permitted"
+
+
+def test_invalid_readings_never_pass():  # A2-05
+    assert not S.arm_voltage_ok(0, -1, 1)  # negative RMS
+    assert not S.arm_voltage_ok(math.nan, 0, 0)
+    assert pytest.approx(22.627, abs=0.001) == S.V_PEAK_MAX  # unrounded sqrt(2) x 16 V; "22.6 V" is a label
+    assert S.arm_voltage_ok(0, 16, 22.62) and not S.arm_voltage_ok(0, 16, 22.63)
+    cfg = V.expected_config(10, 1)
+    cells, _ = T.measure_raw(cfg, 1023, 10)
+    assert T.balance_violations(cfg, cells, (math.nan, math.nan)) == ["invalid measurement (non-finite value)"]
+
+
+def test_o33_energy_after_stop_with_one_stuck_branch():  # A2-03 (AUDIT-002), ideal ohmic limit, 200 F
+    c = 200.0
+    assert M.stop_energy_per_resistor(c, 14.4, v_stop=0.0) == pytest.approx(1036.8)  # all ten share to zero
+    assert M.stop_energy_per_resistor(c, 14.4, v_stop=9.0) == pytest.approx(631.8 + 4050.0)  # healthy stop at 9 V
+    assert M.stop_energy_per_resistor(c, 14.4, n_branches=1) == pytest.approx(10368.0)  # stuck from the start
+    assert M.stop_energy_per_resistor(c, 16.0, n_branches=1) == pytest.approx(12800.0)
+    assert 0.5 * c * 9.0**2 == pytest.approx(8100.0)  # still stored at 9 V
+
+
+def test_two_healthy_pairs_can_overload_the_shared_heatsink():  # A2-03, S-16
+    p_pair = 12.6**2 / 2.4  # stuck LOAD + BYPASS: 12.6 V over 1.2 Ohm, half per pair
+    assert p_pair == pytest.approx(66.15)
+    assert not M.shared_sink_ok([p_pair, p_pair], 100.0) and not M.shared_sink_ok([p_pair, p_pair], 77.0)
+    assert M.min_test_interval(11.21e3, 100.0) == pytest.approx(112.1)  # AUDIT-002 p.3: lower bound, not safe
+    assert M.min_test_interval(11.21e3, 77.0) == pytest.approx(145.6, abs=0.1)

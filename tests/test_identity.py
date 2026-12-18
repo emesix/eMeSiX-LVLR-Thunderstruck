@@ -230,3 +230,12 @@ def test_addresses_are_independent_of_serial():
     mods = [SimModule(u) for u in (5, 3, 9)]
     table = discover(SimBus(mods))
     assert set(table) == {1, 2, 3}  # assigned in search order, carries no serial or position meaning
+
+
+def test_calibration_with_valid_crc_but_nan_is_refused(registry):  # A2-05 (AUDIT-002)
+    f = idn.ModuleFlash(uid(9))
+    mfg = idn.provision_module(f, registry)
+    f.write_calibration(idn.CalibrationRecord(mfg.serial, 1, 20261218, (float("nan"), 0, 1, 0, 1, 0)))
+    assert f.boot_check() == ["CAL_INVALID"]
+    f.write_calibration(idn.CalibrationRecord(mfg.serial, 2, 20261218))
+    assert f.boot_check() == []

@@ -93,7 +93,7 @@ def residual_path_verdict_full(
         return "refused"
     if not required or not set(required) <= elements_qualified.keys():
         return "open"
-    if not all(elements_qualified[k] for k in required):
+    if not all(elements_qualified[k] is True for k in required):  # A2-03: only a real bool True qualifies
         return "open"
     return resistor_verdict
 
@@ -212,6 +212,8 @@ def heartbeat_restore_allowed(
         return False
     if any(mods is None for mods in arms.values()):
         return False
+    if any(len(mods) != len(set(mods)) for mods in arms.values()):
+        return False  # A2-04: a duplicate address on one arm is two modules behind one acknowledgement
     return all((arm, m) in fresh_off_acks for arm, mods in arms.items() for m in mods)
 
 
@@ -278,3 +280,34 @@ def rail_budget(loads: dict[str, float]) -> float:
 
 def buck_input_current(v_out: float, i_out: float, v_in: float, efficiency: float) -> float:
     return v_out * i_out / (efficiency * v_in)
+
+
+# --- AUDIT-002: energy after STOP, shared heatsink, cooling interval (O-33, A2-03) -----------------------------
+def stop_energy_per_resistor(c: float, v0: float, n_branches: int = 10, n_res: int = 2, v_stop: float = 0.0) -> float:
+    """Ideal ohmic worst case for ONE branch that keeps conducting (S-28 as an ohmic limit, no losses elsewhere).
+
+    All n_branches share equally from v0 down to v_stop; then the healthy branches stop and the stuck branch alone
+    takes the rest of the capacitor energy. n_branches=1 means the stuck branch is alone from the start.
+    """
+    shared = 0.5 * c * (v0**2 - v_stop**2) / (n_branches * n_res)
+    alone = 0.5 * c * v_stop**2 / n_res
+    return shared + alone
+
+
+def shared_sink_ok(path_powers: list[float], p_cool: float) -> bool:
+    """A2-03: elements that each pass locally can together overload the one heatsink."""
+    return sum(path_powers) <= p_cool
+
+
+def min_test_interval(e_heat: float, p_cool: float) -> float:
+    """Average lower bound between pulses; not a safe repeat time (hottest element and joints govern)."""
+    return e_heat / p_cool
+
+
+def hb_buffer_voltage_needed(v_ih: float, r_out: float, arm: "HeartbeatArm", tol: float = 0.01) -> float:
+    """Buffer output for v_ih at the module isolator; tolerances R305 high, R306 low, R_out high."""
+    r305 = arm.r_series_module * (1 + tol)
+    r306 = arm.r_pull_down_module * (1 - tol)
+    r_load = (r305 + r306) / arm.modules
+    v_arm = v_ih * (r305 + r306) / r306
+    return v_arm * (r_load + r_out * (1 + tol)) / r_load

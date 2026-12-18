@@ -1,5 +1,24 @@
 # Open punten en aannames
 
+## AUDIT-002 · open verificatiepunten (18-12-2026)
+
+Nummering van ChatGPT (AUDIT-002, bundel `72b1041`) overgenomen; bestaande O-nummers blijven. Status na `claude/main-controller`.
+
+| ID | Onderwerp | Wat er nu ligt | Wat nog ontbreekt |
+|---|---|---|---|
+| A2-01 | Stopgeheugen | flipflop na de AND + TIM1-break (CA-74, HW-020 §5.9) | proef: korte stop, dender, UVLO, vastgelopen MCU met lopende timer, oud GATE_CMD |
+| A2-02 | AUX-voeding tot de verste PS401 | spanningsval 44 mV per 80 mΩ bij 0,55 A; 4 × ILIM-hoek > 5 A | meting: inpluggen, lastafschakeling, piek op PS401 en zoemer-FET; inrush 5 modules; selectiviteit |
+| A2-03 | Restenergie en gedeelde warmte | SFMEA bevinding 10/11, CA-76 | pulsrating gemonteerd paar; C/ESR HiCap; besluit Vincent (O-33, D-01) |
+| A2-04 | Binding opdracht ↔ meting, identiteit | CA-77 | firmware-protocol: bevestigd masker, UID, arm, adres en event per record; koppeling meetprint ↔ kalibratie |
+| A2-05 | Schaal en geldigheid | CA-78 | schaalpunt bij de echte grens, oversturing, onzekerheidsregel |
+| A2-06 | Scheider- en IMD-toestanden | CA-79 | eigen IMD-schema enkelpolige start (minbrug); begrensde toetsfase voor `contact_state` (0,821 A in 1P10S bij 5 V/3 A) |
+| A2-07 | Tripmodel LC200 (INA181 0,99108, R530/R206) | open, geen RC2-wijziging | O-39: uitschakelpiek 244 A bij 3,7 µs (koude HiCap) tegenover TVS-klempunt 35,7 A |
+| A2-08 | Fase lokale filters | 33,13° bij 10 kHz alleen al passief: lokale celmetingen niet voor fase | V1/S1 centraal ijken (TS-CH11-12) |
+| A2-09 | Pinmatrix en protocolbudget | USART-indeling §2.1; TIM1 PA8/9/10 + PC13 | volledige pinmatrix; 5 × 24 B bij 1 Mbit/s = 1,20 ms tegen ~1,9 ms timeout |
+| A2-10 | Mechaniek, BOM, DFM | — | O-53/54/21, sensoropening, gecombineerde BOM tegen functie |
+| A2-11 | Oude eisen tegen actuele varianten | — | één actueel voorstel (TS-PROT-05/11, TS-AUX-03, TS-RCM-01, TS-ISW-01, TS-SAFE-11) |
+| A2-12 | Bewijsbeheer | CA-73 | — |
+
 ## Synchronisatie 16-12-2026: afsluiting LC200 RC2
 De ontwikkelfase LC200 RC2 is afgesloten en bevroren (`HANDOVER.md`). Hieronder staat de stand van de punten die door
 RC2 zijn veranderd. De tabel verderop blijft de historie. Punten voor de hoofdcontroller staan in

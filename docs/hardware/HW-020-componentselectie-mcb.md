@@ -128,14 +128,18 @@ Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
 |---|---|---|---|---|
 | Ompoolbeveiliging (P-FET in de plusleiding, gate via zener) | AO4485 | C51499 | 28 034 | AOS: V_DS −40 V, V_GS ±20 V, R_DS(on) < 15 mΩ bij −10 V |
 | Gate-klem 10 V | BZT52C10 | C173431 | 118 233 | zener, generiek |
-| Overspanning (na de FET) | SMBJ28A (Littelfuse) | C178227 | 27 325 | **VERIFY: datasheet op 17-12 niet bereikbaar** |
+| Overspanning (na de FET) | SMBJ28A (Littelfuse, opdruk MG) | C178227 | 27 325 | V_RWM 28,0 V; V_BR 31,1–34,4 V bij 1 mA; V_C ≤ 45,4 V bij 13,3 A (10/1000 µs). Littelfuse SMBJ Series GK 11/30/26 v4 p. 2, via de zesde review; door mij niet zelf ingezien (403) |
 | Ingangszekering | traag, ~3 A, houder of SMD | — | — | waarde na het 24 V-budget van de armen en de fan |
 
-- **Waarom een P-FET en geen diode:** ~2,5 A totaal; een Schottky kost 1,25 W, de FET < 0,1 W.
+- **Waarom een P-FET en geen diode:** ~2,5 A totaal; een Schottky kost 1,25 W, de FET 94 mW (15 mΩ, V_GS −10 V, 25 °C)
+  tot 144 mW (23 mΩ bij 125 °C).
 - **Waarom de TVS ná de FET:** bij ompoling ziet alleen de FET de negatieve spanning (≤ 26,4 V < 40 V). Een
   unidirectionele TVS vóór de FET zou in doorlaat de voeding kortsluiten.
-- **Eis aan de TVS (nog te controleren in de datasheet):** V_RWM ≥ 26,4 V (CA-50) en de klemspanning bij de verwachte
-  piek ≤ 48 V, de transiëntgrens van de TPS27S100 (< 400 ms). Pas na de datasheetcontrole gebruiken.
+- **TVS (zesde review, NEEDS-MEASUREMENT):** de stand-off (28 V ≥ 26,4 V, CA-50) klopt. De 45,4 V is een
+  datasheettestpunt, geen begrenzing per knooppunt: er blijft 2,6 V tot de 48 V (< 400 ms) van de TPS27S100, en
+  achter een ingeschakelde arm ziet PS401 (21,6–26,4 V, 30 V/1 s, HW-010 §10) dezelfde piek; de zoemer-FET heeft 30 V.
+  **Meten** met de gekozen 24 V/5 A-bron: inpluggen en lastafschakeling op de ingang, op de uitgeschakelde zoemer-FET en
+  op PS401 achter een arm. De meting beslist of er extra bescherming nodig is.
 
 ### 5.3 Schakelbare zekering per uitgang: TPS27S100BPWPR
 
@@ -150,12 +154,19 @@ Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
   - stroom per arm terugmeten: een ontbrekende, extra of defecte module valt op (tegen de discovery);
   - een piggyback die hangt, kan opnieuw worden opgestart.
 - **Kan het met bestaande hardware?** Een gewone zekering per arm geeft alleen de eerste functie, zonder terugmelding.
-- **Instelling:** R_ILIM = 2,49 kΩ → 0,71–1,27 A over de hele tolerantie; altijd boven de 0,55 A van een volle arm.
-- **IMON naar de ADC:** deler 499 Ω + 1 kΩ naar SYS_GND, aftak op de 1 kΩ:
-  - 0,55 A → 1,10 V; bovenkant stroomgrens → 2,54 V; ~0,4 mA per ADC-stap;
-  - **valkuil:** bij een fout trekt de TPS27S100 IMON naar 4,3–4,9 V. Met deze deler komt er maximaal 3,27 V op de
-    ADC-pin, onder de 3,6 V (MCU_V_PIN_MAX, ASSUME: per pin controleren). Een fout is dus te onderscheiden van elke
-    lineaire meting.
+- **Instelling:** R_ILIM = 2,49 kΩ ±1 % → 0,706–1,281 A (koud, ±28 %). Statisch boven de 0,55 A van een volle arm; de
+  nauwkeurigheid geldt volgens §6.5 voetnoot 3 alleen bij overbelasting > 1,5 × de instelling. Inschakelstroom van vijf
+  modules, kortsluiting en herstel apart beproeven. **Vier hoge hoeken samen (5,1 A) passen niet in een 5 A-bron:**
+  selectiviteit met ingangszekering en bron is open (A2-02).
+- **Automatisch herstel (zesde review):** bij kortsluiting begrenst de TPS27S100 en herstelt met EN hoog vanzelf
+  (SLVSE42B §7.3.2). De MCB ziet de fout aan IMON, zet **EN laag en houdt dat vast** tot een bewuste herstart. Gezonde
+  armen blijven gevoed voor diagnose; tijdens een proef geldt HC-1 (TS-MCB-05: afbreken, alle heartbeats stoppen).
+- **IMON naar de ADC (zesde review): deler 390 Ω + 680 Ω** naar SYS_GND, aftak op de 680 Ω. Beide waarden zitten al in
+  de RC2-BOM (C23151, C23228), dus geen nieuwe regel. Met ±1 %:
+  - hoogste lineaire waarde (VIMON 4 V) 2,561 V < laagste foutwaarde (4,3 V) 2,713 V; hoogste foutwaarde 3,137 V, onder
+    de PFM-ondergrens van de 3V3 (−1,5 %, SNVSC73B §7.6), dus de ADC verzadigt niet;
+  - 0,55 A → 0,748 V; 0,59 mA per ADC-stap.
+  - De eerste deler (499/1k) liet alleen de hoogste fout tegen een nominale meting zien; dat was de verkeerde vergelijking.
 - EN met pull-down: een MCU in reset laat alle uitgangen uit. DIAG_EN aan een GPIO.
 
 ### 5.4 Heartbeat-uitgangen en hardware-interlock
@@ -166,25 +177,18 @@ Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
   | Poort | Ingangen | Uitgang |
   |---|---|---|
   | 1 | IMD_OK · LEK_OK | ILK1 |
-  | 2 | ILK1 · MSP_OK (reserve; 0 Ω naar 3V3 zolang er geen MSP is, D-01) | ILK2 |
+  | 2 | ILK1 · MSP_OK (reserve; normaal geplaatste jumper naar 3V3 zolang er geen MSP is, D-01) | ILK2 |
   | 3 | ILK2 · LOOP_OK | **ILK_OK** (teruglezing naar de MCU) |
-  | 4–6 | ILK_OK · HB_x van de MCU-timer | HEARTBEAT_A/B/C via R_out |
-  | 7–8 | reserve, ingangen naar SYS_GND | — |
+  | 4–6 | **RUN** (flipflop, §5.9) · HB_x van de MCU-timer | HEARTBEAT_A/B/C via R_out |
+  | 7 | ILK_OK · PG (LMR38010) | CLR̅ van de flipflop |
+  | 8 | reserve, ingangen naar SYS_GND | — |
 
-- **LOOP_OK** is een draadlus van 3V3 in serie door het verbreekcontact van de STOP-knop, het hulpcontact van de
-  scheider (D-06) en een DNP-testjumper, met een pull-down aan het eind. Een draadbreuk of een ontbrekende stekker geeft
-  laag. Geen elektronica nodig.
 - **Default laag:** elke ingang heeft een pull-down (100 kΩ). Wat er niet is, schakelt uit. SN74LVC08A: VIH 2 V,
   ingangen tot 5,5 V.
 - **Waarom een statisch hoog niets doet:** de LC200 heeft een ladingspomp op HEARTBEAT; alleen een toggelend signaal
   geeft HB_OK. Een AND-uitgang die vastzit (hoog of laag) schakelt dus uit.
-- **R_out = 330 Ω** (0805):
-  - in het slechtste geval 2,36 V op de module-ingang (> 2,0 V van de CA-IS3742);
-  - kortsluiting naar SYS_GND: 10 mA, binnen de 24 mA van de LVC;
-  - een kortsluiting op AUX24 kan in de kabel niet direct (HEARTBEAT ligt alleen naast SYS_GND, HW-010 §2a). Bij een
-    dubbele fout brandt R_out door als zekering; te bevestigen op het prototype.
-- **Teruglezing (TS-MCB-02):** ILK_OK en elke HEARTBEAT na R_out via 10 kΩ naar een GPIO. Vóór elk armen forceert de
-  MCU elke ingang apart en controleert alle drie de uitgangen.
+- **R_out en LOOP_OK: vervangen door §5.9** (zesde review en AUDIT-002). De oude tekst (330 Ω, DNP-jumper in serie,
+  R_out als zekering) geldt niet meer.
 
 ### 5.5 STOP, zoemer, tacho, trigger
 
@@ -216,6 +220,8 @@ Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
 | SMBJ28A | overspanning 24 V (VERIFY) | SMAJ15A/SMCJ26CA van de LC200 te laag |
 | TPS27S100BPWPR | zekering + schakelen + stroom per uitgang | gewone zekering: alleen de eerste functie |
 | SN74LVC08ADR | interlock en heartbeat-AND (TS-MCB-02) | nee |
+| SN74LVC1G74DCUR | stopgeheugen (A2-01) | nee |
+| SN74LVC2G17DBVR | Schmitt-ingang LOOP_OK, tweede kanaal reserve | nee |
 | TYPE-C + USBLC6 | USB naar de pc (N-3) | nee |
 | AO3400A | zoemer | basic part, geen opslag |
 
@@ -223,11 +229,64 @@ Hergebruik zonder nieuwe regel: SP3485 (4×), CA-IS3742LN, B2412S, TPS70933, 060
 
 ### 5.8 Open punten deel 2
 
-- SMBJ28A-datasheet controleren (V_BR min, V_C bij I_PP).
+- AUX-pieken meten per knooppunt (TVS, PS401, zoemer-FET), zie §5.2.
 - Pinrating van de SATA-connector en het geslacht van de splitteringang (VERIFY, fysiek).
 - Spoel en condensatoren van de LMR38010 kiezen volgens SNVSC73B §9 (frequentie, L, C_OUT).
 - 24 V-budget van fan en piggyback (typen VERIFY) → ingangszekering.
 - Resetniveaus van alle EN-, DE- en heartbeatpinnen vóór de layout (§2.1).
+
+### 5.9 Stopgeheugen, LOOP_OK en heartbeatmarge (zesde review, AUDIT-002 A2-01; P)
+
+**Het probleem (gereproduceerd):** een AND onthoudt niets. Komt ILK_OK terug terwijl de MCU-timer nog pulst, dan
+passeren de flanken meteen, ook als `heartbeat_restore_allowed` nog False is. Een LC200 die een oud GATE_CMD bewaart,
+schakelt dan weer in.
+
+**Oplossing in hardware: een flipflop na de AND.**
+
+| Onderdeel | LCSC | Voorraad | Bron |
+|---|---|---|---|
+| SN74LVC1G74DCUR (D-flipflop met PRE̅/CLR̅) | C70285 | 21 965 | TI, functietabel 8-1: CLR̅ laag → Q laag, asynchroon |
+| SN74LVC2G17DBVR (2 × Schmitt-buffer) | C10429 | 71 706 | TI: VT+ ≤ 2,0 V, VT− ≥ 0,8 V, hysterese ≥ 0,4 V bij 3 V |
+
+- D en PRE̅ aan 3V3. **CLR̅ = ILK_OK · PG** (poort 7; PG van de LMR38010 houdt CLR̅ laag tot de 3V3 in regeling is).
+- **Q = RUN** gaat naar poorten 4–6 en terug naar de MCU. CLK = GPIO **ARM** met pull-down.
+- Gedrag: elke onderbreking van ILK_OK, hoe kort ook, wist Q. Komen de contacten terug, dan blijft Q laag. Alleen een
+  bewuste ARM-flank, ná TS-MCB-04 en met CLR̅ hoog, zet Q weer. Met CLR̅ laag doet een klokflank niets.
+- Opstarten en reset: PG laag → Q laag; de CLK-pin is tijdens reset analoog met pull-down, dus geen spookflank.
+- Een stoorpuls op ILK_OK geeft een onnodige stop, nooit een onbedoelde start (faalrichting veilig).
+- **Tweede laag zonder BOM (P, van ChatGPT):** ILK_OK ook op **PC13 = TIM1_BKIN** (AF2), heartbeats op **PA8/PA9/PA10
+  = TIM1_CH1/2/3** (AF2; nagelopen in DS13560 tabellen 13 en 17). Een break wist MOE asynchroon; met AOE = 0 geeft
+  alleen software weer vrij. De firmware geeft per geldige bewakingsronde alleen de bijbehorende pulsen
+  (herhalingsteller), zodat een vrijlopende timer geen vastgelopen taak maskeert (TS-MCB-03).
+
+**LOOP_OK (zesde review: hoe test je een seriekring?)**
+
+```
+3V3 ─ 1 kΩ ─ [STOP, verbreek] ─ T1 ─ [hulpcontact scheider] ─ T2 ─ [testjumper, normaal geplaatst] ─ LOOP_RAW
+                                  │                               │                                     │
+                               10 kΩ → GPIO                   10 kΩ → GPIO                     10 kΩ naar SYS_GND
+                                                                                                        │
+                                                                                     SN74LVC2G17 → LOOP_OK
+```
+
+- Gesloten: LOOP_RAW = 3,3 × 10/11 = 3,0 V > VT+ (2,0 V). Open: 0 V < VT− (0,8 V). De Schmitt-ingang lost de trage
+  flank op (100 kΩ en alleen al 5 pF ingangscapaciteit gaven ~458 ns van 2,0 naar 0,8 V, terwijl de LVC08 8 ns/V wil).
+- **De testjumper is normaal geplaatst.** Een DNP-jumper in serie zou de lus altijd open laten. Eruit halen = testen.
+- **Teruglezing per knooppunt (T1, T2, LOOP_RAW):** de MCU leest welk contact open is, maar stuurt nooit tegen de lus.
+- **Forceren (voorstel P, wijziging TS-MCB-02):** STOP en hulpcontact zijn mechanisch en worden **per sessie fysiek
+  bediend** (STOP indrukken, scheider openen), met controle van alle drie de heartbeatuitgangen. IMD_OK en LEK_OK forceert
+  de meetmodule op commando; MSP_OK wordt een normaal geplaatste jumper in plaats van een vaste 0 Ω.
+
+**Heartbeatmarge (zesde review): R_out = 150 Ω.**
+- De 2,36 V bij 330 Ω rustte op een aangenomen VOH van 3,0 V. Gegarandeerd is VOH ≥ 2,4 V bij VCC 3 V en −12 mA tot
+  85 °C (SN74LVC08A §5.7); onze last is ~1,3 mA, dus dat is een veilige ondergrens.
+- Nodig aan de buffer bij 2,0 V op de verste isolator, met R305 +1 %, R306 −1 % en R_out +1 %: **2,541 V bij 330 Ω**
+  (geen garantie) en **2,357 V bij 150 Ω** (43 mV marge voor de massaval in de kabel). Kortsluiting naar SYS_GND:
+  22 mA < 24 mA. **NEEDS-MEASUREMENT** op de verste ingang met vijf modules, verkeer en de echte kabel.
+- **Geen veiligheidskrediet meer voor "R_out brandt door":** een dubbele fout naar 26,4 V geeft ver boven de ±50 mA
+  absolute grens van de LVC. Gevolg: buffer kapot (SOIC, vervangbaar), de heartbeat staat stil (veilige richting). De
+  terugleesweerstand van 10 kΩ naar een FT-pin beschermt de MCU dan niet (FT: positieve injectie niet toegestaan,
+  DS13560); dit is een dubbele fout, benoemd als restrisico.
 
 ## 4. Bronnen
 - STMicroelectronics, DS13560 Rev 6, STM32G0B1xB/xC/xE datasheet: voorpagina, tabel 2 (features), tabel 9 (USART),
