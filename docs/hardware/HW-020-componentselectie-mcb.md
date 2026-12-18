@@ -135,7 +135,7 @@ Rekenwerk: `tests/test_main_controller.py` (`test_mcb_3v3_budget_and_24v_input`,
   tot 144 mW (23 mΩ bij 125 °C).
 - **Waarom de TVS ná de FET:** bij ompoling ziet alleen de FET de negatieve spanning (≤ 26,4 V < 40 V). Een
   unidirectionele TVS vóór de FET zou in doorlaat de voeding kortsluiten.
-- **TVS (zesde review, NEEDS-MEASUREMENT):** de stand-off (28 V ≥ 26,4 V, CA-50) klopt. De 45,4 V is een
+- **TVS (zesde review; Vincent 18-12: geen bestelblokkade, de 24 V-bron is nog niet gekozen):** de stand-off (28 V ≥ 26,4 V, CA-50) klopt. De 45,4 V is een
   datasheettestpunt, geen begrenzing per knooppunt: er blijft 2,6 V tot de 48 V (< 400 ms) van de TPS27S100, en
   achter een ingeschakelde arm ziet PS401 (21,6–26,4 V, 30 V/1 s, HW-010 §10) dezelfde piek; de zoemer-FET heeft 30 V.
   **Meten** met de gekozen 24 V/5 A-bron: inpluggen en lastafschakeling op de ingang, op de uitgeschakelde zoemer-FET en
@@ -281,8 +281,8 @@ schakelt dan weer in.
 - De 2,36 V bij 330 Ω rustte op een aangenomen VOH van 3,0 V. Gegarandeerd is VOH ≥ 2,4 V bij VCC 3 V en −12 mA tot
   85 °C (SN74LVC08A §5.7); onze last is ~1,3 mA, dus dat is een veilige ondergrens.
 - Nodig aan de buffer bij 2,0 V op de verste isolator, met R305 +1 %, R306 −1 % en R_out +1 %: **2,541 V bij 330 Ω**
-  (geen garantie) en **2,357 V bij 150 Ω** (43 mV marge voor de massaval in de kabel). Kortsluiting naar SYS_GND:
-  22 mA < 24 mA. **NEEDS-MEASUREMENT** op de verste ingang met vijf modules, verkeer en de echte kabel.
+  (geen garantie) en **2,357 V bij 150 Ω**. Kortsluiting naar SYS_GND: 22 mA < 24 mA. De kabels zijn ~30 cm in één
+  kast (Vincent 18-12): de massaval is verwaarloosbaar. Controle op het prototype, geen bestelblokkade.
 - **Geen veiligheidskrediet meer voor "R_out brandt door":** een dubbele fout naar 26,4 V geeft ver boven de ±50 mA
   absolute grens van de LVC. Gevolg: buffer kapot (SOIC, vervangbaar), de heartbeat staat stil (veilige richting). De
   terugleesweerstand van 10 kΩ naar een FT-pin beschermt de MCU dan niet (FT: positieve injectie niet toegestaan,

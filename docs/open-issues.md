@@ -7,7 +7,7 @@ Nummering van ChatGPT (AUDIT-002, bundel `72b1041`) overgenomen; bestaande O-num
 | ID | Onderwerp | Wat er nu ligt | Wat nog ontbreekt |
 |---|---|---|---|
 | A2-01 | Stopgeheugen | flipflop na de AND + TIM1-break (CA-74, HW-020 §5.9) | proef: korte stop, dender, UVLO, vastgelopen MCU met lopende timer, oud GATE_CMD |
-| A2-02 | AUX-voeding tot de verste PS401 | spanningsval 44 mV per 80 mΩ bij 0,55 A; 4 × ILIM-hoek > 5 A | meting: inpluggen, lastafschakeling, piek op PS401 en zoemer-FET; inrush 5 modules; selectiviteit |
+| A2-02 | AUX-voeding | TVS + schakelaar per arm; fout vasthouden | **niet blokkerend (Vincent 18-12):** de 24 V-bron is nog niet gekozen (de huidige acculader is ongeschikt); kabels ~30 cm. Controle op het prototype |
 | A2-03 | Restenergie en gedeelde warmte | SFMEA bevinding 10/11, CA-76 | pulsrating gemonteerd paar; C/ESR HiCap; besluit Vincent (O-33, D-01) |
 | A2-04 | Binding opdracht ↔ meting, identiteit | CA-77 | firmware-protocol: bevestigd masker, UID, arm, adres en event per record; koppeling meetprint ↔ kalibratie |
 | A2-05 | Schaal en geldigheid | CA-78 | schaalpunt bij de echte grens, oversturing, onzekerheidsregel |
