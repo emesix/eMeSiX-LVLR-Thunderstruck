@@ -465,8 +465,10 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
   N-FET. Een P-FET met dezelfde weerstand bestaat niet (gaten zijn 2 à 3 × trager); zes P-FET's parallel kosten zes keer
   zoveel. Eén type = één reservedeel.
 - **Kandidaat:** IXFN420N10T (C508471, 100 V; waarden volgens de LCSC-lijst, datasheet nog te controleren).
-- **Plus-FET:** gate ten opzichte van zijn eigen source, dus een zwevende gatevoeding (B2412S, al in de BOM). Min-FET:
-  low-side, driver op de min. Elke FET een eigen driver, zodat één hangende driver niet beide aan houdt.
+- **Gatesturing (Vincent 18-12): twee identieke, geïsoleerde drivers**, één per FET, elk met een eigen zwevende
+  voeding (B2412S, al in de BOM) en een geïsoleerde ingang. Ook de min-FET, hoewel die low-side zou kunnen: de besturing
+  hangt dan nooit galvanisch aan het vermogenscircuit (geen massasprong bij 200 A die de logica raakt), en het is één
+  driverontwerp en één reservedeel. Een hangende driver houdt maar één FET aan.
 - **Oriëntatie (keuze bij het ontwerp):** beide FET's sperren de normale ontlaadrichting → twee onafhankelijke
   onderbrekingen tegen "blijft aan" (A2-03). Terugstroom loopt dan via de bodydiodes en wordt niet tegengehouden:
   verkeerd aansluiten mechanisch onmogelijk maken (verschillende boutmaten), zekering in de aanvoer. Tegengesteld
