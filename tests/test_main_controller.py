@@ -480,3 +480,13 @@ def test_two_healthy_pairs_can_overload_the_shared_heatsink():  # A2-03, S-16
     assert not M.shared_sink_ok([p_pair, p_pair], 100.0) and not M.shared_sink_ok([p_pair, p_pair], 77.0)
     assert M.min_test_interval(11.21e3, 100.0) == pytest.approx(112.1)  # AUDIT-002 p.3: lower bound, not safe
     assert M.min_test_interval(11.21e3, 77.0) == pytest.approx(145.6, abs=0.1)
+
+
+def test_fase0_pulse_energy_per_fet():
+    """HW-017 §10.1: 200 A for 4 s (REQ, Vincent 18-12) through one SOT-227 FET.
+
+    R_DS(on) 2.3 mOhm is from the LCSC listing (VERIFY); the factor 2 for a hot die is ASSUME.
+    """
+    i, t, r_hot = 200.0, 4.0, 2 * 2.3e-3
+    assert i**2 * 2.3e-3 == pytest.approx(92.0)
+    assert i**2 * r_hot * t == pytest.approx(736.0)  # "orde 0,7 kJ"
