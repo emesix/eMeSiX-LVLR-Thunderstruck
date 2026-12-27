@@ -56,8 +56,12 @@ def fault_path(
     cond: Condition,
     orient: dict[int, int] | None = None,
     location: str = "A",
+    fets_on: frozenset[int] = frozenset(),
 ) -> str:
-    """'none', 'resistor-limited' or 'bolted' for one frame fault at A, M or B of a cell, all FETs OFF."""
+    """'none', 'resistor-limited' or 'bolted' for one frame fault at A, M or B of a cell.
+
+    Default all FETs OFF; cells in fets_on conduct (M-B closed, ~0 Ohm) as in a running test (A2-06).
+    """
     cells = list(_string_nodes(n_parallel, n_series, orient or {}))
     a_node, b_node = next((a, b) for k, a, b in cells if k == faulty_cell)
     fault_node = {"A": a_node, "M": f"M{faulty_cell}", "B": b_node}[location]
@@ -67,17 +71,40 @@ def fault_path(
         zero_ohm.append((CHASSIS, EARTH))
     if cond.earthed_pole:
         zero_ohm.append((cond.earthed_pole, EARTH))
-    windings = [(a, f"M{k}") for k, a, _ in cells]  # FET pair OFF: M-B open
+    windings = [(a, f"M{k}") for k, a, _ in cells]  # resistor A-M; FET pair OFF: M-B open
+    zero_ohm += [(f"M{k}", b) for k, _, b in cells if k in fets_on]  # FET pair ON: M-B closed
 
     wires = _DSU()
     for a, b in zero_ohm:
         wires.union(a, b)
     if wires.find(PLUS) == wires.find(MINUS):
         return "bolted"
-    net = _DSU()
-    for a, b in zero_ohm + windings:
-        net.union(a, b)
-    return "resistor-limited" if net.find(PLUS) == net.find(MINUS) else "none"
+    # Residual current flows only if the fault edge lies on a path from PLUS to MINUS. With conducting cells the load
+    # itself already joins the poles, so "PLUS and MINUS connected" says nothing about the fault edge (A2-06).
+    return "resistor-limited" if _edge_on_source_path(zero_ohm + windings, (fault_node, CHASSIS)) else "none"
+
+
+def _edge_on_source_path(edges: list[tuple[str, str]], fault: tuple[str, str]) -> bool:
+    """True if some simple PLUS-MINUS path in the undirected graph uses the edge `fault`."""
+    adj: dict[str, list[tuple[str, int]]] = {}
+    for idx, (a, b) in enumerate(edges):
+        adj.setdefault(a, []).append((b, idx))
+        adj.setdefault(b, []).append((a, idx))
+    target = edges.index(fault)
+    seen = {PLUS}
+
+    def dfs(node: str, used: bool) -> bool:
+        if node == MINUS:
+            return used
+        for nxt, idx in adj.get(node, []):
+            if nxt not in seen:
+                seen.add(nxt)
+                if dfs(nxt, used or idx == target):
+                    return True
+                seen.discard(nxt)
+        return False
+
+    return dfs(PLUS, False)
 
 
 CONDITIONS = [Condition(ce, pole) for ce, pole in product((False, True), (None, PLUS, MINUS))]
@@ -187,7 +214,13 @@ class Tvs:
 
 
 def arm_voltage_ok(v_mean: float, v_rms: float, v_peak: float) -> bool:
-    """Pre-arm check by CH11 on three separate quantities (all magnitudes in V)."""
+    """Pre-arm check by CH11 on three separate quantities (all magnitudes in V).
+
+    The peak limit is the unrounded sqrt(2) x 16 V = 22.627 V; "22.6 V" in the docs is a rounded label (A2-05).
+    Non-finite values and a negative RMS are invalid readings and never pass.
+    """
+    if not all(map(math.isfinite, (v_mean, v_rms, v_peak))) or v_rms < 0:
+        return False
     return abs(v_mean) <= V_DC_MAX and v_rms <= V_AC_RMS_MAX and abs(v_peak) <= V_PEAK_MAX
 
 

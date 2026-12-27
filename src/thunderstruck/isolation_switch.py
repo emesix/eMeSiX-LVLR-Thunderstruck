@@ -56,12 +56,19 @@ def mv_range_saturates(v_across: float, ranges: DualRange = RANGES) -> bool:
 
 
 # --------------------------------------------------------------------------- state recognition
+I_STATE_MIN = 1.0  # ASSUME A: defined measuring current through the contact before 'closed' may be concluded
+
+
 def contact_state(v_across: float, v_source: float, i: float, ranges: DualRange = RANGES) -> str:
-    """'closed', 'open', 'no-source' or 'inconclusive' from the dual-range measurement."""
+    """'closed', 'open', 'no-source' or 'inconclusive' from the dual-range measurement.
+
+    ~0 V across with no current is not 'closed': an open switch with the far side at the same potential (charged C,
+    HiCap) reads the same (fourth review PR #4, CA-65). 'closed' needs a defined measuring current.
+    """
     if abs(v_source) < 1.0:
         return "no-source"
     if abs(v_across) <= ranges.mv_fs:
-        return "closed"
+        return "closed" if abs(i) >= I_STATE_MIN else "inconclusive"
     if abs(v_across) >= 0.8 * abs(v_source):
         return "open"
     return "inconclusive"  # partially open, arcing or a high-resistance contact: never arm
@@ -74,7 +81,7 @@ def welded_contact_suspected(handle_open: bool | None, v_across: float, v_source
     """
     if handle_open is None:
         return None
-    return handle_open and contact_state(v_across, v_source, 0.0) == "closed"
+    return handle_open and abs(v_source) >= 1.0 and abs(v_across) <= RANGES.mv_fs  # a suspicion: never arm
 
 
 def intermittency_events(r_samples: list[float], factor: float = 3.0) -> list[int]:
@@ -106,7 +113,10 @@ def downstream_voltage_via_bridge(v: float, r_bridge: float, r_downstream: float
 def bridge_ok(
     v: float, r_per_leg: float, n_series: int, r_downstream: float, v_down_max: float, i_leak_max: float
 ) -> bool:
-    """Acceptance with one shorted series resistor (single fault). Limits are open decision D-08."""
-    i = bridge_leakage(v, r_per_leg, n_series, faulted_shorts=1)
-    vd = downstream_voltage_via_bridge(v, r_per_leg * (n_series - 1), r_downstream)
+    """Acceptance with one shorted series resistor (single fault). Limits are open decision D-08.
+
+    Magnitudes: the bridge sees either polarity, so -16 V must be judged like +16 V (A2-06).
+    """
+    i = abs(bridge_leakage(v, r_per_leg, n_series, faulted_shorts=1))
+    vd = abs(downstream_voltage_via_bridge(v, r_per_leg * (n_series - 1), r_downstream))
     return i <= i_leak_max and vd <= v_down_max

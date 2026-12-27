@@ -8,6 +8,9 @@ LC200 + CH11 + controller + dock"). Dit document **neemt geen nieuwe besluiten**
 **Randvoorwaarde:** LC200 RC2 is bevroren (`HANDOVER.md`, HW-016). De hoofdcontroller past zich aan de LC200 aan,
 niet andersom. Systeemkabel, heartbeat, RS-485-fysiek en AUX-spanning liggen vast in de LC200-hardware.
 
+**Vervolg (16-12):** architectuurvoorstel in `docs/hardware/HW-017-hoofdcontroller-systeemarchitectuur.md`,
+systeem-FMEA in `docs/safety/SFMEA-001.md`.
+
 Statuslabels: **U** = gebruikersbesluit (Vincent), **P** = voorstel (nog niet besloten), **O** = open,
 **VERIFY / ASSUME** zoals in `params.py`.
 

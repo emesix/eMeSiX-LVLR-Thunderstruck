@@ -22,6 +22,7 @@ geschat** zonder bron. Budgetdoel: ≤ €500 voor het complete instrument (TS-S
 | Centraal | controller + display/WebUI | 1 | optioneel HF-LPB100 (GoodWe) als UART↔TCP | TBD | — |
 | Koeling | fans | TBD | nog te ontwerpen | TBD | TS-THERM-05 |
 | Bekabeling | patchkabels 4 mm (gekwalificeerd), DUT-kabels | TBD | — | TBD | TS-LC-08 |
+| Fase 0 | relais WM686/JH-180 DC24V-200A (maakcontact, spoel 24 V / 2,4 W, waarden volgens verkooplijst) | 2 | **besteld** (27-12-2026, AliExpress) | €15,19/st (gebruikersopgave) | VERIFY, HW-017 §10.1 |
 | Test | RD6006 (testbron topologietest) | 1 | aanwezig? | — | ADR-0005 |
 
 Volgende stap: donormateriaal inventariseren (O-25) en een offerte voor 2/10/20 PCB's (O-07).

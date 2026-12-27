@@ -17,6 +17,7 @@ Node encoding (canonical, hashable):
     ("W",)                   patch wire (bypass), not a cell, never measured
 """
 
+import math
 import random
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
@@ -338,6 +339,8 @@ def balance_violations(
     """
     sign = dict(cfg.orient)
     issues: list[str] = []
+    if not all(math.isfinite(x) for x in (*src, *(c for cell in cells for c in cell))):
+        return ["invalid measurement (non-finite value)"]  # A2-05: NaN must never pass silently
 
     def walk(node: Node) -> tuple[float, float] | None:
         kind = node[0]

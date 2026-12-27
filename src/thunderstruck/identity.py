@@ -10,6 +10,7 @@ the provisioning tool must match (byte layout little-endian).
 """
 
 import json
+import math
 import struct
 import zlib
 from dataclasses import dataclass, field
@@ -205,6 +206,8 @@ class ModuleFlash:
             faults.append("NOT_CALIBRATED")
         elif cal is not None and cal.serial != mfg.serial:
             faults.append("CAL_SERIAL_MISMATCH")
+        if cal is not None and not all(math.isfinite(c) for c in cal.coeffs):
+            faults.append("CAL_INVALID")  # A2-05: a valid CRC over a NaN coefficient is still no calibration
         return faults
 
 

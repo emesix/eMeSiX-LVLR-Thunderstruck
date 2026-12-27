@@ -10,14 +10,25 @@ import math
 from .safety import Condition, fault_path
 
 
-def residual_after_frame_fault(n_parallel: int, n_series: int, cell: int, cond: Condition, location: str = "A") -> str:
+def residual_after_frame_fault(
+    n_parallel: int,
+    n_series: int,
+    cell: int,
+    cond: Condition,
+    location: str = "A",
+    fets_on: frozenset[int] | None = None,
+) -> str:
     """What an RCM around feed + return would see after one frame fault, with the bank conducting.
+
+    fets_on: the conducting cells; default all cells ON (the docstring's case; A2-06 found the old code used all OFF).
 
     'none'      : no closed path -> no residual current (the floating case; only the IMD sees the fault)
     'limited'   : a resistor-limited path through the frame -> residual current of the order of V/R
     'bolted'    : a path without resistor -> kA residual; the MSP stage in that pole must interrupt (HW-003)
     """
-    p = fault_path(n_parallel, n_series, cell, cond, location=location)
+    if fets_on is None:
+        fets_on = frozenset(range(n_parallel * n_series))
+    p = fault_path(n_parallel, n_series, cell, cond, location=location, fets_on=fets_on)
     return {"none": "none", "resistor-limited": "limited", "bolted": "bolted"}[p]
 
 

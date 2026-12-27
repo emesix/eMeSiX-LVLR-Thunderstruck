@@ -79,6 +79,7 @@ def test_contact_state_recognition():
     assert I.contact_state(13.9, 14.0, 0) == "open"
     assert I.contact_state(4.0, 14.0, 50) == "inconclusive"
     assert I.contact_state(0.0, 0.2, 0) == "no-source"
+    assert I.contact_state(0.0, 14.4, 0) == "inconclusive"  # open with the far side charged: CA-65 counterexample
 
 
 def test_welded_contact_needs_an_auxiliary_contact():
@@ -163,3 +164,15 @@ def test_doc_numbers_met001_and_adr0013():
     assert I.RANGES.lsb(I.RANGES.mv_fs) == pytest.approx(97.7e-6, abs=0.1e-6)
     assert I.RANGES.lsb(I.RANGES.hv_fs) == pytest.approx(14.6e-3, abs=0.1e-3)
     assert P.short_circuit_current(230.0) == pytest.approx(4.89, abs=0.01)
+
+
+def test_bridge_is_judged_on_magnitudes():  # A2-06 (AUDIT-002): -16 V passed where +16 V failed
+    args = (1, 2, 1, 0.1, 0.01)
+    assert I.bridge_ok(16, *args) == I.bridge_ok(-16, *args)
+    assert not I.bridge_ok(-16, *args)
+
+
+def test_frame_fault_with_a_conducting_bank():  # A2-06: the old code used all FETs OFF despite its docstring
+    earthed = Condition(chassis_earthed=True, earthed_pole=MINUS)
+    assert R.residual_after_frame_fault(5, 2, 1, earthed) == "limited"  # midpoint path once the first LOAD is on
+    assert R.residual_after_frame_fault(5, 2, 1, earthed, fets_on=frozenset()) == "none"  # all OFF: old result
