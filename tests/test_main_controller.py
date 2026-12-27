@@ -497,3 +497,9 @@ def test_fase0_two_pole_path_and_terminal_limit():
     i, r_max, i_terminal_rms = 200.0, 2.3e-3, 200.0
     assert i <= i_terminal_rms  # exactly at the terminal limit, no margin
     assert 2 * r_max * i == pytest.approx(0.92)
+
+
+def test_fase0_relay_coil_current():
+    # HW-017 §10.1: listing value 24 V / 2.4 W coil (VERIFY); AO3400A is far above this.
+    p_coil, u_coil = 2.4, 24.0
+    assert p_coil / u_coil == pytest.approx(0.1)

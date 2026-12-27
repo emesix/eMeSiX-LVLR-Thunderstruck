@@ -492,3 +492,17 @@ Firmware (protocol HC-2, discovery, heartbeat) blokkeert de bestelling niet en l
 - **Startmotor:** vrijloopdiode over de motor (kandidaat LGK2S16045, C3010118, VERIFY), kleine TVS per FET voor de
   kabelinductantie.
 - Dimensioneren op de eenmalige piek (§2), bodem op de behuizingswand (§10).
+- **Relais (Vincent 27-12, 2 × besteld):** "WM686 / JH-180, DC24V-200A", 4 polen (30/87 hoofdcontact, 85/86 spoel),
+  maakcontact, spoel 24 V / 2,4 W (≈ 0,1 A). Alle waarden volgens de verkooplijst, **geen datasheet**: de 200 A is
+  ongetoetst, contactweerstand en DC-afschakelvermogen zijn onbekend (VERIFY op het prototype).
+  - **Voorstel (P, niet aanvaard): hybride schakelaar.** Relais in serie met de FET van dezelfde pool. Volgorde: relais
+    dicht → FET aan → puls → FET uit → relais open. Het relais schakelt dan nooit stroom (geen vonk, geen inbranden),
+    de FET doet het schakelen. Het relais geeft wat de FET niet kan: een galvanische onderbreking zonder bodydiode
+    (houdt ook terugstroom tegen) en een tweede onderbreking als een FET kort faalt.
+  - Omdat het relais niet onder last opent, volstaat een gewone vrijloopdiode over de spoel. Spoelsturing vanaf de MCB:
+    low-side FET zoals de zoemer (AO3400A, §5.5 HW-020).
+  - **Vóór de printen er zijn:** relais alleen, twee polen, als handbediende proefschakelaar met de weerstandsbank. Dan
+    schakelt het wél stroom: eerst bij lage stroom en spanning, en een zekering in de aanvoer van de bron.
+  - Het relais vervangt de handmatige DC-lastscheider niet (§6): die moet zichtbaar en met de hand open kunnen.
+- **Relatie met eMeSiX-Bike-StarterPack (24-12):** het StarterPack (Smart Start Battery, HiCap) is de DUT. De
+  fase-0-schakelaar en de meting horen bij Thunderstruck; het StarterPack zelf gebruikt op de motor de OEM-startcontacten.
